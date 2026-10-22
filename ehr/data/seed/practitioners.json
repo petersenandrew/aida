@@ -1,0 +1,6 @@
+[
+  { "id": "dr-lee", "name": "Dr. Morgan Lee", "role": "physician", "department": "Cardiology" },
+  { "id": "nurse-a", "name": "Alex Rivera, RN", "role": "nurse", "department": "4 West" },
+  { "id": "nurse-b", "name": "Jordan Kim, RN", "role": "nurse", "department": "4 West" },
+  { "id": "nurse-c", "name": "Taylor Brooks, RN", "role": "nurse", "department": "4 West" }
+]

@@ -1,0 +1,14 @@
+{
+  "name": "@app/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@app/ehr": "*",
+    "@app/sidebar": "*",
+    "express": "^5.1.0"
+  }
+}

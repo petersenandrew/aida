@@ -1,0 +1,38 @@
+{
+  "patient": { "id": "pt-001", "mrn": "MRN-104829", "name": { "given": "Evelyn", "family": "Carter" }, "birthDate": "1948-03-12", "sex": "F", "allergies": ["Penicillin"], "codeStatus": "Full code" },
+  "encounters": [{ "id": "enc-001", "patientId": "pt-001", "type": "Inpatient", "status": "in-progress", "room": "4W-412", "startedAt": "2026-10-18T10:00:00Z" }],
+  "assignments": [
+    { "id": "asg-001", "patientId": "pt-001", "practitionerId": "nurse-a", "startedAt": "2026-10-21T07:00:00Z", "endedAt": null },
+    { "id": "asg-002", "patientId": "pt-001", "practitionerId": "nurse-b", "startedAt": "2026-10-19T07:00:00Z", "endedAt": "2026-10-19T19:00:00Z" }
+  ],
+  "observations": [
+    { "id": "obs-001", "patientId": "pt-001", "category": "vital-signs", "code": { "code": "heart-rate", "display": "Heart rate" }, "value": 92, "unit": "bpm", "referenceRange": { "low": 60, "high": 100 }, "effectiveAt": "2026-10-21T14:30:00Z", "performerId": "nurse-a" },
+    { "id": "obs-002", "patientId": "pt-001", "category": "vital-signs", "code": { "code": "systolic-bp", "display": "Systolic BP" }, "value": 148, "unit": "mmHg", "referenceRange": { "low": 90, "high": 140 }, "effectiveAt": "2026-10-21T14:30:00Z", "performerId": "nurse-a" },
+    { "id": "obs-003", "patientId": "pt-001", "category": "vital-signs", "code": { "code": "oxygen-sat", "display": "Oxygen saturation" }, "value": 94, "unit": "%", "referenceRange": { "low": 95, "high": 100 }, "effectiveAt": "2026-10-21T14:30:00Z", "performerId": "nurse-a" },
+    { "id": "obs-004", "patientId": "pt-001", "category": "laboratory", "code": { "code": "creatinine", "display": "Creatinine" }, "value": 1.8, "unit": "mg/dL", "referenceRange": { "low": 0.6, "high": 1.3 }, "effectiveAt": "2026-10-20T14:30:00Z", "performerId": "nurse-a" },
+    { "id": "obs-005", "patientId": "pt-001", "category": "laboratory", "code": { "code": "creatinine", "display": "Creatinine" }, "value": 1.5, "unit": "mg/dL", "referenceRange": { "low": 0.6, "high": 1.3 }, "effectiveAt": "2026-10-19T14:30:00Z", "performerId": "nurse-b" },
+    { "id": "obs-006", "patientId": "pt-001", "category": "laboratory", "code": { "code": "bnp", "display": "BNP" }, "value": 840, "unit": "pg/mL", "referenceRange": { "low": 0, "high": 100 }, "effectiveAt": "2026-10-20T14:30:00Z", "performerId": "dr-lee" },
+    { "id": "obs-007", "patientId": "pt-001", "category": "laboratory", "code": { "code": "potassium", "display": "Potassium" }, "value": 4.2, "unit": "mmol/L", "referenceRange": { "low": 3.5, "high": 5.1 }, "effectiveAt": "2026-10-21T14:30:00Z", "performerId": "nurse-a" },
+    { "id": "obs-008", "patientId": "pt-001", "category": "vital-signs", "code": { "code": "weight", "display": "Weight" }, "value": 78.4, "unit": "kg", "referenceRange": { "low": 45, "high": 75 }, "effectiveAt": "2026-10-21T07:00:00Z", "performerId": "nurse-a" }
+  ],
+  "conditions": [
+    { "id": "cond-001", "patientId": "pt-001", "display": "Acute on chronic heart failure with preserved EF", "status": "active" },
+    { "id": "cond-002", "patientId": "pt-001", "display": "Chronic kidney disease, stage 3", "status": "active" },
+    { "id": "cond-003", "patientId": "pt-001", "display": "Essential hypertension", "status": "active" }
+  ],
+  "medications": [
+    { "id": "med-001", "patientId": "pt-001", "display": "Furosemide", "dose": "40 mg", "route": "IV twice daily", "status": "active" },
+    { "id": "med-002", "patientId": "pt-001", "display": "Lisinopril", "dose": "10 mg", "route": "PO daily", "status": "held" },
+    { "id": "med-003", "patientId": "pt-001", "display": "Metoprolol succinate", "dose": "25 mg", "route": "PO daily", "status": "active" },
+    { "id": "med-004", "patientId": "pt-001", "display": "Potassium chloride", "dose": "20 mEq", "route": "PO daily", "status": "active" }
+  ],
+  "notes": [
+    { "id": "note-001", "patientId": "pt-001", "authorId": "dr-lee", "type": "Progress note", "text": "Volume status improving. Continue diuresis and trend renal function.", "createdAt": "2026-10-21T08:10:00Z" },
+    { "id": "note-002", "patientId": "pt-001", "authorId": "nurse-a", "type": "Nursing note", "text": "Ambulated to chair with one-person assist. Mild dyspnea with exertion.", "createdAt": "2026-10-21T12:40:00Z" },
+    { "id": "note-003", "patientId": "pt-001", "authorId": "nurse-b", "type": "Nursing note", "text": "Overnight urine output adequate. No acute events.", "createdAt": "2026-10-19T19:30:00Z" }
+  ],
+  "tasks": [
+    { "id": "task-001", "patientId": "pt-001", "label": "Medication reconciliation", "completed": false, "completedBy": null, "completedAt": null },
+    { "id": "task-002", "patientId": "pt-001", "label": "Follow-up appointment", "completed": false, "completedBy": null, "completedAt": null }
+  ]
+}

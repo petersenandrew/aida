@@ -1,0 +1,135 @@
+.activity-tabs {
+  height: 52px;
+  align-items: stretch;
+  padding: 5px 10px 0;
+  gap: 3px;
+  overflow: hidden;
+}
+
+.tab-scroll {
+  align-items: stretch;
+  gap: 3px;
+  overflow-x: auto;
+  padding-top: 2px;
+}
+
+.activity-tabs .activity-tab {
+  --tab-color: #557084;
+  --tab-tint: #eef3f6;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 43px;
+  border: 1px solid transparent;
+  border-bottom: 3px solid var(--tab-color);
+  border-radius: 6px 6px 0 0;
+  padding: 6px 9px 5px;
+  background: var(--tab-tint);
+  color: color-mix(in srgb, var(--tab-color) 78%, #263342);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  transform: translateY(5px);
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+}
+
+.activity-tabs .activity-tab:hover {
+  transform: translateY(2px);
+  background: color-mix(in srgb, var(--tab-tint) 72%, #fff);
+}
+
+.activity-tabs .activity-tab.selected-activity {
+  z-index: 1;
+  border-color: color-mix(in srgb, var(--tab-color) 42%, #cbd3dc);
+  border-top: 3px solid var(--tab-color);
+  border-bottom-color: transparent;
+  background: #fff;
+  color: var(--tab-color);
+  box-shadow: 0 -2px 8px color-mix(in srgb, var(--tab-color) 16%, transparent);
+  transform: translateY(0);
+}
+
+.activity-tab-icon {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--tab-color);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.activity-tab-teal { --tab-color: #087f82 !important; --tab-tint: #e5f4f3 !important; }
+.activity-tab-blue { --tab-color: #2873b5 !important; --tab-tint: #e8f1fb !important; }
+.activity-tab-purple { --tab-color: #7652a8 !important; --tab-tint: #f0ebf8 !important; }
+.activity-tab-orange { --tab-color: #bd6a20 !important; --tab-tint: #fff0df !important; }
+.activity-tab-red { --tab-color: #b14949 !important; --tab-tint: #faeaea !important; }
+.activity-tab-green { --tab-color: #3b7d58 !important; --tab-tint: #eaf4ed !important; }
+.activity-tab-gold { --tab-color: #a07116 !important; --tab-tint: #fff6d9 !important; }
+.activity-tab-indigo { --tab-color: #5363a5 !important; --tab-tint: #edf0fb !important; }
+.activity-tab-slate { --tab-color: #536c7d !important; --tab-tint: #edf2f5 !important; }
+.activity-tab-pink { --tab-color: #a34f7c !important; --tab-tint: #f9eaf3 !important; }
+
+.patient-content > .activity-tabs + .chart-toolbar {
+  background: #fff;
+}
+
+.patient-content > .activity-tabs {
+  background: #fff;
+  border-bottom: 0;
+}
+
+.patient-content > .activity-tabs .activity-tab {
+  transform: none;
+}
+
+.patient-content > .activity-tabs .activity-tab:hover,
+.patient-content > .activity-tabs .activity-tab.selected-activity {
+  transform: none;
+}
+
+.patient-content > .activity-tabs .activity-tab.selected-activity {
+  margin-bottom: -1px;
+  border-bottom-color: #fff;
+  box-shadow: none;
+}
+
+.tabbed-panel {
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+}
+
+.tabbed-panel > .subtabs {
+  gap: 2px;
+  padding: 4px 12px 0;
+  background: #f1f3f5;
+  border-bottom: 1px solid #c8ced4;
+}
+
+.tabbed-panel > .subtabs button {
+  min-height: 28px;
+  padding: 5px 9px 4px;
+  border: 1px solid #c3c9cf;
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  background: #e1e4e7;
+  color: #4f5963;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tabbed-panel > .subtabs button:hover,
+.tabbed-panel > .subtabs button.selected-subtab {
+  background: #fff;
+  color: #252d35;
+}
+
+@media (max-width: 900px) {
+  .activity-tabs { height: 49px; }
+  .activity-tabs .activity-tab { padding-inline: 7px; }
+  .activity-tab-icon { display: none; }
+}

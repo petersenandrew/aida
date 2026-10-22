@@ -1,0 +1,37 @@
+{
+  "patient": { "id": "pt-002", "mrn": "MRN-208613", "name": { "given": "Marcus", "family": "Nguyen" }, "birthDate": "1962-11-08", "sex": "M", "allergies": ["No known allergies"], "codeStatus": "Full code" },
+  "encounters": [{ "id": "enc-002", "patientId": "pt-002", "type": "Inpatient", "status": "in-progress", "room": "4W-418", "startedAt": "2026-10-19T16:00:00Z" }],
+  "assignments": [{ "id": "asg-003", "patientId": "pt-002", "practitionerId": "nurse-b", "startedAt": "2026-10-21T07:00:00Z", "endedAt": null }],
+  "observations": [
+    { "id": "obs-101", "patientId": "pt-002", "category": "vital-signs", "code": { "code": "heart-rate", "display": "Heart rate" }, "value": 78, "unit": "bpm", "referenceRange": { "low": 60, "high": 100 }, "effectiveAt": "2026-10-21T13:00:00Z", "performerId": "nurse-b" },
+    { "id": "obs-102", "patientId": "pt-002", "category": "vital-signs", "code": { "code": "systolic-bp", "display": "Systolic BP" }, "value": 126, "unit": "mmHg", "referenceRange": { "low": 90, "high": 140 }, "effectiveAt": "2026-10-21T13:00:00Z", "performerId": "nurse-b" },
+    { "id": "obs-103", "patientId": "pt-002", "category": "vital-signs", "code": { "code": "temperature", "display": "Temperature" }, "value": 37.1, "unit": "C", "referenceRange": { "low": 36.1, "high": 37.5 }, "effectiveAt": "2026-10-21T13:00:00Z", "performerId": "nurse-b" },
+    { "id": "obs-104", "patientId": "pt-002", "category": "laboratory", "code": { "code": "hemoglobin", "display": "Hemoglobin" }, "value": 10.8, "unit": "g/dL", "referenceRange": { "low": 13.5, "high": 17.5 }, "effectiveAt": "2026-10-20T08:00:00Z", "performerId": "dr-lee" },
+    { "id": "obs-105", "patientId": "pt-002", "category": "laboratory", "code": { "code": "wbc", "display": "WBC" }, "value": 8.2, "unit": "K/uL", "referenceRange": { "low": 4, "high": 11 }, "effectiveAt": "2026-10-20T08:00:00Z", "performerId": "dr-lee" },
+    { "id": "obs-106", "patientId": "pt-002", "category": "laboratory", "code": { "code": "glucose", "display": "Glucose" }, "value": 112, "unit": "mg/dL", "referenceRange": { "low": 70, "high": 140 }, "effectiveAt": "2026-10-21T08:00:00Z", "performerId": "nurse-b" },
+    { "id": "obs-107", "patientId": "pt-002", "category": "vital-signs", "code": { "code": "oxygen-sat", "display": "Oxygen saturation" }, "value": 97, "unit": "%", "referenceRange": { "low": 95, "high": 100 }, "effectiveAt": "2026-10-21T13:00:00Z", "performerId": "nurse-b" },
+    { "id": "obs-108", "patientId": "pt-002", "category": "vital-signs", "code": { "code": "pain", "display": "Pain score" }, "value": 3, "unit": "/10", "referenceRange": { "low": 0, "high": 3 }, "effectiveAt": "2026-10-21T13:00:00Z", "performerId": "nurse-b" }
+  ],
+  "conditions": [
+    { "id": "cond-101", "patientId": "pt-002", "display": "Status post laparoscopic colectomy", "status": "active" },
+    { "id": "cond-102", "patientId": "pt-002", "display": "Acute post-operative pain", "status": "active" }
+  ],
+  "medications": [
+    { "id": "med-101", "patientId": "pt-002", "display": "Acetaminophen", "dose": "650 mg", "route": "PO every 6 hours", "status": "active" },
+    { "id": "med-102", "patientId": "pt-002", "display": "Enoxaparin", "dose": "40 mg", "route": "subcutaneous daily", "status": "active" },
+    { "id": "med-103", "patientId": "pt-002", "display": "Oxycodone", "dose": "5 mg", "route": "PO every 4 hours PRN", "status": "active" }
+  ],
+  "notes": [
+    { "id": "note-101", "patientId": "pt-002", "authorId": "dr-lee", "type": "Progress note", "text": "Tolerating diet and meeting mobility goals. Anticipate discharge after teaching.", "createdAt": "2026-10-21T09:00:00Z" },
+    { "id": "note-102", "patientId": "pt-002", "authorId": "nurse-b", "type": "Nursing note", "text": "Incision clean, dry, and intact. Patient completed hallway walk.", "createdAt": "2026-10-21T13:15:00Z" },
+    { "id": "note-103", "patientId": "pt-002", "authorId": "nurse-c", "type": "Care coordination", "text": "Discharge teaching handout placed at bedside.", "createdAt": "2026-10-20T15:30:00Z" }
+  ],
+  "tasks": [
+    { "id": "task-101", "patientId": "pt-002", "label": "Medication reconciliation", "completed": true, "completedBy": "nurse-b", "completedAt": "2026-10-21T10:00:00Z" },
+    { "id": "task-102", "patientId": "pt-002", "label": "Wound care teaching", "completed": true, "completedBy": "nurse-b", "completedAt": "2026-10-21T11:00:00Z" },
+    { "id": "task-103", "patientId": "pt-002", "label": "Follow-up appointment", "completed": true, "completedBy": "nurse-b", "completedAt": "2026-10-21T11:30:00Z" },
+    { "id": "task-104", "patientId": "pt-002", "label": "Patient instructions / AVS", "completed": false, "completedBy": null, "completedAt": null },
+    { "id": "task-105", "patientId": "pt-002", "label": "Remove peripheral IV", "completed": false, "completedBy": null, "completedAt": null },
+    { "id": "task-106", "patientId": "pt-002", "label": "Transport arranged", "completed": false, "completedBy": null, "completedAt": null }
+  ]
+}
