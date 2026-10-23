@@ -52,8 +52,8 @@ export function EhrPage() {
       .then(setChart)
       .catch((error: Error) => setNotice(`Unable to load chart: ${error.message}`));
   }, [selectedId]);
-  const sidebar = sidebarByPatient[selectedId] ?? { activities: defaultSidebarActivities, active: defaultSidebarActivities[0] ?? null, activeSubtabs: {}, open: false, width: 238 };
-  const storyboard = storyboardByPatient[selectedId] ?? { open: true, width: 238 };
+  const sidebar = sidebarByPatient[selectedId] ?? { activities: defaultSidebarActivities, active: defaultSidebarActivities[0] ?? null, activeSubtabs: {}, open: false, width: 220 };
+  const storyboard = storyboardByPatient[selectedId] ?? { open: true, width: 220 };
   useEffect(() => {
     const hide = () => setStoryboardByPatient((current) => ({ ...current, [selectedId]: { ...storyboard, open: false } }));
     window.addEventListener('ehr:hide-storyboard', hide);
@@ -77,7 +77,7 @@ export function EhrPage() {
     setDraggedTab(null);
   };
   const updateSidebar = (change: Partial<SidebarState>) => {
-    const current = sidebarByPatient[selectedId] ?? { activities: defaultSidebarActivities, active: defaultSidebarActivities[0] ?? null, activeSubtabs: {}, open: false, width: 238 };
+    const current = sidebarByPatient[selectedId] ?? { activities: defaultSidebarActivities, active: defaultSidebarActivities[0] ?? null, activeSubtabs: {}, open: false, width: 220 };
     setSidebarByPatient((all) => ({ ...all, [selectedId]: { ...current, ...change } }));
   };
   const pinTab = (tab: Activity, subtab?: string) => {

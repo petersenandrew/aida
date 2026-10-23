@@ -46,7 +46,7 @@
   min-height: 43px;
   border: 1px solid transparent;
   border-bottom: 3px solid var(--tab-color);
-  border-radius: 6px 6px 0 0;
+  border-radius: 0;
   padding: 6px 9px 5px;
   background: var(--tab-tint);
   color: color-mix(in srgb, var(--tab-color) 78%, #263342);
@@ -138,7 +138,7 @@
   padding: 5px 9px 4px;
   border: 1px solid #c3c9cf;
   border-bottom: 0;
-  border-radius: 3px 3px 0 0;
+  border-radius: 0;
   background: #e1e4e7;
   color: #4f5963;
   font-size: 11px;

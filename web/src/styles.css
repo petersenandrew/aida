@@ -17,3 +17,55 @@
 .sidebar-resize-handle{z-index:15;touch-action:none}.sidebar-resize-handle:hover,.sidebar-resize-handle:active{background:#6aa9c7dd}.storyboard-resize-handle{position:relative;z-index:15;touch-action:none}
 .compare-sidebar{position:fixed;z-index:8;top:124px;right:0;bottom:0;width:238px;transform:translateX(100%);transition:transform 180ms ease;box-shadow:-5px 0 18px #17202b22}.compare-sidebar-open{transform:translateX(0)}.sidebar-pull-tab{position:fixed;z-index:9;right:0;top:50%;transform:translateY(-50%);width:15px;height:30px;padding:0;border:1px solid #879bad;border-right:0;border-radius:4px 0 0 4px;background:#fff;color:#23627f;font-size:16px;line-height:1;box-shadow:-2px 2px 7px #17202b22}.sidebar-pull-tab-open{right:238px}.compare-sidebar-open + .sidebar-pull-tab{right:238px}.sidebar-pull-tab:hover{background:#e8f3f8}.compare-sidebar .empty-state{padding-top:120px}
 .patient-content{height:calc(100vh - 124px);overflow-y:auto;overscroll-behavior:contain}.patient-content .activity-tabs{position:sticky;top:0;z-index:4}.compare-sidebar{position:relative;top:auto;right:auto;bottom:auto;transform:none;transition:none;box-shadow:none;height:calc(100vh - 124px);overflow:hidden}.compare-sidebar-open{transform:none}.sidebar-activity-tabs{height:52px;background:#fff;border-bottom:1px solid #cbd3dc;overflow:hidden}.sidebar-activity-tabs .tab-scroll{height:52px;padding:5px 10px 0}.sidebar-activity-tabs .activity-tab{position:relative;padding-right:24px}.sidebar-tab-close{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:700;opacity:.65}.sidebar-tab-close:hover{opacity:1}.sidebar-content{height:calc(100% - 105px);overflow-y:auto;overscroll-behavior:contain;background:#f5f7fa}.sidebar-content .compact-activity{padding:0}.sidebar-content .panel-heading{position:sticky;top:0;z-index:2}.sidebar-pull-tab{position:fixed;z-index:9;right:0;top:50%;}.sidebar-pull-tab-open{right:238px}.empty-sidebar-header{display:none}
+
+/* Keep chart views information-dense while preserving the familiar clinical layout. */
+.global-toolbar{height:44px;padding-inline:12px;gap:5px}
+.workspace-tabs{height:34px;padding-inline:10px}
+.workspace-tabs button{height:29px;padding:5px 13px}
+.workspace{min-height:calc(100vh - 112px)}
+.patient-list{padding:18px 24px}
+.list-header{margin-bottom:14px}
+.list-header h1{font-size:20px}
+.list-columns{padding:8px 12px 5px}
+.list-columns,.patient-row{gap:10px}
+.patient-row{padding:10px 12px}
+.storyboard{padding:14px 12px}
+.patient-avatar{width:48px;height:48px;margin-bottom:8px;font-size:18px}
+.story-section{gap:3px;padding:9px 0}
+.patient-content{height:calc(100vh - 112px)}
+.activity-tabs{height:43px;padding-inline:10px}
+.activity-tabs .activity-tab{min-height:38px;padding:4px 7px 3px}
+.chart-toolbar{min-height:34px;padding:4px 12px}
+.summary-grid{gap:8px;padding:10px}
+.panel-heading{padding:8px 10px}
+.metric{padding:9px 10px}
+.panel>h3{margin-top:12px}
+.event{gap:10px;padding:8px 0}
+.clean-list{padding-inline:10px}
+.clean-list li{padding:7px 0;gap:2px}
+.checklist{padding:3px 10px}
+.checklist label{padding:6px 0}
+th,td{padding:8px 10px}
+.notes-list{padding-inline:12px}
+.notes-list article{padding:10px 0}
+.two-pane{min-height:220px}
+.order-list li{gap:3px;padding:9px 10px}
+.order-entry{padding:12px}
+.placeholder-activity{padding:40px 12px}
+.subtabs{padding:6px 10px}
+.subtab-context{padding:5px 10px}
+.sidebar-resize-handle{left:-2px;width:4px}
+.storyboard-resize-handle{width:3px}
+.compare-sidebar{width:220px}
+.compare-sidebar{height:calc(100vh - 112px)}
+.compare-sidebar .empty-state{padding-top:70px}
+.sidebar-activity-tabs,.sidebar-activity-tabs .tab-scroll{height:43px}
+.sidebar-activity-tabs .tab-scroll{padding:4px 6px 0}
+.sidebar-activity-tabs .activity-tab{min-height:38px;padding:4px 7px 3px}
+.sidebar-content{height:calc(100% - 96px)}
+.storyboard-pull-tab-open{left:220px}
+.sidebar-pull-tab-open{right:220px}
+.compare-sidebar-open + .sidebar-pull-tab{right:220px}
+.storyboard-pull-tab,.sidebar-pull-tab{z-index:20;top:50%;height:38px;transform:translateY(-50%)}
+.storyboard-pull-tab,.sidebar-pull-tab{border-radius:0}
+.sidebar-activity-tabs .activity-tab{border-radius:0}
