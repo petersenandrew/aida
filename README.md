@@ -9,7 +9,7 @@ This repository contains the Aida EHR and sidebar demo application.
 
 Check your Node version before starting:
 
-```powershell
+```cmd
 node --version
 ```
 
@@ -17,11 +17,11 @@ node --version
 
 From the repository root, run:
 
-```powershell
-npm.cmd ci
-Copy-Item .env.example .env
-npm.cmd run seed
-npm.cmd run dev
+```cmd
+npm ci
+copy .env.example .env
+npm run seed
+npm run dev
 ```
 
 Then open <http://localhost:5173>.
@@ -46,24 +46,19 @@ VITE_EHR_API_TOKEN=local-demo-token
 
 The token is only for the local demo. Do not commit `.env`.
 
-## Windows PowerShell note
+## Windows Command Prompt
 
-On some Windows installations, PowerShell blocks `npm.ps1`. In that case use
-`npm.cmd` as shown above instead of `npm`.
-
-Alternatively, enable locally trusted PowerShell scripts for your user:
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
+The commands above are intended for Windows Command Prompt (`cmd.exe`). Open
+Command Prompt, change to the repository root, and run them there. If you use
+PowerShell instead, the equivalent commands may differ.
 
 ## Verify the app
 
 While the app is running, these endpoints should respond:
 
-```powershell
-Invoke-WebRequest http://localhost:5173
-Invoke-WebRequest http://localhost:3001/api/ehr/health
+```cmd
+curl http://localhost:5173
+curl http://localhost:3001/api/ehr/health
 ```
 
 The health endpoint should return:
@@ -76,29 +71,29 @@ The health endpoint should return:
 
 1. Confirm the database was created:
 
-   ```powershell
-   Test-Path .\ehr\data\ehr.db
+   ```cmd
+   if exist ehr\data\ehr.db (echo Database found) else (echo Database missing)
    ```
 
-   If it returns `False`, run `npm.cmd run seed`.
+   If it reports `Database missing`, run `npm run seed`.
 
 2. Confirm `.env` exists and contains both `EHR_API_TOKEN` and
    `VITE_EHR_API_TOKEN` with the same value.
 
-3. Stop and restart `npm.cmd run dev` after changing `.env`.
+3. Stop and restart `npm run dev` after changing `.env`.
 
 4. Check the terminal running the dev server for errors. The frontend runs on
    port `5173`; the API runs on port `3001`.
 
 ## Useful commands
 
-```powershell
+```cmd
 # Rebuild the local database from seed data
-npm.cmd run seed
+npm run seed
 
 # Run the TypeScript type check
-npm.cmd run typecheck
+npm run typecheck
 
 # Build the frontend
-npm.cmd run build
+npm run build
 ```
