@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Patient, Task } from '@app/shared';
 import type { PatientChart } from '../api/repo';
-import { Info, Metric, Panel, SubTabs, SubtabSummary, TabbedPanel } from './components';
-import { activitySubTabs, defaultActivities, getActivityTab, type Activity } from './activityTabs';
+import { ActivityPageHeader, ActivityTabButton, Info, Metric, Panel, SubTabs, SubtabSummary, TabbedPanel, WindowPicker } from './components';
+import { activitySubTabs, allActivities, defaultActivities, defaultSidebarActivities, type Activity, type ActivityTabDragPayload, type ActivityTabLocation } from './activityTabs';
 import { getSubtabRecords } from './subtabData';
 import { SidebarTool } from './SidebarTool';
-import { FloatingChartWindow } from './FloatingChartWindow';
 
 const formatDate = (value: string) => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 const patientName = (patient: Patient) => `${patient.name.family}, ${patient.name.given}`;
@@ -25,9 +24,6 @@ const fetchJson = async <T,>(url: string, init?: RequestInit): Promise<T> => {
 };
 type SidebarState = { activities: Activity[]; active: Activity | null; activeSubtabs: Partial<Record<Activity, string>>; open: boolean; width: number };
 type StoryboardState = { open: boolean; width: number };
-type SidebarTab = Activity | 'Sidebar Tool';
-type FloatingTab = { id: string; title: string; activity?: Activity; tool?: boolean };
-
 export function EhrPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [selectedId, setSelectedId] = useState('pt-001');
@@ -38,14 +34,13 @@ export function EhrPage() {
   const [sidebarByPatient, setSidebarByPatient] = useState<Record<string, SidebarState>>({});
   const [storyboardByPatient, setStoryboardByPatient] = useState<Record<string, StoryboardState>>({});
   const [draggedTab, setDraggedTab] = useState<Activity | null>(null);
-  const [draggedSidebarTab, setDraggedSidebarTab] = useState<SidebarTab | null>(null);
-  const [floatingTabs, setFloatingTabs] = useState<FloatingTab[]>([]);
+  const [draggedSidebarTab, setDraggedSidebarTab] = useState<Activity | null>(null);
   const dragHandled = useRef(false);
   const [showSidebar, setShowSidebar] = useState(false);
-  const [sidebarToolByPatient, setSidebarToolByPatient] = useState<Record<string, boolean>>({});
   const [showPatientList, setShowPatientList] = useState(true);
   const [notice, setNotice] = useState('');
   const [showPatientPicker, setShowPatientPicker] = useState(false);
+  const [pickerLocation, setPickerLocation] = useState<ActivityTabLocation | null>(null);
 
   useEffect(() => {
     void fetchJson<Patient[]>('/api/ehr/patients', { headers: ehrFetchHeaders() })
@@ -57,8 +52,7 @@ export function EhrPage() {
       .then(setChart)
       .catch((error: Error) => setNotice(`Unable to load chart: ${error.message}`));
   }, [selectedId]);
-  const sidebar = sidebarByPatient[selectedId] ?? { activities: [], active: null, activeSubtabs: {}, open: false, width: 238 };
-  const sidebarToolOpen = sidebarToolByPatient[selectedId] ?? true;
+  const sidebar = sidebarByPatient[selectedId] ?? { activities: defaultSidebarActivities, active: defaultSidebarActivities[0] ?? null, activeSubtabs: {}, open: false, width: 238 };
   const storyboard = storyboardByPatient[selectedId] ?? { open: true, width: 238 };
   useEffect(() => {
     const hide = () => setStoryboardByPatient((current) => ({ ...current, [selectedId]: { ...storyboard, open: false } }));
@@ -82,26 +76,41 @@ export function EhrPage() {
     setActivities(next);
     setDraggedTab(null);
   };
-  const popOutTab = (tab: SidebarTab | Activity) => {
-    const isTool = tab === 'Sidebar Tool';
-    const id = `${selectedId}-${String(tab)}`;
-    setFloatingTabs((current) => current.some((item) => item.id === id) ? current : [...current, { id, title: String(tab), activity: isTool ? undefined : tab as Activity, tool: isTool }]);
-  };
   const updateSidebar = (change: Partial<SidebarState>) => {
-    const current = sidebarByPatient[selectedId] ?? { activities: [], active: null, activeSubtabs: {}, open: false, width: 238 };
+    const current = sidebarByPatient[selectedId] ?? { activities: defaultSidebarActivities, active: defaultSidebarActivities[0] ?? null, activeSubtabs: {}, open: false, width: 238 };
     setSidebarByPatient((all) => ({ ...all, [selectedId]: { ...current, ...change } }));
   };
   const pinTab = (tab: Activity, subtab?: string) => {
     setSidebarByPatient((current) => ({ ...current, [selectedId]: { ...sidebar, activities: sidebar.activities.includes(tab) ? sidebar.activities : [...sidebar.activities, tab], active: tab, activeSubtabs: subtab ? { ...sidebar.activeSubtabs, [tab]: subtab } : sidebar.activeSubtabs, open: true } }));
     setShowSidebar(true);
   };
-  const openSidebarTool = () => {
-    setSidebarToolByPatient((current) => ({ ...current, [selectedId]: true }));
-    setShowSidebar(true);
-    updateSidebar({ open: true });
+  const addCenterTab = (tab: Activity) => {
+    setActivities((current) => current.includes(tab) ? current : [...current, tab]);
+    setActivity(tab);
+    setPickerLocation(null);
   };
-  const closeSidebarTool = () => setSidebarToolByPatient((current) => ({ ...current, [selectedId]: false }));
-  const dropTabInSidebar = <T extends HTMLElement>(event: React.DragEvent<T>) => {
+  const addSidebarTab = (tab: Activity) => {
+    setShowSidebar(true);
+    setSidebarByPatient((current) => ({ ...current, [selectedId]: { ...sidebar, activities: sidebar.activities.includes(tab) ? sidebar.activities : [...sidebar.activities, tab], active: tab, open: true } }));
+    setPickerLocation(null);
+  };
+  const removeCenterTab = (tab: Activity) => {
+    const next = activities.filter((item) => item !== tab);
+    setActivities(next);
+    if (activity === tab) setActivity(next[0] ?? 'Summary');
+  };
+  const readActivityDrag = (event: React.DragEvent<HTMLElement>): ActivityTabDragPayload | null => {
+    const value = event.dataTransfer.getData('text/ehr-tab');
+    if (!value) return null;
+    try {
+      const payload = JSON.parse(value) as Partial<ActivityTabDragPayload>;
+      if (typeof payload.tab === 'string' && (payload.source === 'center' || payload.source === 'sidebar')) return payload as ActivityTabDragPayload;
+    } catch {
+      return null;
+    }
+    return null;
+  };
+  const dropTabInSidebar = <T extends HTMLElement>(event: React.DragEvent<T>, target?: Activity) => {
     event.preventDefault();
     const subtabPayload = event.dataTransfer.getData('text/ehr-subtab');
     if (subtabPayload) {
@@ -110,26 +119,56 @@ export function EhrPage() {
       setDraggedTab(null);
       return;
     }
+    const payload = readActivityDrag(event);
+    if (payload?.source === 'center') {
+      dragHandled.current = true;
+      pinTab(payload.tab);
+      setDraggedTab(null);
+      return;
+    }
+    if (payload?.source === 'sidebar' && target) {
+      moveSidebarTab(target);
+      return;
+    }
     if (draggedTab) {
       dragHandled.current = true;
       pinTab(draggedTab);
     }
     setDraggedTab(null);
   };
-  const removeSidebarTab = (tab: Activity) => {
-    setSidebarByPatient((current) => ({ ...current, [selectedId]: { ...sidebar, activities: sidebar.activities.filter((item) => item !== tab), active: sidebar.active === tab ? null : sidebar.active } }));
+  const dropTabInCenter = (event: React.DragEvent<HTMLElement>, target?: Activity) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const payload = readActivityDrag(event);
+    if (payload?.source === 'sidebar') {
+      if (!activities.includes(payload.tab)) {
+        const next = [...activities];
+        const targetIndex = target ? next.indexOf(target) : next.length;
+        next.splice(targetIndex < 0 ? next.length : targetIndex, 0, payload.tab);
+        setActivities(next);
+      }
+      setActivity(payload.tab);
+      setDraggedSidebarTab(null);
+      dragHandled.current = true;
+      return;
+    }
+    if (target) moveTab(target);
   };
-  const moveSidebarTab = (target: SidebarTab) => {
+  const removeSidebarTab = (tab: Activity) => {
+    const next = sidebar.activities.filter((item) => item !== tab);
+    setSidebarByPatient((current) => ({ ...current, [selectedId]: { ...sidebar, activities: next, active: sidebar.active === tab ? next[0] ?? null : sidebar.active } }));
+    if (sidebar.active === tab && next.length === 0) setPickerLocation(null);
+  };
+  const moveSidebarTab = (target: Activity) => {
     if (!draggedSidebarTab || draggedSidebarTab === target) return;
     dragHandled.current = true;
-    const tabs: SidebarTab[] = ['Sidebar Tool', ...sidebar.activities];
+    const tabs: Activity[] = sidebar.activities;
     const next = [...tabs];
     next.splice(next.indexOf(draggedSidebarTab), 1);
     next.splice(next.indexOf(target), 0, draggedSidebarTab);
-    setSidebarByPatient((current) => ({ ...current, [selectedId]: { ...sidebar, activities: next.filter((item): item is Activity => item !== 'Sidebar Tool') } }));
+    setSidebarByPatient((current) => ({ ...current, [selectedId]: { ...sidebar, activities: next } }));
     setDraggedSidebarTab(null);
   };
-  const closeFloatingTab = (id: string) => setFloatingTabs((current) => current.filter((item) => item.id !== id));
   const openChart = (id: string) => {
     setSelectedId(id);
     setShowPatientList(false);
@@ -181,13 +220,13 @@ export function EhrPage() {
     {notice && <div className="toast" role="status">{notice}</div>}
     {showPatientPicker && <PatientPicker patients={patients} selectedId={selectedId} onSelect={openChart} onClose={() => setShowPatientPicker(false)} />}
     <main className="workspace">{showPatientList ? <PatientList patients={patients} selectedId={selectedId} onSelect={openChart} onAction={announce} /> : chart ? <>{storyboard.open ? <><Storyboard chart={chart} practitioners={practitioners} width={storyboard.width} /><div className="storyboard-resize-handle" onPointerDown={resizeStoryboard} role="separator" aria-label="Resize patient information sidebar" /></> : <div className="storyboard-placeholder" />}<section className="patient-content">
-      <div className="activity-tabs"><div className="tab-scroll">{activities.map((item) => { const tab = getActivityTab(item); return <button key={item} className={`activity-tab activity-tab-${tab.color} ${activity === item ? 'selected-activity' : ''}`} draggable onDragStart={() => { dragHandled.current = false; setDraggedTab(item); }} onDragEnd={() => { if (!dragHandled.current) popOutTab(item); setDraggedTab(null); }} onDragOver={(event) => event.preventDefault()} onDrop={() => moveTab(item)} onClick={() => setActivity(item)} onContextMenu={(event) => { event.preventDefault(); pinTab(item); }} aria-label={`${item} activity tab`} aria-selected={activity === item}><span className="activity-tab-icon">{tab.icon}</span><span>{item}</span></button>; })}</div><button className="customize">⚙ Customize</button></div>
-      <div className="chart-toolbar"><strong>{activity}</strong><button>↻ Refresh</button><button>Review Selected</button><button>Preview</button><button>More ▾</button><button className="sidebar-launch" onClick={() => pinTab(activity)}>Pop Out to Sidebar</button></div>
+      <div className="activity-tabs"><div className="tab-scroll" onDragOver={(event) => event.preventDefault()} onDrop={(event) => dropTabInCenter(event)}>{activities.map((item) => <ActivityTabButton key={item} activity={item} location="center" selected={activity === item} onDragStart={() => { dragHandled.current = false; setDraggedTab(item); }} onDragEnd={() => { setDraggedTab(null); }} onDrop={(event) => dropTabInCenter(event, item)} onSelect={() => setActivity(item)} onContextMenu={(event) => { event.preventDefault(); pinTab(item); }} />)}</div><button className="tab-add-button" onClick={() => setPickerLocation('center')} aria-label="Add center window">＋</button></div>
+      <ActivityPageHeader title={activity} onClose={() => removeCenterTab(activity)} />
       <ChartActivity activity={activity} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} />
-    </section>{showSidebar && <aside className="compare-sidebar compare-sidebar-open" style={{ width: sidebar.width }} onDragOver={(event) => event.preventDefault()} onDrop={dropTabInSidebar}><div className="sidebar-resize-handle" onPointerDown={resizeSidebar} role="separator" aria-label="Resize sidebar" /><div className="sidebar-activity-tabs"><div className="tab-scroll"><button className={`activity-tab sidebar-tool-tab ${sidebarToolOpen ? 'selected-activity' : ''}`} draggable onDragStart={() => { dragHandled.current = false; setDraggedSidebarTab('Sidebar Tool'); }} onDragEnd={() => { if (!dragHandled.current) popOutTab('Sidebar Tool'); setDraggedSidebarTab(null); }} onDragOver={(event) => event.preventDefault()} onDrop={() => moveSidebarTab('Sidebar Tool')} onClick={openSidebarTool} aria-label="Open sidebar tool"><span className="activity-tab-icon">✦</span><span>Sidebar Tool</span></button>{sidebar.activities.map((item) => { const tab = getActivityTab(item); return <button key={item} className={`activity-tab activity-tab-${tab.color} ${sidebar.active === item && !sidebarToolOpen ? 'selected-activity' : ''}`} draggable onDragStart={() => { dragHandled.current = false; setDraggedSidebarTab(item); }} onDragEnd={() => { if (!dragHandled.current) popOutTab(item); setDraggedSidebarTab(null); }} onDragOver={(event) => event.preventDefault()} onDrop={() => moveSidebarTab(item)} onClick={() => { closeSidebarTool(); setSidebarByPatient((current) => ({ ...current, [selectedId]: { ...sidebar, active: item } })); }}>{tab.icon} {item}<span className="sidebar-tab-close" onClick={(event) => { event.stopPropagation(); removeSidebarTab(item); }}>×</span></button>; })}</div></div><div className="sidebar-content">{sidebarToolOpen ? <SidebarTool onClose={closeSidebarTool} /> : chart && sidebar.active ? <ChartActivity activity={sidebar.active} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} initialSubtab={sidebar.activeSubtabs[sidebar.active]} compact /> : <div className="empty-state"><span>＋</span><p>Empty sidebar workspace</p><small>Drag any center activity tab here to add it.</small></div>}</div></aside>}</> : null}</main>
-    {floatingTabs.map((item) => <FloatingChartWindow key={item.id} title={item.title} onClose={() => closeFloatingTab(item.id)}>{item.tool ? <SidebarTool onClose={() => closeFloatingTab(item.id)} /> : chart && item.activity ? <ChartActivity activity={item.activity} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} /> : null}</FloatingChartWindow>)}
+    </section>{showSidebar && <aside className="compare-sidebar compare-sidebar-open" style={{ width: sidebar.width }} onDragOver={(event) => event.preventDefault()} onDrop={dropTabInSidebar}><div className="sidebar-resize-handle" onPointerDown={resizeSidebar} role="separator" aria-label="Resize sidebar" /><div className="sidebar-activity-tabs"><div className="tab-scroll">{sidebar.activities.map((item) => <ActivityTabButton key={item} activity={item} location="sidebar" selected={sidebar.active === item} onDragStart={() => { dragHandled.current = false; setDraggedSidebarTab(item); }} onDragEnd={() => { setDraggedSidebarTab(null); }} onDrop={(event) => dropTabInSidebar(event, item)} onSelect={() => setSidebarByPatient((current) => ({ ...current, [selectedId]: { ...sidebar, active: item } }))} />)}</div><button className="tab-add-button" onClick={() => setPickerLocation('sidebar')} aria-label="Add sidebar window">＋</button></div><div className="sidebar-content">{chart && sidebar.active ? <><ActivityPageHeader title={sidebar.active} onClose={() => removeSidebarTab(sidebar.active as Activity)} /><ChartActivity activity={sidebar.active} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} initialSubtab={sidebar.activeSubtabs[sidebar.active]} compact /></> : <div className="empty-state"><span>＋</span><p>Empty sidebar workspace</p><small>Use the plus button to add a tab.</small></div>}</div></aside>}</> : null}</main>
     {chart && !showPatientList && <><button className={`storyboard-pull-tab ${storyboard.open ? 'storyboard-pull-tab-open' : ''}`} style={{ left: storyboard.open ? storyboard.width : 0 }} onClick={() => setStoryboardByPatient((current) => ({ ...current, [selectedId]: { ...storyboard, open: !storyboard.open } }))} aria-label={storyboard.open ? 'Close patient information sidebar' : 'Open patient information sidebar'}>{storyboard.open ? '‹' : '›'}</button>
     <button className={`sidebar-pull-tab ${showSidebar ? 'sidebar-pull-tab-open' : ''}`} style={{ right: showSidebar ? sidebar.width : 0 }} onClick={() => { const open = !showSidebar; setShowSidebar(open); updateSidebar({ open }); }} onDragOver={(event) => event.preventDefault()} onDrop={dropTabInSidebar} aria-label={showSidebar ? 'Close sidebar' : 'Open sidebar'}>{showSidebar ? '›' : '‹'}</button></>}
+    {pickerLocation && <WindowPicker location={pickerLocation} activities={pickerLocation === 'center' ? activities : sidebar.activities} allActivities={allActivities} onAdd={pickerLocation === 'center' ? addCenterTab : addSidebarTab} onClose={() => setPickerLocation(null)} />}
   </div>;
 }
 
@@ -215,6 +254,7 @@ function ChartActivity({ activity, chart, onToggleTask, practitioners, onPin, in
   const subtabSummary = (detail: string, count: number) => <SubtabSummary tab={selectedSubtab} patientName={patientName(chart.patient)} count={count} detail={detail} />;
   const subtabRecords = getSubtabRecords(chart, selectedSubtab);
   const subtabTable = <table><thead><tr><th>RECORD</th><th>DETAIL</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>{subtabRecords.map((record) => <tr key={record.id}><td><strong>{record.primary}</strong><small>{record.secondary}</small></td><td>{record.detail}</td><td>{record.status}</td><td>{record.date}</td></tr>)}</tbody></table>;
+  if (activity === 'Sidebar Tool') return <SidebarTool />;
   if (activity === 'Summary' || activity === 'Synopsis') return <div className={compact ? 'compact-activity' : 'summary-grid'}><Panel title={activity === 'Synopsis' ? 'Synopsis spotlights' : 'Overview'}><div className="metric-row"><Metric label="Current encounter" value={chart.encounter?.room ?? '—'} /><Metric label="Last result" value={chart.observations[0] ? `${chart.observations[0].value} ${chart.observations[0].unit}` : '—'} /><Metric label="Notes today" value={String(chart.notes.filter((note) => note.createdAt.startsWith('2026-10-21')).length)} /></div><h3>{activity === 'Synopsis' ? 'Clinical spotlights' : 'Recent events'}</h3>{chart.notes.slice(0, 3).map((note) => <div className="event" key={note.id}><span className="event-time">{formatDate(note.createdAt)}</span><div><strong>{note.type}</strong><p>{note.text}</p><small>{practitioners.get(note.authorId)}</small></div></div>)}</Panel>{!compact && <><Panel title="Active orders"><ul className="clean-list">{chart.medications.map((medication) => <li key={medication.id}><strong>{medication.display}</strong><span>{medication.dose} · {medication.route}</span></li>)}</ul></Panel><Panel title="Discharge checklist"><div className="checklist">{chart.tasks.map((task) => <label key={task.id}><input type="checkbox" checked={task.completed} onChange={() => onToggleTask(task)} />{task.label}<small>{task.completed ? 'Complete' : 'Pending'}</small></label>)}</div></Panel></>}</div>;
   if (activity === 'Chart Review') return <TabbedPanel>{subTabs('Chart Review')}{subtabSummary('Longitudinal chart records', subtabRecords.length)}{subtabTable}</TabbedPanel>;
   if (activity === 'Results Review') return <TabbedPanel>{subTabs('Results Review')}{subtabSummary('Results and diagnostic findings', subtabRecords.length)}{subtabTable}</TabbedPanel>;
