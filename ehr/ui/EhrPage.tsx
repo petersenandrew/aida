@@ -15,6 +15,14 @@ const ehrFetchHeaders = () => {
   if (token) headers['x-ehr-api-token'] = token;
   return headers;
 };
+const fetchJson = async <T,>(url: string, init?: RequestInit): Promise<T> => {
+  const response = await fetch(url, init);
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`${response.status} ${response.statusText}${detail ? `: ${detail}` : ''}`);
+  }
+  return response.json() as Promise<T>;
+};
 type SidebarState = { activities: Activity[]; active: Activity | null; activeSubtabs: Partial<Record<Activity, string>>; open: boolean; width: number };
 type StoryboardState = { open: boolean; width: number };
 type SidebarTab = Activity | 'Sidebar Tool';
@@ -39,8 +47,16 @@ export function EhrPage() {
   const [notice, setNotice] = useState('');
   const [showPatientPicker, setShowPatientPicker] = useState(false);
 
-  useEffect(() => { void fetch('/api/ehr/patients', { headers: ehrFetchHeaders() }).then((response) => response.json()).then(setPatients); }, []);
-  useEffect(() => { void fetch(`/api/ehr/patients/${selectedId}`, { headers: ehrFetchHeaders() }).then((response) => response.json()).then(setChart); }, [selectedId]);
+  useEffect(() => {
+    void fetchJson<Patient[]>('/api/ehr/patients', { headers: ehrFetchHeaders() })
+      .then(setPatients)
+      .catch((error: Error) => setNotice(`Unable to load patients: ${error.message}`));
+  }, []);
+  useEffect(() => {
+    void fetchJson<PatientChart>(`/api/ehr/patients/${selectedId}`, { headers: ehrFetchHeaders() })
+      .then(setChart)
+      .catch((error: Error) => setNotice(`Unable to load chart: ${error.message}`));
+  }, [selectedId]);
   const sidebar = sidebarByPatient[selectedId] ?? { activities: [], active: null, activeSubtabs: {}, open: false, width: 238 };
   const sidebarToolOpen = sidebarToolByPatient[selectedId] ?? true;
   const storyboard = storyboardByPatient[selectedId] ?? { open: true, width: 238 };

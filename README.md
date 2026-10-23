@@ -26,6 +26,9 @@ npm.cmd run dev
 
 Then open <http://localhost:5173>.
 
+The `.env` file is required for the patient API. Keep it at the repository
+root, next to `package.json`; do not put it inside `server/` or `web/`.
+
 The `seed` step creates `ehr/data/ehr.db` from the committed seed files. The
 database is a generated local file and is intentionally excluded from Git; do
 not commit it.
