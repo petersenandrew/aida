@@ -1,0 +1,16 @@
+.picker-dialog-backdrop { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: #17202b66; }
+.picker-dialog { width: min(520px, 100%); max-height: min(680px, 90vh); overflow: hidden; border: 1px solid #b9c4cf; border-radius: 6px; background: var(--color-surface); box-shadow: var(--shadow-overlay); }
+.picker-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid #dce2e8; background: #f7f9fb; }
+.picker-dialog-header h2 { margin: 0 0 4px; color: var(--color-text-strong); font-size: 17px; }
+.picker-dialog-header p { margin: 0; color: var(--color-text-muted); font-size: 12px; }
+.picker-dialog-header > button { border: 0; padding: 0 5px; background: transparent; color: #667586; font-size: 22px; line-height: 1; }
+.picker-dialog-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow-y: auto; padding: 14px; }
+.picker-dialog-item { display: grid; grid-template-columns: 24px 1fr; gap: 2px 8px; align-items: center; min-height: 58px; padding: 9px 10px; border: 1px solid #cbd5df; background: var(--color-surface); text-align: left; }
+.picker-dialog-item:hover { border-color: #5594b8; background: #edf6fb; }
+.picker-dialog-item.selected { background: #f5f7f9; color: var(--color-text-muted); }
+.picker-dialog-check { grid-row: span 2; color: #1775a3; font-size: 18px; text-align: center; }
+.picker-dialog-item small { color: #7b8996; font-size: 10px; }
+
+@media (max-width: 900px) {
+  .picker-dialog-list { grid-template-columns: 1fr; }
+}

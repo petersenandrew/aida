@@ -1,0 +1,3 @@
+.info-field { display: flex; flex-direction: column; gap: 6px; padding: 17px; border-bottom: 1px solid var(--color-table-rule); }
+.info-field label { color: var(--color-text-muted); font-size: 11px; }
+.info-field strong { font-size: 13px; }

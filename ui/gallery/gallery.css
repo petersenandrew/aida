@@ -1,0 +1,7 @@
+.gallery { max-width: 960px; margin: 0 auto; padding: 24px; }
+.gallery h1 { margin: 0 0 16px; font-size: 22px; }
+.gallery-section { margin-bottom: 24px; }
+.gallery-section > h2 { margin: 0 0 8px; color: var(--color-text-muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.gallery-demo { padding: 12px; border: 1px dashed var(--color-border); background: var(--color-canvas); }
+.gallery-row { display: flex; flex-wrap: wrap; align-items: end; gap: 3px; }
+.gallery-toast .toast { position: static; display: inline-block; margin-top: 12px; }
