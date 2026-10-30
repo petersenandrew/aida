@@ -63,7 +63,8 @@ docs/                                Reference notes (Epic UI layout)
 | Switch AI models | `SIDEBAR_SERVER_STAGE_MODEL` / `SIDEBAR_SERVER_COMPOSE_MODEL` in `.env`, as `<provider>:<model id>` |
 | Add an AI provider (hosted or offline) | Install its `@ai-sdk/*` package and register it in `sidebar/server/src/model.ts` |
 | Change discharge indicators or stages | `sidebar/server/src/dischargeStage.ts` (stages in `contracts/sidebar.ts`) |
-| Add a sidebar component the AI can pick | `sidebar/catalog/components/` (schema), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
+| Add a sidebar component the AI can pick | `sidebar/catalog/components/` (schema, with `sources` on each fact), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
+| Change where sidebar source links go | `sidebar/server/src/sources.ts` (see "Source links" in `docs/ai-sidebar-plan.md`) |
 
 ### How the sidebar decides what to show
 

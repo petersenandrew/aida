@@ -39,12 +39,20 @@ export const debugEventSchema = z.object({
   message: z.string(),
 });
 
+// A chart record a component cites, and where it lives in the EHR so the sidebar can link to it.
+export const chartSourceSchema = z.object({
+  label: z.string(),
+  location: nurseContextSchema,
+});
+
 // The component catalog lives in sidebar/catalog.
 export const sidebarViewSchema = z.object({
   patientId: z.string(),
   context: nurseContextSchema,
   stage: stageAssessmentSchema,
   components: z.array(uiComponentSchema),
+  // Every record id the components cite, resolved. Citations that matched no record were removed.
+  sources: z.record(chartSourceSchema),
   generatedAt: z.string(),
   debug: z.array(debugStepSchema).optional(),
 });
@@ -55,4 +63,5 @@ export type DischargeStage = z.infer<typeof dischargeStageSchema>;
 export type StageAssessment = z.infer<typeof stageAssessmentSchema>;
 export type DebugStep = z.infer<typeof debugStepSchema>;
 export type DebugEvent = z.infer<typeof debugEventSchema>;
+export type ChartSource = z.infer<typeof chartSourceSchema>;
 export type SidebarView = z.infer<typeof sidebarViewSchema>;
