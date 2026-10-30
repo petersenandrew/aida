@@ -63,7 +63,8 @@ docs/                                Reference notes (Epic UI layout)
 | Switch AI models | `SIDEBAR_SERVER_STAGE_MODEL` / `SIDEBAR_SERVER_COMPOSE_MODEL` in `.env`, as `<provider>:<model id>` |
 | Add an AI provider (hosted or offline) | Install its `@ai-sdk/*` package and register it in `sidebar/server/src/model.ts` |
 | Change discharge indicators or stages | `sidebar/server/src/dischargeStage.ts` (stages in `contracts/sidebar.ts`) |
-| Add a sidebar component the AI can pick | `sidebar/catalog/components/` (schema), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
+| Add a sidebar component the AI can pick | `sidebar/catalog/components/` (schema, with `sources` on each fact), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
+| Change where sidebar source links go | `sidebar/server/src/sources.ts` (see "Source links" in `docs/ai-sidebar-plan.md`) |
 
 ### How the sidebar decides what to show
 
@@ -147,7 +148,7 @@ To switch, change the two lines in `.env` and restart `npm run dev`. The sidebar
 the models it's using at startup:
 
 ```
-Sidebar models: stage=ollama:qwen2.5:3b compose=ollama:qwen2.5:7b
+Sidebar models: stage=ollama:qwen2.5:3b-8k compose=ollama:qwen2.5:7b-8k
 ```
 
 `.env.example` has each pair ready to uncomment. You can also mix them, for example a local stage
@@ -158,9 +159,9 @@ model with Claude for composing.
 The `sidebar-api` output in the `npm run dev` terminal prints one line per pipeline step:
 
 ```
-[pt-001 MAR Scheduled] discharge-stage · ollama:qwen2.5:3b · 4512 ms · 2050→569 tokens
-[pt-001 MAR Scheduled] compose-view · ollama:qwen2.5:7b · 27914 ms · 2050→2115 tokens
-[pt-001 Notes] discharge-stage · ollama:qwen2.5:3b · cached
+[pt-001 MAR Scheduled] discharge-stage · ollama:qwen2.5:3b-8k · 4512 ms · 2050→569 tokens
+[pt-001 MAR Scheduled] compose-view · ollama:qwen2.5:7b-8k · 27914 ms · 2050→2115 tokens
+[pt-001 Notes] discharge-stage · ollama:qwen2.5:3b-8k · cached
 ```
 
 Failed steps are printed with the error and, when the model's output didn't match the schema,
@@ -185,20 +186,33 @@ Turn it off for demos.
    ```
 
    That's about 7 GB in total. Check they work with `ollama list` and `ollama run qwen2.5:3b "say hi"`.
-3. Set the models in `.env`:
+3. Create copies of the models with an 8192-token context. They reuse the downloaded weights, so
+   they take almost no extra disk space:
 
-   ```env
-   SIDEBAR_SERVER_STAGE_MODEL=ollama:qwen2.5:3b
-   SIDEBAR_SERVER_COMPOSE_MODEL=ollama:qwen2.5:7b
+   ```cmd
+   echo FROM qwen2.5:3b > Modelfile
+   echo PARAMETER num_ctx 8192 >> Modelfile
+   ollama create qwen2.5:3b-8k -f Modelfile
+   echo FROM qwen2.5:7b > Modelfile
+   echo PARAMETER num_ctx 8192 >> Modelfile
+   ollama create qwen2.5:7b-8k -f Modelfile
+   del Modelfile
    ```
 
-4. Restart `npm run dev`, open a patient and switch tabs. The first request can take 10–30 seconds
+4. Set the models in `.env`:
+
+   ```env
+   SIDEBAR_SERVER_STAGE_MODEL=ollama:qwen2.5:3b-8k
+   SIDEBAR_SERVER_COMPOSE_MODEL=ollama:qwen2.5:7b-8k
+   ```
+
+5. Restart `npm run dev`, open a patient and switch tabs. The first request can take 10–30 seconds
    while the model loads into memory. Later ones are faster.
 
 Any model you've pulled works as `ollama:<name>`. Small models can struggle with the compose step
 because its output has to match the component schema. If it keeps failing, try a bigger model
-(e.g. `qwen2.5:14b`) or use Claude for that step. If Ollama runs on another machine, set
-`SIDEBAR_SERVER_OLLAMA_URL`.
+(e.g. `qwen2.5:14b`, with its own 8192-context copy) or use Claude for that step. If Ollama runs on
+another machine, set `SIDEBAR_SERVER_OLLAMA_URL`.
 
 #### How the sidebar uses Ollama
 
@@ -211,10 +225,11 @@ because its output has to match the component schema. If it keeps failing, try a
   Ollama's default, not a leak. Free it right away with `ollama stop <model>`, or set the Windows
   environment variable `OLLAMA_KEEP_ALIVE` (e.g. `1m`, or `0` to unload after every request) and
   restart Ollama. `ollama ps` shows what's loaded.
-- **Set the context length to 8192 or more** in Ollama's settings, or with the
-  `OLLAMA_CONTEXT_LENGTH` environment variable. Prompts are about 3,000–3,500 tokens and the answer
-  shares the same window. At Ollama's old 2048 default, prompts are cut off and the model never
-  sees the whole chart. The Debug panel's token counts show if that's happening.
+- **Use a context length of 8192 or more.** The `-8k` models above set this themselves, because the
+  endpoint the sidebar uses can't set it per request. `ollama ps` shows each loaded model's context.
+  Prompts are about 3,000–3,500 tokens and the answer, including its source links, shares the same
+  window. At smaller sizes the prompt can be cut off or the answer can run out of room. The Debug
+  panel's token counts show if that's happening.
 - **Switching tabs before a view arrives cancels that request's model call,** so quick tab
   switching doesn't queue up work in Ollama.
 
@@ -300,7 +315,9 @@ the sidebar can read the EHR. The fourth returns the generated sidebar view
 4. **The sidebar shows an error after switching models.** Read the `sidebar-api` output in the
    terminal running `npm run dev`:
    - `connection refused` on port 11434: Ollama isn't running. Start it from the Start menu.
-   - A model "not found" error from Ollama: run `ollama pull <model>` for the model named in `.env`.
+   - A model "not found" error from Ollama: the model named in `.env` isn't installed. Check with
+     `ollama list`. `-8k` models can't be pulled, so create them as in
+     [Running offline with Ollama](#running-offline-with-ollama).
    - A schema or validation error: the model returned output that didn't match the component
      schema. Try a bigger model for `SIDEBAR_SERVER_COMPOSE_MODEL`.
    - An authentication error from Anthropic: check `SIDEBAR_SERVER_ANTHROPIC_API_KEY`.

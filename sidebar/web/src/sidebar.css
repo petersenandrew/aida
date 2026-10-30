@@ -20,12 +20,24 @@
 .generated-stage { color: var(--color-text-strong); font-size: 12px; }
 .generated-stage small { color: var(--color-text-muted); }
 .generated-note { margin: 0; padding: 10px; font-size: 13px; }
+.generated-note p { margin: 0 0 4px; }
+/* Source links: one per EHR place a fact's records live in */
+.source-links { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.source-link { display: inline-flex; align-items: center; gap: 3px; padding: 1px 5px; border: 1px solid var(--color-divider); border-radius: 3px; background: var(--color-surface); color: var(--color-primary); font-size: 10px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.source-link:hover { border-color: var(--color-primary); background: var(--color-hover); }
+.source-missing { padding: 1px 5px; border: 1px dashed var(--color-danger); border-radius: 3px; color: var(--color-danger); font-size: 10px; white-space: nowrap; cursor: help; }
+.sourced-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-right: 8px; }
+.sourced-row .info-field { flex: 1; min-width: 0; }
+.frozen-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 8px 0; padding: 6px 8px; border: 1px solid var(--color-border); border-left: 3px solid var(--color-primary); background: var(--color-hover); font-size: 11px; }
+.frozen-banner button { flex: none; padding: 2px 8px; border: 1px solid var(--color-border-control); border-radius: 3px; background: var(--color-surface); font-size: 11px; cursor: pointer; }
 .generated-note.warning { background: var(--color-danger-tint); }
 .generated-checklist, .generated-alerts { margin: 0; padding: 4px 0; list-style: none; font-size: 13px; }
 .generated-checklist li { display: flex; gap: 8px; padding: 6px 10px; }
 .generated-checklist li.done { color: var(--color-text-muted); }
 .generated-checklist small { display: block; color: var(--color-text-muted); font-size: 11px; }
-.generated-metric { flex: 1; display: flex; }
+.generated-metric { flex: 1; display: flex; flex-direction: column; }
+.generated-metric > .source-links, .generated-metric > .source-missing { align-self: flex-start; margin: 0 10px 8px; }
+.generated-checklist li > div, .generated-alerts .alert-text { flex: 1; min-width: 0; }
 .generated-metric.abnormal strong { color: var(--color-danger); }
 .generated-alerts li { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; }
 .generated-alerts li.high { background: var(--color-danger-tint); }

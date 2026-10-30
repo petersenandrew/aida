@@ -8,6 +8,7 @@ The capstone asks "what if we were Epic", so the sidebar is a native EHR feature
 
 - the EHR's HTTP endpoints, which the sidebar server reads through `sidebar/server/src/ehrClient.ts`
 - the tab-context message the EHR posts into the sidebar frame
+- the open-source message the sidebar posts back to the EHR when a source link is clicked
 
 `ehr/*` and `sidebar/*` never import from each other.
 
@@ -62,9 +63,23 @@ Picks components from a fixed catalog and fills them with chart facts relevant t
 - **Rendering:** `GeneratedView.tsx` maps each component type to a renderer built from `@app/ui`. A component with no renderer fails `npm run typecheck`.
 - **Stage focus:** `stageFocus` tells the model what matters at each stage, for example admission safety and pending workup for `admitted`, and the remaining checklist and held discharge orders for `ready`. The offline fallback follows the same split.
 - **Grounding:** the prompt tells the model to use only facts in the snapshot.
+- **Sources:** see [Source links](#source-links).
 - **Caching:** each composed view is kept per patient, activity and sub-tab, and reused while the chart and the stage it was built from are unchanged. Returning to a tab is instant and the sidebar's "Updated" time shows when the view was made. The sidebar's **Refresh** button sends `?refresh=true`, which skips both caches and asks both models again; other tabs then rebuild on their next visit because the stage they were built from was replaced. Caches live in server memory and reset when the sidebar server restarts.
 
 This is the same idea as tool-calling genUI frameworks: the model chooses from known components and the browser draws them. Later improvement: stream components so cards appear one at a time.
+
+## Source links
+
+Every fact in the sidebar points to the chart record it came from, and clicking it opens that record's tab in the EHR.
+
+1. **Ids in the snapshot:** every record in the snapshot keeps its chart id (`obs-1-041`, `ord-2-043`, `task-2-005`, `note-2-015`; the patient's own id stands for allergies, code status and isolation).
+2. **Citations in the catalog:** every item, and every `note` card, has a required `sources` list (`sidebar/catalog/sources.ts`). The compose prompt asks for the ids of the records that directly state each fact.
+3. **Checked on the server:** `sidebar/server/src/sources.ts` maps every chart record to its EHR location (vitals → Flowsheets › Vitals, labs → Results Review › Labs, inpatient meds → MAR by kind, home meds → Chart Review › Meds, orders → Orders, or Signed & Held, tasks → Navigators › Discharge Navigator, notes → Notes, problems and the patient → Navigators › Admission Navigator, encounters → Chart Review › Encounters). Cited ids that match no record are removed, and the view carries a `sources` map of the ones that resolved.
+4. **Flagged, not hidden:** an item left with no valid source shows a red **no source** marker. The terminal and Debug panel list the bad ids. Small local models often cite names or note titles instead of ids, so expect flags with `qwen2.5:7b`.
+5. **Opening a source:** each item shows one link per EHR place its records live in; hovering lists the records. Clicking posts `aida:open-source` (in `@app/contracts`) to the EHR, which switches the center pane to that activity and sub-tab (`openSource` in `EhrPage.tsx`).
+6. **Frozen while checking:** after a source link moves the EHR, the sidebar keeps showing the view it had instead of generating one for the source tab, with a "Paused on …" banner. It resumes when the nurse moves to any other tab or clicks **Update for this tab**.
+
+Possible next feature: **scroll to and highlight the cited record** in the EHR tab. The message already has room for it: add the record id to `aida:open-source`, and have each EHR activity view scroll to and highlight the row with that id. It needs a change in every activity view, which is why it isn't in yet.
 
 ## Models
 
@@ -77,7 +92,7 @@ Use two models: a small one for workflow state and a fast, capable one for gener
 
 - **Interface:** `ModelClient` in `sidebar/server/src/model.ts` has one method, `generateObject({ task, system, prompt, schema, fallback })`.
 - **Config:** `SIDEBAR_SERVER_STAGE_MODEL` and `SIDEBAR_SERVER_COMPOSE_MODEL`, each `stub` (offline rule-based fallback, the default) or `<provider>:<model id>`, e.g. `anthropic:claude-haiku-5-5`. Switching models is an `.env` change.
-- **Hosted models:** run through the [AI SDK](https://ai-sdk.dev) (`generateText` with `Output.object`), which sends the zod schema as structured output. Providers are listed in a provider registry in `model.ts`: `anthropic` (keyed by `SIDEBAR_SERVER_ANTHROPIC_API_KEY`) and `ollama` (local models through Ollama's OpenAI-compatible endpoint at `SIDEBAR_SERVER_OLLAMA_URL`, e.g. `ollama:qwen2.5:3b`). `.env.example` has a local and an online pair to switch between.
+- **Hosted models:** run through the [AI SDK](https://ai-sdk.dev) (`generateText` with `Output.object`), which sends the zod schema as structured output. Providers are listed in a provider registry in `model.ts`: `anthropic` (keyed by `SIDEBAR_SERVER_ANTHROPIC_API_KEY`) and `ollama` (local models through Ollama's OpenAI-compatible endpoint at `SIDEBAR_SERVER_OLLAMA_URL`, e.g. `ollama:qwen2.5:3b-8k`). `.env.example` has a local and an online pair to switch between.
 - **Adding a provider:** install its `@ai-sdk/*` package (e.g. `@ai-sdk/openai`) and add it to the registry. Every result is still validated against the step's schema.
 
 ## Where to make changes
@@ -88,7 +103,9 @@ Use two models: a small one for workflow state and a fast, capable one for gener
 | Add an AI provider | `sidebar/server/src/model.ts` (register it in the provider registry) |
 | Change discharge indicators | `sidebar/server/src/dischargeStage.ts` |
 | Change the stage list | `contracts/sidebar.ts` |
-| Add a component the AI can pick | `sidebar/catalog/components/` (schema), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
+| Add a component the AI can pick | `sidebar/catalog/components/` (schema, with `sources` on each fact), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer, calling `cite`) |
+| Change where a source link goes | `sidebar/server/src/sources.ts` (and give the record an `id` in `snapshot.ts`) |
+| Change how the EHR opens a source | `contracts/index.ts` (`openSourceMessageSchema`) and `openSource` in `ehr/web/src/EhrPage.tsx` |
 | Change what chart data the model sees | `sidebar/server/src/snapshot.ts` |
 | Change the compose prompt or fallback | `sidebar/server/src/composeView.ts` |
 | Change the tab context the EHR sends | `contracts/index.ts` and `ehr/web/src/SidebarFrame.tsx` |
@@ -103,6 +120,8 @@ Use two models: a small one for workflow state and a fast, capable one for gener
 - [x] Add an offline provider (Ollama)
 - [x] Cache composed views by tab, with a refresh button
 - [ ] Stream components so cards appear one at a time
+- [x] Link every fact to its chart source and open it in the EHR
+- [ ] Scroll to and highlight the cited record in the EHR tab
 
 ## Try it
 

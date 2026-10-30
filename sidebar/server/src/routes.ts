@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { nurseContextSchema } from '@app/contracts';
-import { sidebarViewSchema, type DebugStep, type StageAssessment } from '@app/contracts/sidebar';
+import { sidebarViewSchema, type ChartSource, type DebugStep, type StageAssessment } from '@app/contracts/sidebar';
 import type { UiComponent } from '@app/sidebar-catalog';
 import { composeView } from './composeView';
 import { debugEnabled, emit, record, subscribe, traced } from './debug';
@@ -8,13 +8,14 @@ import { assessDischargeStage } from './dischargeStage';
 import { EhrNotFoundError, ehrClient } from './ehrClient';
 import type { SidebarModels } from './model';
 import { toSnapshot } from './snapshot';
+import { chartSources, resolveSources } from './sources';
 
 export function createSidebarRouter(models: SidebarModels) {
   const sidebarRouter = Router();
   // Latest stage per patient, reused until the chart snapshot changes
   const stages = new Map<string, { key: string; stage: StageAssessment }>();
   // Composed views per patient and tab, reused while the chart and the stage they were built from are unchanged
-  const views = new Map<string, { key: string; stage: StageAssessment; components: UiComponent[]; generatedAt: string }>();
+  const views = new Map<string, { key: string; stage: StageAssessment; components: UiComponent[]; sources: Record<string, ChartSource>; generatedAt: string }>();
 
   sidebarRouter.get('/health', (_req, res) => {
     res.json({ side: 'sidebar', ok: true });
@@ -84,19 +85,25 @@ export function createSidebarRouter(models: SidebarModels) {
       const viewKey = JSON.stringify([patientId, parsed.data.activity, parsed.data.subtab]);
       const cachedView = views.get(viewKey);
       // A view built from an older stage (e.g. after a refresh on another tab) is stale even if the chart isn't
-      let view: { components: UiComponent[]; generatedAt: string };
+      let view: { components: UiComponent[]; sources: Record<string, ChartSource>; generatedAt: string };
       if (!refresh && cachedView?.key === key && cachedView.stage === stage) {
         view = cachedView;
         record(steps, label, { task: 'compose-view', model: models.compose.id, cached: true, ms: 0, output: { components: view.components } });
         emit({ patientId, kind: 'info', message: `compose-view reused from cache (chart and stage unchanged)` });
       } else {
-        const components = await composeView(traced(models.compose, steps, label, patientId, requestId, cancel.signal), snapshot, stage, parsed.data);
-        view = { components, generatedAt: new Date().toISOString() };
+        const composed = await composeView(traced(models.compose, steps, label, patientId, requestId, cancel.signal), snapshot, stage, parsed.data);
+        const { components, sources, invalid, unsourced } = resolveSources(composed, chartSources(chart));
+        if (invalid.length || unsourced) {
+          const message = `Citations: ${unsourced} item(s) without a valid source${invalid.length ? `; ids not in the chart: ${invalid.join(', ')}` : ''}`;
+          console.log(`[${label}] ${message}`);
+          emit({ patientId, kind: 'error', message });
+        }
+        view = { components, sources, generatedAt: new Date().toISOString() };
         views.set(viewKey, { key, stage, ...view });
       }
       const { components } = view;
       const debug = debugEnabled ? steps : undefined;
-      res.json(sidebarViewSchema.parse({ patientId, context: parsed.data, stage, components, generatedAt: view.generatedAt, debug }));
+      res.json(sidebarViewSchema.parse({ patientId, context: parsed.data, stage, components, sources: view.sources, generatedAt: view.generatedAt, debug }));
       emit({ patientId, kind: 'info', message: `View sent · ${stage.stage} · ${components.length} components · ${Math.round(performance.now() - started)} ms total` });
     } catch (error) {
       if (error instanceof EhrNotFoundError) {

@@ -33,6 +33,7 @@ export function toSnapshot(chart: PatientChart, practitioners: Practitioner[]) {
       gmlos: patient.profile.gmlos,
     },
     encounter: encounter && {
+      id: encounter.id,
       status: encounter.status,
       reason: encounter.reason,
       startedAt: encounter.startedAt,
@@ -40,13 +41,14 @@ export function toSnapshot(chart: PatientChart, practitioners: Practitioner[]) {
       // Precomputed so neither the rules nor a small model has to do date math
       hoursSinceAdmission: Math.round((new Date(asOf).getTime() - new Date(encounter.startedAt).getTime()) / 36e5),
     },
-    conditions: chart.conditions.filter((item) => item.status === 'active').map((item) => ({ display: item.display, principal: item.principal })),
-    latestVitals: [...latestVitals.values()].map((item) => ({ display: item.code.display, value: item.value, unit: item.unit, abnormal: outOfRange(item), at: item.effectiveAt })),
-    abnormalLabs: chart.observations.filter((item) => item.category === 'laboratory' && outOfRange(item)).map((item) => ({ display: item.code.display, value: item.value, unit: item.unit, at: item.effectiveAt })),
-    activeMedications: chart.medications.filter((item) => item.status === 'active').map((item) => ({ display: item.display, dose: item.dose, route: item.route, frequency: item.frequency, kind: item.kind })),
-    openOrders: chart.orders.filter((item) => ['active', 'pended', 'signed-held'].includes(item.status)).map((item) => ({ display: item.display, category: item.category, status: item.status, priority: item.priority })),
-    tasks: chart.tasks.map((item) => ({ label: item.label, completed: item.completed })),
-    recentNotes: [...chart.notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3).map((item) => ({ type: item.type, author: names.get(item.authorId) ?? item.authorId, createdAt: item.createdAt, text: item.text.slice(0, noteLength) })),
+    // Each record keeps its chart id so the model can cite it (see sources.ts)
+    conditions: chart.conditions.filter((item) => item.status === 'active').map((item) => ({ id: item.id, display: item.display, principal: item.principal })),
+    latestVitals: [...latestVitals.values()].map((item) => ({ id: item.id, display: item.code.display, value: item.value, unit: item.unit, abnormal: outOfRange(item), at: item.effectiveAt })),
+    abnormalLabs: chart.observations.filter((item) => item.category === 'laboratory' && outOfRange(item)).map((item) => ({ id: item.id, display: item.code.display, value: item.value, unit: item.unit, at: item.effectiveAt })),
+    activeMedications: chart.medications.filter((item) => item.status === 'active').map((item) => ({ id: item.id, display: item.display, dose: item.dose, route: item.route, frequency: item.frequency, kind: item.kind })),
+    openOrders: chart.orders.filter((item) => ['active', 'pended', 'signed-held'].includes(item.status)).map((item) => ({ id: item.id, display: item.display, category: item.category, status: item.status, priority: item.priority })),
+    tasks: chart.tasks.map((item) => ({ id: item.id, label: item.label, completed: item.completed })),
+    recentNotes: [...chart.notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3).map((item) => ({ id: item.id, type: item.type, author: names.get(item.authorId) ?? item.authorId, createdAt: item.createdAt, text: item.text.slice(0, noteLength) })),
   };
 }
 
