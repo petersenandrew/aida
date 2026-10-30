@@ -60,6 +60,14 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
+## 5. Commit Discipline
+
+When using version control:
+- Create a new branch for each task.
+- Create a commit for each logical change, not for every file.
+- Commit frequently and meaningfully.
+- Don't commit code that isn't working.
+
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
