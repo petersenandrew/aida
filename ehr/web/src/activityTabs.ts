@@ -1,6 +1,6 @@
 import type { TabColor } from '@app/ui';
 
-export type Activity = 'Summary' | 'Chart Review' | 'Results Review' | 'Flowsheets' | 'MAR' | 'Orders' | 'Notes' | 'Synopsis' | 'Demographics' | 'Navigators' | 'Sidebar Tool';
+export type Activity = 'Summary' | 'Chart Review' | 'Results Review' | 'Flowsheets' | 'MAR' | 'Orders' | 'Notes' | 'Synopsis' | 'Demographics' | 'Navigators' | 'Sidebar';
 
 export type ActivityTab = {
   label: Activity;
@@ -33,11 +33,12 @@ export const activityTabs: ActivityTab[] = [
   { label: 'Synopsis', key: 'synopsis', color: 'indigo', icon: '◉', defaultHome: 'center' },
   { label: 'Demographics', key: 'demographics', color: 'slate', icon: '♙', defaultHome: 'center' },
   { label: 'Navigators', key: 'navigators', color: 'pink', icon: '☷', defaultHome: 'center' },
-  { label: 'Sidebar Tool', key: 'sidebar-tool', color: 'slate', icon: '✦', defaultHome: 'compare' },
+  { label: 'Sidebar', key: 'sidebar-tool', color: 'slate', icon: '✦', defaultHome: 'compare' },
 ];
 
 export const defaultActivities: Activity[] = activityTabs.filter((tab) => tab.defaultHome === 'center').map((tab) => tab.label);
-export const defaultCompareActivities: Activity[] = activityTabs.filter((tab) => tab.defaultHome === 'compare').map((tab) => tab.label);
+// The compare pane starts empty; the Sidebar only appears when its launcher button is clicked
+export const defaultCompareActivities: Activity[] = [];
 export const allActivities: Activity[] = activityTabs.map((tab) => tab.label);
 
 export function getActivityTab(activity: Activity) {

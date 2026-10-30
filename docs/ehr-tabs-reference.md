@@ -30,7 +30,7 @@ The window title (`document.title`) is the browser tab, outside the app. Inside 
 | 2 | Workspace tabs (the row) | `.workspace-tabs` |
 | 3 | Patient Lists tab (`☰`) | `.list-tab` |
 | 4 | Patient tab | `.patient-tab` |
-| 5 | Sidebar launcher (`✦`) | `.sidebar-launch` |
+| 5 | Sidebar launcher (logo) | `.sidebar-launch` |
 | 6 | Storyboard | `.storyboard` |
 | 7 | Activity tabs | `.activity-tabs` |
 | 8 | Page toolbar | `.page-toolbar` |
@@ -67,23 +67,23 @@ The `64` is toolbar (32) + workspace tabs (32). It is repeated in `.workspace`, 
 | `☰` Patient Lists | Leftmost. Opens the patient list; looks selected while the list shows |
 | Patient tab | One per open chart. Name on the left, `×` on the right (shown only when selected or hovered). Square corners, min width 190 |
 | `＋` | Opens the patient picker |
-| `✦` Sidebar launcher | Right-aligned. Opens the Sidebar Tool in the compare pane. Hidden on the patient list |
+| Sidebar launcher (logo only) | Right-aligned purple-to-blue button with an AI sparkle logo. Opens the Sidebar in the compare pane. Hidden on the patient list |
 
 ## Chart area
 
-**Storyboard** (left). Patient banner: avatar, name, MRN, allergies, problems, code status, care team. Default width 238, resizable 180-380.
+**Storyboard** (left). Patient banner: avatar, name, age/sex/DOB, MRN, language, bed, location, code status, guardian, coverage, COVID vaccine, isolation, attending, allergies, admission details (class, days, discharge, GMLOS, problems), height/weight/BMI, new lab count, active med count, care team. Fixed width 220, not resizable; toggled with the pull tab.
 
-**Activity tabs** (center). Folder-style tabs (`.tab-folder`, min 43 tall) with `‹ ›` buttons on the left to scroll the row; no scrollbar. They can be dragged and reordered, and right-click pins one to the compare pane. `＋` adds a tab.
+**Activity tabs** (center). Folder-style tabs (`.tab-folder`, min 43 tall, 14px text) with `‹ ›` buttons on the left to scroll the row; no scrollbar. They can be dragged and reordered, and right-click pins one to the compare pane. `＋` adds a tab.
 
-**Compare pane** (right). Holds any activity, pinned side by side. Default width 440, resizable 180-760. Plain (neutral) tabs, min 38 tall, with the same `‹ ›` scroll buttons. It has no add button; pin tabs by dragging or right-click, or open the Sidebar Tool with `✦`.
+**Compare pane** (right). Holds any activity, pinned side by side. Default width 440, resizable 180-760. Plain (neutral) tabs, min 38 tall, with the same `‹ ›` scroll buttons. It has no add button; pin tabs by dragging or right-click, or open the Sidebar with `✦`.
 
 ## Pages
 
 Every activity renders as a page (`Page` in `ui/src/Page.tsx`, used through `ActivityPage` in `ehr/web/src/activityChrome.tsx`). The toolbar, sub-tabs and content sit on one light-gray background (`--color-canvas`), so the toolbar is part of the page. This is the same in the center and the compare pane.
 
 - **Page toolbar:** fixed 42, 20px title on the left, then `?` help, `⧉` pop out, `⛶` full screen and `×` close. The icons are 28×28 boxes. Help, pop out and full screen are not wired up yet.
-- **Sub-tabs:** the row under the toolbar, for activities that have them (table below).
-- **Content:** the activity body, usually white panels.
+- **Sub-tabs:** the row under the toolbar, for activities that have them (table below). 12px text.
+- **Content:** the activity body, usually white panels. 12px base text, matching the Hyperspace toolbar (panel headings and the page title keep their own sizes).
 
 | Activity | Sub-tabs |
 |---|---|
@@ -97,11 +97,11 @@ Every activity renders as a page (`Page` in `ui/src/Page.tsx`, used through `Act
 | Synopsis | none |
 | Demographics | none |
 | Navigators | Admission, Rounding, Transfer, Discharge Navigator |
-| Sidebar Tool | none; see below |
+| Sidebar | none; see below |
 
-## Sidebar Tool
+## Sidebar
 
-An activity like the others, but it lives in the compare pane by default. Its page content is an iframe of the separate sidebar app (`sidebar/web`, port 5174), with the open patient passed as `?patientId=`. The sidebar app shows its own tab row with a single empty `Summary` tab for now.
+An activity like the others, but it lives in the compare pane. The pane starts empty; the tool only opens when the launcher button is clicked. Its page content is an iframe of the separate sidebar app (`sidebar/web`, port 5174), with the open patient passed as `?patientId=`. The sidebar app shows its own tab row with a single empty `Summary` tab for now.
 
 ## Adding a window
 

@@ -1,5 +1,5 @@
 {
-  "patient": { "id": "pt-004", "mrn": "MRN-402118", "name": { "given": "Robert", "family": "Williams" }, "birthDate": "1939-01-18", "sex": "M", "allergies": ["No known allergies"], "codeStatus": "DNR / DNI" },
+  "patient": { "id": "pt-004", "mrn": "MRN-402118", "name": { "given": "Robert", "family": "Williams" }, "birthDate": "1939-01-18", "sex": "M", "allergies": ["No known allergies"], "codeStatus": "DNR / DNI", "profile": { "language": "English", "location": "4 West Medical Unit", "legalGuardian": "Williams, Linda", "primaryCoverage": "Medicare Part A", "covidVaccine": "Vaccinated", "isolation": "Droplet", "expectedDischarge": "No expected discharge", "gmlos": "5.0 days", "heightCm": 175, "attendingId": "dr-lee" } },
   "encounters": [{ "id": "enc-004", "patientId": "pt-004", "type": "Inpatient", "status": "in-progress", "room": "4W-427", "startedAt": "2026-10-17T11:00:00Z" }],
   "assignments": [{ "id": "asg-005", "patientId": "pt-004", "practitionerId": "nurse-a", "startedAt": "2026-10-21T07:00:00Z", "endedAt": null }],
   "observations": [

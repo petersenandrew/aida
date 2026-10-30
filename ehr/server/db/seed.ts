@@ -28,8 +28,8 @@ const patientDir = path.resolve(serverDir, 'data/seed/patients');
 for (const file of readdirSync(patientDir).filter((name) => name.endsWith('.json'))) {
   const data = JSON.parse(readFileSync(path.join(patientDir, file), 'utf8'));
   const patient = patientSchema.parse(data.patient);
-  insert('patients', ['id', 'mrn', 'name_json', 'birth_date', 'sex', 'allergies_json', 'code_status'],
-    [patient.id, patient.mrn, JSON.stringify(patient.name), patient.birthDate, patient.sex, JSON.stringify(patient.allergies), patient.codeStatus]);
+  insert('patients', ['id', 'mrn', 'name_json', 'birth_date', 'sex', 'allergies_json', 'code_status', 'profile_json'],
+    [patient.id, patient.mrn, JSON.stringify(patient.name), patient.birthDate, patient.sex, JSON.stringify(patient.allergies), patient.codeStatus, JSON.stringify(patient.profile)]);
   for (const item of data.encounters) { const value = encounterSchema.parse(item); insert('encounters', ['id', 'patient_id', 'type', 'status', 'room', 'started_at'], [value.id, value.patientId, value.type, value.status, value.room, value.startedAt]); }
   for (const item of data.assignments) { const value = assignmentSchema.parse(item); insert('assignments', ['id', 'patient_id', 'practitioner_id', 'started_at', 'ended_at'], [value.id, value.patientId, value.practitionerId, value.startedAt, value.endedAt]); }
   for (const item of data.observations) { const value = observationSchema.parse(item); insert('observations', ['id', 'patient_id', 'category', 'code_json', 'value', 'unit', 'reference_range_json', 'effective_at', 'performer_id'], [value.id, value.patientId, value.category, JSON.stringify(value.code), value.value, value.unit, JSON.stringify(value.referenceRange), value.effectiveAt, value.performerId]); }

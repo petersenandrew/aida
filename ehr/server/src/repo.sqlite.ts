@@ -24,7 +24,7 @@ export class SqliteEhrRepo implements EhrRepo {
     const rows = this.db.prepare('SELECT * FROM patients ORDER BY name_json').all() as Row[];
     return rows.map((row) => patientSchema.parse({
       id: row.id, mrn: row.mrn, name: parseJson(row.name_json), birthDate: row.birth_date,
-      sex: row.sex, allergies: parseJson(row.allergies_json), codeStatus: row.code_status,
+      sex: row.sex, allergies: parseJson(row.allergies_json), codeStatus: row.code_status, profile: parseJson(row.profile_json),
     }));
   }
 
@@ -33,7 +33,7 @@ export class SqliteEhrRepo implements EhrRepo {
     if (!patientRow) return null;
     const patient = patientSchema.parse({
       id: patientRow.id, mrn: patientRow.mrn, name: parseJson(patientRow.name_json), birthDate: patientRow.birth_date,
-      sex: patientRow.sex, allergies: parseJson(patientRow.allergies_json), codeStatus: patientRow.code_status,
+      sex: patientRow.sex, allergies: parseJson(patientRow.allergies_json), codeStatus: patientRow.code_status, profile: parseJson(patientRow.profile_json),
     });
     const rows = (sql: string) => this.db.prepare(sql).all(patientId) as Row[];
     const encounterRow = rows('SELECT * FROM encounters WHERE patient_id = ? ORDER BY started_at DESC LIMIT 1')[0];

@@ -17,6 +17,18 @@ export const patientSchema = z.object({
   sex: z.enum(['F', 'M', 'X']),
   allergies: z.array(z.string()),
   codeStatus: z.string(),
+  profile: z.object({
+    language: z.string(),
+    location: z.string(),
+    legalGuardian: z.string(),
+    primaryCoverage: z.string(),
+    covidVaccine: z.string(),
+    isolation: z.string(),
+    expectedDischarge: z.string(),
+    gmlos: z.string(),
+    heightCm: z.number(),
+    attendingId: z.string(),
+  }),
 });
 
 export const encounterSchema = z.object({

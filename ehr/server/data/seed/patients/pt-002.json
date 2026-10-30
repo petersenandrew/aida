@@ -1,5 +1,5 @@
 {
-  "patient": { "id": "pt-002", "mrn": "MRN-208613", "name": { "given": "Marcus", "family": "Nguyen" }, "birthDate": "1962-11-08", "sex": "M", "allergies": ["No known allergies"], "codeStatus": "Full code" },
+  "patient": { "id": "pt-002", "mrn": "MRN-208613", "name": { "given": "Marcus", "family": "Nguyen" }, "birthDate": "1962-11-08", "sex": "M", "allergies": ["No known allergies"], "codeStatus": "Full code", "profile": { "language": "English", "location": "4 West Medical Unit", "legalGuardian": "None", "primaryCoverage": "Aetna PPO", "covidVaccine": "Vaccinated", "isolation": "None", "expectedDischarge": "Expected 10/23/2026", "gmlos": "3.2 days", "heightCm": 178, "attendingId": "dr-lee" } },
   "encounters": [{ "id": "enc-002", "patientId": "pt-002", "type": "Inpatient", "status": "in-progress", "room": "4W-418", "startedAt": "2026-10-19T16:00:00Z" }],
   "assignments": [{ "id": "asg-003", "patientId": "pt-002", "practitionerId": "nurse-b", "startedAt": "2026-10-21T07:00:00Z", "endedAt": null }],
   "observations": [
@@ -10,7 +10,8 @@
     { "id": "obs-105", "patientId": "pt-002", "category": "laboratory", "code": { "code": "wbc", "display": "WBC" }, "value": 8.2, "unit": "K/uL", "referenceRange": { "low": 4, "high": 11 }, "effectiveAt": "2026-10-20T08:00:00Z", "performerId": "dr-lee" },
     { "id": "obs-106", "patientId": "pt-002", "category": "laboratory", "code": { "code": "glucose", "display": "Glucose" }, "value": 112, "unit": "mg/dL", "referenceRange": { "low": 70, "high": 140 }, "effectiveAt": "2026-10-21T08:00:00Z", "performerId": "nurse-b" },
     { "id": "obs-107", "patientId": "pt-002", "category": "vital-signs", "code": { "code": "oxygen-sat", "display": "Oxygen saturation" }, "value": 97, "unit": "%", "referenceRange": { "low": 95, "high": 100 }, "effectiveAt": "2026-10-21T13:00:00Z", "performerId": "nurse-b" },
-    { "id": "obs-108", "patientId": "pt-002", "category": "vital-signs", "code": { "code": "pain", "display": "Pain score" }, "value": 3, "unit": "/10", "referenceRange": { "low": 0, "high": 3 }, "effectiveAt": "2026-10-21T13:00:00Z", "performerId": "nurse-b" }
+    { "id": "obs-108", "patientId": "pt-002", "category": "vital-signs", "code": { "code": "pain", "display": "Pain score" }, "value": 3, "unit": "/10", "referenceRange": { "low": 0, "high": 3 }, "effectiveAt": "2026-10-21T13:00:00Z", "performerId": "nurse-b" },
+    { "id": "obs-109", "patientId": "pt-002", "category": "vital-signs", "code": { "code": "weight", "display": "Weight" }, "value": 84.2, "unit": "kg", "referenceRange": { "low": 60, "high": 95 }, "effectiveAt": "2026-10-21T07:00:00Z", "performerId": "nurse-b" }
   ],
   "conditions": [
     { "id": "cond-101", "patientId": "pt-002", "display": "Status post laparoscopic colectomy", "status": "active" },

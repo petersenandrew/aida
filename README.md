@@ -34,7 +34,7 @@ docs/                                Reference notes (Epic UI layout)
 ```
 
 - The **EHR** works on its own. You can browse patients, open charts and check
-  off tasks. It hosts the sidebar in an iframe in the **Sidebar Tool** tab and
+  off tasks. It hosts the sidebar in an iframe in the **Sidebar** tab and
   passes the current patient in the URL.
 - The **sidebar** never touches the EHR's code or database. Its server reads
   patient data from the EHR's HTTP API in `sidebar/server/src/ehrClient.ts`,
@@ -82,7 +82,7 @@ npm run dev
 ```
 
 Then open <http://localhost:5173>, open a patient, and click the `‹` tab on
-the right edge to show the compare pane with the Sidebar Tool.
+the right edge to show the compare pane with the Sidebar.
 
 `npm run seed` creates `ehr/server/data/ehr.db` from the committed seed files.
 The database is a generated local file. Don't commit it.

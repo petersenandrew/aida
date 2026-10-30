@@ -1,5 +1,5 @@
 {
-  "patient": { "id": "pt-003", "mrn": "MRN-310447", "name": { "given": "Sophia", "family": "Patel" }, "birthDate": "1977-06-22", "sex": "F", "allergies": ["Sulfa antibiotics"], "codeStatus": "Full code" },
+  "patient": { "id": "pt-003", "mrn": "MRN-310447", "name": { "given": "Sophia", "family": "Patel" }, "birthDate": "1977-06-22", "sex": "F", "allergies": ["Sulfa antibiotics"], "codeStatus": "Full code", "profile": { "language": "English", "location": "4 West Medical Unit", "legalGuardian": "None", "primaryCoverage": "Blue Cross PPO", "covidVaccine": "Unknown", "isolation": "Contact", "expectedDischarge": "No expected discharge", "gmlos": "3.8 days", "heightCm": 165, "attendingId": "dr-lee" } },
   "encounters": [{ "id": "enc-003", "patientId": "pt-003", "type": "Inpatient", "status": "in-progress", "room": "4W-421", "startedAt": "2026-10-20T09:00:00Z" }],
   "assignments": [{ "id": "asg-004", "patientId": "pt-003", "practitionerId": "nurse-c", "startedAt": "2026-10-21T07:00:00Z", "endedAt": null }],
   "observations": [
@@ -10,7 +10,8 @@
     { "id": "obs-205", "patientId": "pt-003", "category": "laboratory", "code": { "code": "creatinine", "display": "Creatinine" }, "value": 1.1, "unit": "mg/dL", "referenceRange": { "low": 0.6, "high": 1.2 }, "effectiveAt": "2026-10-21T08:00:00Z", "performerId": "dr-lee" },
     { "id": "obs-206", "patientId": "pt-003", "category": "laboratory", "code": { "code": "wbc", "display": "WBC" }, "value": 12.4, "unit": "K/uL", "referenceRange": { "low": 4, "high": 11 }, "effectiveAt": "2026-10-21T08:00:00Z", "performerId": "dr-lee" },
     { "id": "obs-207", "patientId": "pt-003", "category": "vital-signs", "code": { "code": "temperature", "display": "Temperature" }, "value": 38.1, "unit": "C", "referenceRange": { "low": 36.1, "high": 37.5 }, "effectiveAt": "2026-10-21T14:00:00Z", "performerId": "nurse-c" },
-    { "id": "obs-208", "patientId": "pt-003", "category": "vital-signs", "code": { "code": "pain", "display": "Pain score" }, "value": 5, "unit": "/10", "referenceRange": { "low": 0, "high": 3 }, "effectiveAt": "2026-10-21T14:00:00Z", "performerId": "nurse-c" }
+    { "id": "obs-208", "patientId": "pt-003", "category": "vital-signs", "code": { "code": "pain", "display": "Pain score" }, "value": 5, "unit": "/10", "referenceRange": { "low": 0, "high": 3 }, "effectiveAt": "2026-10-21T14:00:00Z", "performerId": "nurse-c" },
+    { "id": "obs-209", "patientId": "pt-003", "category": "vital-signs", "code": { "code": "weight", "display": "Weight" }, "value": 68.5, "unit": "kg", "referenceRange": { "low": 50, "high": 85 }, "effectiveAt": "2026-10-21T07:00:00Z", "performerId": "nurse-c" }
   ],
   "conditions": [{ "id": "cond-201", "patientId": "pt-003", "display": "Community-acquired pneumonia", "status": "active" }, { "id": "cond-202", "patientId": "pt-003", "display": "Hyponatremia", "status": "active" }],
   "medications": [{ "id": "med-201", "patientId": "pt-003", "display": "Ceftriaxone", "dose": "2 g", "route": "IV daily", "status": "active" }, { "id": "med-202", "patientId": "pt-003", "display": "Azithromycin", "dose": "500 mg", "route": "PO daily", "status": "active" }, { "id": "med-203", "patientId": "pt-003", "display": "Acetaminophen", "dose": "650 mg", "route": "PO every 6 hours PRN", "status": "active" }],

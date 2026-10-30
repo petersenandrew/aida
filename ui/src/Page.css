@@ -1,1 +1,1 @@
-.page { display: flex; flex-direction: column; min-height: 100%; background: var(--color-canvas); }
+.page { font-size: 12px; display: flex; flex-direction: column; min-height: 100%; background: var(--color-canvas); }

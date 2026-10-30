@@ -1,5 +1,5 @@
 {
-  "patient": { "id": "pt-001", "mrn": "MRN-104829", "name": { "given": "Evelyn", "family": "Carter" }, "birthDate": "1948-03-12", "sex": "F", "allergies": ["Penicillin"], "codeStatus": "Full code" },
+  "patient": { "id": "pt-001", "mrn": "MRN-104829", "name": { "given": "Evelyn", "family": "Carter" }, "birthDate": "1948-03-12", "sex": "F", "allergies": ["Penicillin"], "codeStatus": "Full code", "profile": { "language": "English", "location": "4 West Medical Unit", "legalGuardian": "None", "primaryCoverage": "Medicare Part A", "covidVaccine": "Vaccinated", "isolation": "None", "expectedDischarge": "Expected 10/30/2026", "gmlos": "4.1 days", "heightCm": 162, "attendingId": "dr-lee" } },
   "encounters": [{ "id": "enc-001", "patientId": "pt-001", "type": "Inpatient", "status": "in-progress", "room": "4W-412", "startedAt": "2026-10-18T10:00:00Z" }],
   "assignments": [
     { "id": "asg-001", "patientId": "pt-001", "practitionerId": "nurse-a", "startedAt": "2026-10-21T07:00:00Z", "endedAt": null },
