@@ -63,7 +63,7 @@ docs/                                Reference notes (Epic UI layout)
 
 ## Requirements
 
-- Node.js 22.5 or newer
+- Node.js 22.13 or newer (the built-in `node:sqlite` module needs no flag from 22.13)
 - npm
 
 ```cmd
@@ -163,5 +163,5 @@ the sidebar can read the EHR.
    same value. Restart `npm run dev` after changing `.env`.
 
 3. **"Port … is already in use".** Another copy of the app is still running.
-   Stop it, then run `npm run dev` again. The ports are 3001, 3002, 5173
-   and 5174.
+   Stop it, then run `npm run dev` again. The ports are 3001, 3002, 5173,
+   5174, and 5175 (`npm run dev:ui`).
