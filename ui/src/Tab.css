@@ -1,0 +1,28 @@
+.tab { position: relative; display: inline-flex; align-items: center; gap: 6px; border-radius: 0; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.tab[draggable="true"] { cursor: grab; }
+.tab[draggable="true"]:active { cursor: grabbing; opacity: .6; }
+.tab-icon { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--tab-color); color: var(--color-text-on-accent); font-size: 12px; line-height: 1; }
+
+.tab-folder { min-height: 43px; padding: 6px 9px 5px; border: 1px solid transparent; border-bottom: 3px solid var(--tab-color); background: var(--tab-tint); color: color-mix(in srgb, var(--tab-color) 78%, #263342); transition: background 120ms ease; }
+.tab-folder:hover { background: color-mix(in srgb, var(--tab-tint) 72%, #fff); }
+.tab-folder.tab-selected { z-index: 1; margin-bottom: -1px; border-color: color-mix(in srgb, var(--tab-color) 42%, #cbd3dc); border-top: 3px solid var(--tab-color); border-bottom-color: #fff; background: #fff; color: var(--tab-color); font-weight: 700; }
+
+.tab-plain { min-height: 38px; padding: 4px 7px 3px; border: 1px solid var(--color-tab-neutral-border); border-bottom: 3px solid #8a949d; background: var(--color-tab-neutral); color: var(--color-tab-neutral-text); }
+.tab-plain:hover, .tab-plain.tab-selected { background: var(--color-surface); color: var(--color-tab-neutral-active-text); }
+.tab-plain.tab-selected { border-top: 3px solid #68747e; border-bottom-color: #fff; }
+
+.tab-teal { --tab-color: #087f82; --tab-tint: #e5f4f3; }
+.tab-blue { --tab-color: #2873b5; --tab-tint: #e8f1fb; }
+.tab-purple { --tab-color: #7652a8; --tab-tint: #f0ebf8; }
+.tab-orange { --tab-color: #bd6a20; --tab-tint: #fff0df; }
+.tab-red { --tab-color: #b14949; --tab-tint: #faeaea; }
+.tab-green { --tab-color: #3b7d58; --tab-tint: #eaf4ed; }
+.tab-gold { --tab-color: #a07116; --tab-tint: #fff6d9; }
+.tab-indigo { --tab-color: #5363a5; --tab-tint: #edf0fb; }
+.tab-slate { --tab-color: #536c7d; --tab-tint: #edf2f5; }
+.tab-pink { --tab-color: #a34f7c; --tab-tint: #f9eaf3; }
+
+@media (max-width: 900px) {
+  .tab-folder { padding-inline: 7px; }
+  .tab-icon { display: none; }
+}

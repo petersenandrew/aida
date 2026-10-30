@@ -1,0 +1,1 @@
+.toast { position: fixed; top: 95px; right: 24px; z-index: 10; padding: 10px 15px; border-radius: 4px; background: #263746; color: var(--color-text-on-accent); box-shadow: 0 4px 12px #17202b33; }

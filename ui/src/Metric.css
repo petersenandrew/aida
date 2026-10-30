@@ -1,0 +1,4 @@
+.metric-row { display: flex; border-bottom: 1px solid #e4e8ed; }
+.metric { flex: 1; padding: 9px 10px; border-right: 1px solid #e4e8ed; }
+.metric span { display: block; margin-bottom: 4px; color: var(--color-text-muted); font-size: 11px; }
+.metric strong { font-size: 15px; }

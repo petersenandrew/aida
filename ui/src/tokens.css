@@ -1,0 +1,34 @@
+:root {
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-size-base: 14px;
+
+  --color-text: #17202b;
+  --color-text-strong: #263342;
+  --color-text-muted: #68798a;
+  --color-text-subtle: #718092;
+  --color-text-on-accent: #fff;
+
+  --color-page: #eef1f5;
+  --color-canvas: #f5f7fa;
+  --color-surface: #fff;
+  --color-surface-header: #fbfcfd;
+  --color-hover: #edf4fb;
+
+  --color-border: #d2dae3;
+  --color-border-control: #c8d0da;
+  --color-divider: #e0e5eb;
+  --color-divider-soft: #edf0f3;
+  --color-table-rule: #e5e9ed;
+
+  --color-primary: #1478a8;
+  --color-primary-hover: #106a96;
+  --color-danger: #a33f3f;
+  --color-danger-tint: #f3e8e8;
+
+  --color-tab-neutral: #e1e4e7;
+  --color-tab-neutral-border: #c3c9cf;
+  --color-tab-neutral-text: #4f5963;
+  --color-tab-neutral-active-text: #252d35;
+
+  --shadow-overlay: 0 14px 40px #17202b40;
+}

@@ -1,9 +1,0 @@
-{
-  "name": "@app/sidebar",
-  "private": true,
-  "type": "module",
-  "exports": {
-    "./api": "./api/index.ts",
-    "./ui": "./ui/index.ts"
-  }
-}

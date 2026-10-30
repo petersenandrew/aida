@@ -1,0 +1,7 @@
+.panel { overflow: hidden; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-surface); }
+.panel-heading { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--color-divider); background: var(--color-surface-header); }
+.panel-heading h2 { margin: 0; font-size: 15px; }
+.panel-heading button { border: 0; padding: 0; background: transparent; }
+.panel > h3 { margin-top: 12px; margin-inline: 16px; color: #54677a; font-size: 13px; }
+
+.tabbed-panel { border-left: 0; border-right: 0; border-radius: 0; }

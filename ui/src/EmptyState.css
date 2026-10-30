@@ -1,0 +1,4 @@
+.empty-state { padding: 120px 20px; color: #788898; text-align: center; }
+.empty-state span { display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 14px; border: 1px dashed #9aabba; border-radius: 50%; font-size: 22px; }
+.empty-state p { margin: 0 0 5px; color: #485c70; font-weight: 600; }
+.empty-state small { font-size: 11px; }

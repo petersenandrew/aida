@@ -1,0 +1,2 @@
+.summary-bar { display: flex; gap: 6px; padding: 5px 10px; border-bottom: 1px solid var(--color-divider); background: #f8fafc; color: #607183; font-size: 11px; }
+.summary-bar strong { color: #344454; }
