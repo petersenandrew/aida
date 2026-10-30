@@ -8,7 +8,9 @@
   },
   "dependencies": {
     "@app/contracts": "*",
+    "@app/sidebar-catalog": "*",
     "@app/ui": "*",
+    "lucide-react": "^1.64.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

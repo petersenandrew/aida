@@ -1,12 +1,12 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { createModelClient } from './model';
+import { createSidebarModels } from './model';
 import { createSidebarRouter } from './routes';
 
 const app = express();
 app.use(express.json());
-app.use('/api/sidebar', createSidebarRouter(createModelClient()));
+app.use('/api/sidebar', createSidebarRouter(createSidebarModels()));
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(error);
   res.status(502).json({ error: error instanceof Error ? error.message : 'Sidebar request failed' });

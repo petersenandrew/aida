@@ -1,4 +1,5 @@
-import { dischargeStageSchema, stageAssessmentSchema, type DischargeStage, type StageAssessment } from '@app/contracts/sidebar';
+import { z } from 'zod';
+import { stageAssessmentSchema, type DischargeStage, type StageAssessment } from '@app/contracts/sidebar';
 import type { ModelClient } from './model';
 import type { PatientSnapshot } from './snapshot';
 
@@ -8,8 +9,42 @@ type Indicator = {
   check: (snapshot: PatientSnapshot) => { met: boolean; evidence: string };
 };
 
-// Example indicators so the pipeline runs end to end. Replace with the real list later.
+// What each stage means, sent to the model so it classifies against fixed definitions.
+export const stageDefinitions: Record<DischargeStage, string> = {
+  admitted: 'First day of the stay: initial workup and stabilization, results and admission tasks pending, discharge not yet in view.',
+  treating: 'Past the first day and under active treatment; discharge not yet being prepared.',
+  planning: 'Discharge is being prepared: the expected date is near or discharge orders are in, but several checklist items remain.',
+  ready: 'Discharge order is in and the checklist is done, or only the final bedside steps remain (such as reviewing the AVS or removing the IV).',
+  discharged: 'The patient has left and the encounter is finished.',
+};
+
+// Rule-based checks, ordered from early-stay signals to discharge signals. Placeholder list; replace with the real one later.
 export const dischargeIndicators: Indicator[] = [
+  {
+    id: 'recently-admitted',
+    label: 'Admitted within the last 24 hours',
+    check: ({ encounter }) => {
+      if (!encounter) return { met: false, evidence: 'No current encounter' };
+      return { met: encounter.hoursSinceAdmission < 24, evidence: `Admitted ${encounter.hoursSinceAdmission} h ago` };
+    },
+  },
+  {
+    id: 'vitals-stable',
+    label: 'Latest vitals within normal range',
+    check: ({ latestVitals }) => {
+      const abnormal = latestVitals.filter((item) => item.abnormal);
+      return { met: abnormal.length === 0, evidence: abnormal.length ? `Out of range: ${abnormal.map((item) => `${item.display} ${item.value} ${item.unit}`).join(', ')}` : 'All latest vitals in range' };
+    },
+  },
+  {
+    id: 'off-iv-therapy',
+    label: 'No continuous infusions or IV medications',
+    check: ({ activeMedications }) => {
+      // As-needed IV orders (e.g. an antiemetic) don't keep a patient on IV therapy
+      const iv = activeMedications.filter((item) => item.kind === 'continuous' || (item.kind !== 'prn' && /\bIV\b/.test(item.route)));
+      return { met: iv.length === 0, evidence: iv.length ? `Still on: ${iv.map((item) => `${item.display} ${item.route}`).join(', ')}` : 'Oral and subcutaneous medications only' };
+    },
+  },
   {
     id: 'discharge-order',
     label: 'Discharge order entered',
@@ -33,33 +68,52 @@ export const dischargeIndicators: Indicator[] = [
     id: 'checklist-complete',
     label: 'Discharge checklist complete',
     check: ({ tasks }) => {
-      const done = tasks.filter((item) => item.completed).length;
-      return { met: tasks.length > 0 && done === tasks.length, evidence: `${done} of ${tasks.length} tasks complete` };
+      const remaining = tasks.filter((item) => !item.completed);
+      const evidence = `${tasks.length - remaining.length} of ${tasks.length} tasks complete${remaining.length ? `; remaining: ${remaining.map((item) => item.label).join(', ')}` : ''}`;
+      return { met: tasks.length > 0 && remaining.length === 0, evidence };
     },
   },
 ];
 
+// The model only judges the stage; the indicators are computed by the rules and attached afterward.
+// Confidence is asked as a percent because small models write 95 even when told 0 to 1.
+const judgementSchema = stageAssessmentSchema.pick({ stage: true }).extend({
+  confidencePercent: z.number().int().min(0).max(100).describe('Whole number from 0 to 100.'),
+  rationale: z.string().describe('One sentence, under 30 words, citing the deciding facts.'),
+});
+
 // Depends on the chart only, so callers can reuse the result while the nurse switches tabs.
 export async function assessDischargeStage(model: ModelClient, snapshot: PatientSnapshot): Promise<StageAssessment> {
   const indicators = dischargeIndicators.map((indicator) => ({ id: indicator.id, label: indicator.label, ...indicator.check(snapshot) }));
-  const result = await model.generateObject({
+  // The rules' answer anchors the model, which small models need; the model's job is to catch what the rules miss
+  const ruleBased = fallbackStage(snapshot, indicators);
+  const { object: result } = await model.generateObject({
     task: 'discharge-stage',
-    system: 'You estimate where an inpatient is in the discharge process from their chart. Answer with JSON matching the schema.',
-    prompt: JSON.stringify({ stages: dischargeStageSchema.options, indicators, snapshot }),
-    schema: stageAssessmentSchema,
-    fallback: () => fallbackStage(snapshot, indicators),
+    system: [
+      'You estimate where an inpatient is in the discharge process from their chart.',
+      'A rule-based estimate is included. Keep its stage unless the indicators or notes clearly point to another, such as a progress note saying the patient goes home today.',
+      'Answer with JSON matching the schema.',
+    ].join(' '),
+    prompt: JSON.stringify({ stages: stageDefinitions, ruleBasedEstimate: { stage: ruleBased.stage, rationale: ruleBased.rationale }, indicators, snapshot }),
+    schema: judgementSchema,
+    fallback: () => ({ stage: ruleBased.stage, confidencePercent: ruleBased.confidence * 100, rationale: ruleBased.rationale }),
   });
-  return stageAssessmentSchema.parse(result);
+  return stageAssessmentSchema.parse({ stage: result.stage, confidence: result.confidencePercent / 100, rationale: result.rationale, indicators });
 }
+
+// With the discharge order in, this many open checklist items still counts as ready: they're
+// usually the bedside steps done as the patient leaves, such as the AVS and IV removal.
+const finalStepsLeft = 2;
 
 function fallbackStage(snapshot: PatientSnapshot, indicators: StageAssessment['indicators']): StageAssessment {
   const met = (id: string) => indicators.some((item) => item.id === id && item.met);
-  const hoursAdmitted = snapshot.encounter && snapshot.asOf ? (new Date(snapshot.asOf).getTime() - new Date(snapshot.encounter.startedAt).getTime()) / 36e5 : 0;
+  const remaining = snapshot.tasks.filter((item) => !item.completed).map((item) => item.label);
   const [stage, rationale]: [DischargeStage, string] =
     snapshot.encounter?.status === 'finished' ? ['discharged', 'Encounter is finished.']
-    : met('discharge-order') && met('checklist-complete') ? ['ready', 'Discharge order is in and the checklist is complete.']
-    : met('discharge-order') || met('expected-discharge-soon') ? ['planning', 'Discharge is ordered or expected soon; checklist items remain.']
-    : hoursAdmitted < 24 ? ['admitted', 'Admitted within the last 24 hours.']
+    : met('discharge-order') && remaining.length <= finalStepsLeft
+      ? ['ready', remaining.length ? `Discharge order is in; only final steps remain: ${remaining.join(', ')}.` : 'Discharge order is in and the checklist is complete.']
+    : met('discharge-order') || met('expected-discharge-soon') ? ['planning', `Discharge is ordered or expected soon; ${remaining.length} checklist items remain.`]
+    : met('recently-admitted') ? ['admitted', `Admitted within the last 24 hours${met('vitals-stable') ? '' : ' with vitals still out of range'}.`]
     : ['treating', 'No discharge indicators met yet.'];
   return { stage, confidence: 0.5, rationale, indicators };
 }

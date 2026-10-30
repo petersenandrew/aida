@@ -39,27 +39,32 @@ nurse switches tab
 
 Estimates where the patient is in discharge from the chart alone. Returns a stage, a confidence from 0 to 1, a one-line rationale, and each indicator with whether it was met and the evidence.
 
-- **Stages (placeholder):** `admitted`, `treating`, `planning`, `ready`, `discharged`.
-- **Indicators:** rule-based checks on the snapshot, listed in `dischargeIndicators`. Three examples today: discharge order entered, expected discharge within 24 hours, discharge checklist complete. The real list is still to be defined.
-- **Model role:** the indicator results and snapshot go into the prompt. The model weighs them and handles fuzzy signals, such as what the notes say.
+- **Stages (placeholder):** `admitted`, `treating`, `planning`, `ready`, `discharged`. Each has a one-line definition in `stageDefinitions` that goes to the model.
+- **Indicators:** rule-based checks on the snapshot, listed in `dischargeIndicators` and ordered from early-stay to discharge signals: admitted within 24 hours, latest vitals in range, off continuous and IV medications, discharge order entered, expected discharge within 24 hours, discharge checklist complete (with the remaining items as evidence). The real list is still to be defined.
+- **Rule-based estimate:** `fallbackStage` turns the indicators into a stage. A discharge order with at most two open checklist items counts as `ready`, since those are usually the bedside steps done as the patient leaves.
+- **Model role:** the stage definitions, the rule-based estimate, the indicators and the snapshot go into the prompt. The model keeps the estimate unless the indicators or notes clearly say otherwise. It returns only the stage, a confidence percent and a rationale; the code attaches the indicators. Anchoring on the estimate and keeping the output small made `qwen2.5:3b` reliable.
 - **Caching:** the stage depends only on the chart, so it's reused until chart data changes. Switching tabs doesn't recompute it.
-- **Demo clock:** "now" is the latest charted time (Oct 21 in the seed data), so results read the same on any day.
+- **Demo clock:** "now" is each patient's latest charted time, so results read the same on any day.
 
-With the stand-in model, both seed patients come back as `planning`: discharge is ordered and expected, but checklist items remain.
+The seed patients sit at opposite ends:
+
+| Patient | "Now" | Stage | Why |
+| --- | --- | --- | --- |
+| pt-001 Evelyn Carter, HF exacerbation | 10/18 ~13:00, about 3 h after admission | `admitted` | Vitals out of range, diltiazem drip running, labs and echo pending, no discharge order |
+| pt-002 Marcus Nguyen, POD3 colectomy | 10/22 ~09:30, discharge day | `ready` | Discharge order and prescriptions signed and held; only the AVS review and IV removal remain |
 
 ## Step 2: generative UI (compose view)
 
-Picks components from a fixed catalog and fills them with chart facts relevant to the nurse's tab and the patient's stage. Runs on every tab switch.
+Picks components from a fixed catalog and fills them with chart facts relevant to the nurse's tab and the patient's stage. Runs on a tab switch unless that tab's view is cached.
 
-- **Catalog:** `uiComponentSchema` in `contracts/sidebar.ts`. The model picks components by `type` and fills their fields. Output that doesn't match the schema is rejected.
-- **Placeholder components:** `note` (title, body, `info` or `warning` tone) and `fields` (title plus label/value rows). The real catalog is still to be designed.
+- **Catalog:** `sidebar/catalog/`, a package shared by the sidebar server and web, with one file per component in `components/`. Each schema's `.describe()` text reaches the model as guidance on when to use it. The model picks components by `type` and fills their fields. Output that doesn't match the schema is rejected.
+- **Starter components:** `note` (callout, `info` or `warning`), `fields` (label/value rows), `checklist` (done/open items), `metrics` (up to four headline numbers) and `alerts` (concerns by severity). The real catalog is still to be designed.
 - **Rendering:** `GeneratedView.tsx` maps each component type to a renderer built from `@app/ui`. A component with no renderer fails `npm run typecheck`.
+- **Stage focus:** `stageFocus` tells the model what matters at each stage, for example admission safety and pending workup for `admitted`, and the remaining checklist and held discharge orders for `ready`. The offline fallback follows the same split.
 - **Grounding:** the prompt tells the model to use only facts in the snapshot.
+- **Caching:** each composed view is kept per patient, activity and sub-tab, and reused while the chart and the stage it was built from are unchanged. Returning to a tab is instant and the sidebar's "Updated" time shows when the view was made. The sidebar's **Refresh** button sends `?refresh=true`, which skips both caches and asks both models again; other tabs then rebuild on their next visit because the stage they were built from was replaced. Caches live in server memory and reset when the sidebar server restarts.
 
-This is the same idea as tool-calling genUI frameworks: the model chooses from known components and the browser draws them. Later improvements:
-
-1. Stream components so cards appear one at a time.
-2. Cache results by stage and tab, since returning to a tab often needs no new answer.
+This is the same idea as tool-calling genUI frameworks: the model chooses from known components and the browser draws them. Later improvement: stream components so cards appear one at a time.
 
 ## Models
 
@@ -71,18 +76,19 @@ Use two models: a small one for workflow state and a fast, capable one for gener
 | Compose view | Pick and fill components with valid structured output | Every tab switch | Fast model with reliable structured output |
 
 - **Interface:** `ModelClient` in `sidebar/server/src/model.ts` has one method, `generateObject({ task, system, prompt, schema, fallback })`.
-- **Today:** the only model is `stub`, which returns each step's rule-based fallback, so the sidebar runs fully offline.
-- **Adding a model:** write an adapter that implements `generateObject` and register it in `models`. Every result is still validated against the step's schema.
-- **Planned config change:** split `SIDEBAR_SERVER_MODEL` into `SIDEBAR_SERVER_STAGE_MODEL` and `SIDEBAR_SERVER_COMPOSE_MODEL`, each defaulting to `stub`.
+- **Config:** `SIDEBAR_SERVER_STAGE_MODEL` and `SIDEBAR_SERVER_COMPOSE_MODEL`, each `stub` (offline rule-based fallback, the default) or `<provider>:<model id>`, e.g. `anthropic:claude-haiku-5-5`. Switching models is an `.env` change.
+- **Hosted models:** run through the [AI SDK](https://ai-sdk.dev) (`generateText` with `Output.object`), which sends the zod schema as structured output. Providers are listed in a provider registry in `model.ts`: `anthropic` (keyed by `SIDEBAR_SERVER_ANTHROPIC_API_KEY`) and `ollama` (local models through Ollama's OpenAI-compatible endpoint at `SIDEBAR_SERVER_OLLAMA_URL`, e.g. `ollama:qwen2.5:3b`). `.env.example` has a local and an online pair to switch between.
+- **Adding a provider:** install its `@ai-sdk/*` package (e.g. `@ai-sdk/openai`) and add it to the registry. Every result is still validated against the step's schema.
 
 ## Where to make changes
 
 | I want to… | Edit |
 | --- | --- |
-| Plug in an AI model | `sidebar/server/src/model.ts` (add an adapter, pick it in `.env`) |
+| Switch AI models | `.env` (`SIDEBAR_SERVER_STAGE_MODEL`, `SIDEBAR_SERVER_COMPOSE_MODEL`) |
+| Add an AI provider | `sidebar/server/src/model.ts` (register it in the provider registry) |
 | Change discharge indicators | `sidebar/server/src/dischargeStage.ts` |
 | Change the stage list | `contracts/sidebar.ts` |
-| Add a component the AI can pick | `contracts/sidebar.ts` (schema) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
+| Add a component the AI can pick | `sidebar/catalog/components/` (schema), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
 | Change what chart data the model sees | `sidebar/server/src/snapshot.ts` |
 | Change the compose prompt or fallback | `sidebar/server/src/composeView.ts` |
 | Change the tab context the EHR sends | `contracts/index.ts` and `ehr/web/src/SidebarFrame.tsx` |
@@ -91,10 +97,12 @@ Use two models: a small one for workflow state and a fast, capable one for gener
 ## Next steps
 
 - [ ] Define the real discharge stages and indicators
-- [ ] Design the component catalog and its renderers
-- [ ] Split model config into stage and compose models
-- [ ] Add the first real model adapters (hosted and offline)
-- [ ] Stream components and cache composed views by stage and tab
+- [ ] Design the real component catalog and its renderers (starters are in `sidebar/catalog/`)
+- [x] Split model config into stage and compose models
+- [x] Add the first hosted model provider (Anthropic via the AI SDK)
+- [x] Add an offline provider (Ollama)
+- [x] Cache composed views by tab, with a refresh button
+- [ ] Stream components so cards appear one at a time
 
 ## Try it
 

@@ -7,7 +7,11 @@
     "start": "node --env-file-if-exists=../../.env --import=tsx src/main.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.92",
+    "@ai-sdk/openai-compatible": "^3.0.81",
     "@app/contracts": "*",
+    "@app/sidebar-catalog": "*",
+    "ai": "^7.0.157",
     "express": "^5.1.0",
     "zod": "^3.25.76"
   }

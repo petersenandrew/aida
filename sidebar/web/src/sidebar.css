@@ -1,7 +1,45 @@
 /* Sidebar screen layout. Reusable components and design tokens live in @app/ui. */
 :root { background: var(--color-surface); }
+.sidebar-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 0; color: var(--color-text-muted); font-size: 11px; }
+.sidebar-toolbar button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--color-border-control); border-radius: 3px; background: var(--color-surface); color: var(--color-text-strong); font-size: 11px; cursor: pointer; }
+.sidebar-toolbar button:hover:not(:disabled) { background: var(--color-hover); }
+.sidebar-toolbar button:disabled { color: var(--color-text-muted); cursor: default; }
+.spinning { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Always takes its 3px so the layout doesn't jump when loading starts */
+.loading-bar { position: relative; height: 3px; margin-top: 4px; overflow: hidden; }
+/* The bar and fade wait 120ms so cached tabs, which return almost at once, don't flash */
+.loading-bar.active::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 35%; background: var(--color-primary); animation: loading-slide 1.1s ease-in-out 120ms infinite backwards; }
+@keyframes loading-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.stale-view { opacity: 0.45; pointer-events: none; transition: opacity 150ms 120ms; }
+@media (prefers-reduced-motion: reduce) {
+  .spinning, .loading-bar.active::after { animation: none; }
+  .loading-bar.active::after { width: 100%; opacity: 0.5; }
+}
 .generated-view { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
 .generated-stage { color: var(--color-text-strong); font-size: 12px; }
 .generated-stage small { color: var(--color-text-muted); }
 .generated-note { margin: 0; padding: 10px; font-size: 13px; }
 .generated-note.warning { background: var(--color-danger-tint); }
+.generated-checklist, .generated-alerts { margin: 0; padding: 4px 0; list-style: none; font-size: 13px; }
+.generated-checklist li { display: flex; gap: 8px; padding: 6px 10px; }
+.generated-checklist li.done { color: var(--color-text-muted); }
+.generated-checklist small { display: block; color: var(--color-text-muted); font-size: 11px; }
+.generated-metric { flex: 1; display: flex; }
+.generated-metric.abnormal strong { color: var(--color-danger); }
+.generated-alerts li { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; }
+.generated-alerts li.high { background: var(--color-danger-tint); }
+.debug-panel { margin: 8px; border: 1px dashed var(--color-border); font-size: 12px; }
+.debug-panel > summary { padding: 6px 8px; color: var(--color-text-muted); cursor: pointer; }
+.debug-panel h3 { margin: 0; padding: 6px 8px; border-top: 1px solid var(--color-divider); font-size: 11px; color: var(--color-text-muted); }
+.debug-log { margin: 0; padding: 4px 0; max-height: 220px; overflow: auto; list-style: none; border-top: 1px solid var(--color-divider); font-family: ui-monospace, monospace; font-size: 11px; }
+.debug-event { display: flex; gap: 6px; padding: 2px 8px; }
+.debug-event time, .debug-source { flex: none; color: var(--color-text-muted); }
+.debug-source { width: 48px; }
+.debug-event.start { color: var(--color-primary); }
+.debug-event.error { color: var(--color-danger); background: var(--color-danger-tint); }
+.debug-step { border-top: 1px solid var(--color-divider); }
+.debug-step > summary { padding: 6px 8px; cursor: pointer; }
+.debug-step.failed > summary { background: var(--color-danger-tint); color: var(--color-danger); }
+.debug-step h4 { margin: 8px 8px 4px; font-size: 11px; color: var(--color-text-muted); }
+.debug-step pre { margin: 0 8px 8px; padding: 6px; max-height: 240px; overflow: auto; background: var(--color-canvas); font-size: 11px; white-space: pre-wrap; word-break: break-word; }

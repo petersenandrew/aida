@@ -16,9 +16,10 @@ export function toSnapshot(chart: PatientChart, practitioners: Practitioner[]) {
     if (!current || item.effectiveAt > current.effectiveAt) latestVitals.set(item.code.code, item);
   }
   const outOfRange = (item: PatientChart['observations'][number]) => item.value < item.referenceRange.low || item.value > item.referenceRange.high;
+  // The latest charted time stands in for "now" so the demo data reads the same on any day.
+  const asOf = latestTimestamp(chart);
   return {
-    // The latest charted time stands in for "now" so the demo data reads the same on any day.
-    asOf: latestTimestamp(chart),
+    asOf,
     patient: {
       id: patient.id,
       name: `${patient.name.given} ${patient.name.family}`,
@@ -31,7 +32,14 @@ export function toSnapshot(chart: PatientChart, practitioners: Practitioner[]) {
       expectedDischarge: patient.profile.expectedDischarge,
       gmlos: patient.profile.gmlos,
     },
-    encounter: encounter && { status: encounter.status, reason: encounter.reason, startedAt: encounter.startedAt, endedAt: encounter.endedAt },
+    encounter: encounter && {
+      status: encounter.status,
+      reason: encounter.reason,
+      startedAt: encounter.startedAt,
+      endedAt: encounter.endedAt,
+      // Precomputed so neither the rules nor a small model has to do date math
+      hoursSinceAdmission: Math.round((new Date(asOf).getTime() - new Date(encounter.startedAt).getTime()) / 36e5),
+    },
     conditions: chart.conditions.filter((item) => item.status === 'active').map((item) => ({ display: item.display, principal: item.principal })),
     latestVitals: [...latestVitals.values()].map((item) => ({ display: item.code.display, value: item.value, unit: item.unit, abnormal: outOfRange(item), at: item.effectiveAt })),
     abnormalLabs: chart.observations.filter((item) => item.category === 'laboratory' && outOfRange(item)).map((item) => ({ display: item.code.display, value: item.value, unit: item.unit, at: item.effectiveAt })),

@@ -60,9 +60,10 @@ docs/                                Reference notes (Epic UI layout)
 | Change EHR screen layout | `ehr/web/src/` (styles in `ehr.css`) |
 | Change EHR data or endpoints | `ehr/server/` |
 | Build sidebar features or AI calls | `sidebar/server/src/` and `sidebar/web/src/` |
-| Plug in an AI model (hosted or offline) | Add an adapter in `sidebar/server/src/model.ts`, pick it with `SIDEBAR_SERVER_MODEL` |
+| Switch AI models | `SIDEBAR_SERVER_STAGE_MODEL` / `SIDEBAR_SERVER_COMPOSE_MODEL` in `.env`, as `<provider>:<model id>` |
+| Add an AI provider (hosted or offline) | Install its `@ai-sdk/*` package and register it in `sidebar/server/src/model.ts` |
 | Change discharge indicators or stages | `sidebar/server/src/dischargeStage.ts` (stages in `contracts/sidebar.ts`) |
-| Add a sidebar component the AI can pick | `contracts/sidebar.ts` (schema) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
+| Add a sidebar component the AI can pick | `sidebar/catalog/components/` (schema), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
 
 ### How the sidebar decides what to show
 
@@ -70,9 +71,10 @@ docs/                                Reference notes (Epic UI layout)
 2. The sidebar web calls `POST /api/sidebar/patients/:id/view` with that context.
 3. The sidebar server pulls the chart from the EHR API, shrinks it to a snapshot (`snapshot.ts`),
    estimates the discharge stage (`dischargeStage.ts`, cached until the chart changes), then picks
-   and fills components for the current activity (`composeView.ts`).
-4. Both AI steps go through `ModelClient` in `model.ts`. The default `stub` model returns each
-   step's rule-based fallback, so everything runs offline.
+   and fills components for the current activity (`composeView.ts`, cached per tab until the chart
+   or stage changes). The sidebar's **Refresh** button skips both caches.
+4. Both AI steps go through `ModelClient` in `model.ts`, each with its own model. The default
+   `stub` model returns each step's rule-based fallback, so everything runs offline.
 
 ## Requirements
 
@@ -116,12 +118,122 @@ EHR_WEB_SIDEBAR_URL=http://localhost:5174
 SIDEBAR_SERVER_PORT=3002
 SIDEBAR_SERVER_EHR_URL=http://127.0.0.1:3001
 SIDEBAR_SERVER_EHR_TOKEN=local-demo-token
-SIDEBAR_SERVER_MODEL=stub
+SIDEBAR_SERVER_STAGE_MODEL=stub
+SIDEBAR_SERVER_COMPOSE_MODEL=stub
+SIDEBAR_SERVER_ANTHROPIC_API_KEY=
+SIDEBAR_SERVER_OLLAMA_URL=http://127.0.0.1:11434/v1
 SIDEBAR_WEB_EHR_URL=http://localhost:5173
 ```
 
 The token is only for the local demo. Do not commit `.env`. Every setting
-except the three tokens has a default.
+except the three tokens has a default. To use real AI models, see [AI models](#ai-models).
+
+## AI models
+
+The sidebar uses two models (see [docs/ai-sidebar-plan.md](docs/ai-sidebar-plan.md)):
+
+- `SIDEBAR_SERVER_STAGE_MODEL`, a small model that works out the discharge stage. It reruns only when the chart changes.
+- `SIDEBAR_SERVER_COMPOSE_MODEL`, a more capable model that builds the sidebar components. It runs on every tab switch.
+
+Each is set to one of three kinds of value:
+
+| Value | Runs | Cost |
+| --- | --- | --- |
+| `stub` (default) | Rule-based fallback, no AI | Free, offline |
+| `ollama:<model>` | A local model through Ollama | Free, offline |
+| `anthropic:<model>` | Claude through the Anthropic API | Pay per use |
+
+To switch, change the two lines in `.env` and restart `npm run dev`. The sidebar server prints
+the models it's using at startup:
+
+```
+Sidebar models: stage=ollama:qwen2.5:3b compose=ollama:qwen2.5:7b
+```
+
+`.env.example` has each pair ready to uncomment. You can also mix them, for example a local stage
+model with Claude for composing.
+
+### Seeing what the models do
+
+The `sidebar-api` output in the `npm run dev` terminal prints one line per pipeline step:
+
+```
+[pt-001 MAR Scheduled] discharge-stage · ollama:qwen2.5:3b · 4512 ms · 2050→569 tokens
+[pt-001 MAR Scheduled] compose-view · ollama:qwen2.5:7b · 27914 ms · 2050→2115 tokens
+[pt-001 Notes] discharge-stage · ollama:qwen2.5:3b · cached
+```
+
+Failed steps are printed with the error and, when the model's output didn't match the schema,
+the raw text it returned.
+
+For more detail, set `SIDEBAR_SERVER_DEBUG=true` in `.env` and restart. A **Debug** panel appears
+at the bottom of the sidebar as soon as it opens, with a live log: the EHR tab changes, each request,
+the chart fetch, a cached stage, Ollama loading a model into memory, and each model call with a
+running timer, then its time and tokens. Below the log, expand a step of the latest request to see
+its error, output, system prompt and the full prompt (the chart snapshot the model was given).
+Turn it off for demos.
+
+### Running offline with Ollama
+
+1. Install [Ollama](https://ollama.com). It runs in the background after install (look for its
+   icon in the system tray). Typing `ollama` by itself only prints help.
+2. Download the models. Open a new Command Prompt so `ollama` is on the PATH:
+
+   ```cmd
+   ollama pull qwen2.5:3b
+   ollama pull qwen2.5:7b
+   ```
+
+   That's about 7 GB in total. Check they work with `ollama list` and `ollama run qwen2.5:3b "say hi"`.
+3. Set the models in `.env`:
+
+   ```env
+   SIDEBAR_SERVER_STAGE_MODEL=ollama:qwen2.5:3b
+   SIDEBAR_SERVER_COMPOSE_MODEL=ollama:qwen2.5:7b
+   ```
+
+4. Restart `npm run dev`, open a patient and switch tabs. The first request can take 10–30 seconds
+   while the model loads into memory. Later ones are faster.
+
+Any model you've pulled works as `ollama:<name>`. Small models can struggle with the compose step
+because its output has to match the component schema. If it keeps failing, try a bigger model
+(e.g. `qwen2.5:14b`) or use Claude for that step. If Ollama runs on another machine, set
+`SIDEBAR_SERVER_OLLAMA_URL`.
+
+#### How the sidebar uses Ollama
+
+- **The app never starts Ollama.** The sidebar server only sends HTTP requests to
+  `SIDEBAR_SERVER_OLLAMA_URL` when a model is called. It doesn't check for Ollama at startup, so if
+  Ollama isn't running you'll find out on the first request (see [Troubleshooting](#troubleshooting)).
+- **Ollama loads models on demand** and runs one copy of each model, shared by every patient and
+  tab. A different patient is just a different prompt; nothing carries over between calls.
+- **Models stay in VRAM for 5 minutes after their last use,** so the next request is fast. That's
+  Ollama's default, not a leak. Free it right away with `ollama stop <model>`, or set the Windows
+  environment variable `OLLAMA_KEEP_ALIVE` (e.g. `1m`, or `0` to unload after every request) and
+  restart Ollama. `ollama ps` shows what's loaded.
+- **Set the context length to 8192 or more** in Ollama's settings, or with the
+  `OLLAMA_CONTEXT_LENGTH` environment variable. Prompts are about 3,000–3,500 tokens and the answer
+  shares the same window. At Ollama's old 2048 default, prompts are cut off and the model never
+  sees the whole chart. The Debug panel's token counts show if that's happening.
+- **Switching tabs before a view arrives cancels that request's model call,** so quick tab
+  switching doesn't queue up work in Ollama.
+
+### Running online with Claude
+
+A Claude Pro subscription doesn't include API access. The API is billed separately.
+
+1. Sign in at [console.anthropic.com](https://console.anthropic.com), add credit, and create a key under API Keys.
+2. Set the key and models in `.env`:
+
+   ```env
+   SIDEBAR_SERVER_ANTHROPIC_API_KEY=sk-ant-...
+   SIDEBAR_SERVER_STAGE_MODEL=anthropic:claude-haiku-5-5
+   SIDEBAR_SERVER_COMPOSE_MODEL=anthropic:claude-sonnet-5-5
+   ```
+
+3. Restart `npm run dev`.
+
+To keep testing costs down, use `anthropic:claude-haiku-5-5` for both steps.
 
 ## Commands
 
@@ -184,3 +296,13 @@ the sidebar can read the EHR. The fourth returns the generated sidebar view
 3. **"Port … is already in use".** Another copy of the app is still running.
    Stop it, then run `npm run dev` again. The ports are 3001, 3002, 5173,
    5174, and 5175 (`npm run dev:ui`).
+
+4. **The sidebar shows an error after switching models.** Read the `sidebar-api` output in the
+   terminal running `npm run dev`:
+   - `connection refused` on port 11434: Ollama isn't running. Start it from the Start menu.
+   - A model "not found" error from Ollama: run `ollama pull <model>` for the model named in `.env`.
+   - A schema or validation error: the model returned output that didn't match the component
+     schema. Try a bigger model for `SIDEBAR_SERVER_COMPOSE_MODEL`.
+   - An authentication error from Anthropic: check `SIDEBAR_SERVER_ANTHROPIC_API_KEY`.
+   - `sidebar-api` exits at startup with `No such provider` or `Invalid languageModel id`: the
+     model value must be `stub`, `ollama:<model>` or `anthropic:<model>`.

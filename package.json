@@ -10,6 +10,7 @@
     "ui",
     "ehr/server",
     "ehr/web",
+    "sidebar/catalog",
     "sidebar/server",
     "sidebar/web"
   ],
