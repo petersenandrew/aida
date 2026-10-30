@@ -103,6 +103,25 @@ Every activity renders as a page (`Page` in `ui/src/Page.tsx`, used through `Act
 
 An activity like the others, but it lives in the compare pane. The pane starts empty; the tool only opens when the launcher button is clicked. Its page content is an iframe of the separate sidebar app (`sidebar/web`, port 5174), with the open patient passed as `?patientId=`. The sidebar app shows its own tab row with a single empty `Summary` tab for now.
 
+## Activity content
+
+Each activity's page content is one component in `ehr/web/src/activities/`, picked by `activityViews` in `EhrPage.tsx`. It receives the chart, practitioner names, the selected sub-tab and the task toggle (`ViewProps` in `ehr/web/src/chartData.ts`).
+
+| Activity | Shows |
+|---|---|
+| Summary | Latest vitals, active problems, medications due, 36 h results, 24 h I&O, active LDAs, 24 h event log, discharge checklist, care team |
+| Chart Review | A record list with a preview pane for each sub-tab (encounters, notes, lab panels, reports, meds, documents, orders, LDAs, episodes, bookmarks) |
+| Results Review | Lab grid (components × collection times), report lists for imaging and ECG, trend graphs for any lab or vital |
+| Flowsheets | Vitals grid, I&O by shift, shift assessments (exceptions to WDL highlighted), LDA cards |
+| MAR | Scheduled doses by day and hour, infusion event history, PRN eligibility, completed meds |
+| Orders | Active orders by category, cosign queue, pended orders to sign, filterable order history, signed & held groups |
+| Notes | Note list filtered by type, with the full note in the preview pane |
+| Synopsis | Trend spotlights and one column per hospital day (vitals ranges, labs, I&O, doses) |
+| Demographics | Registration, contacts, coverage, providers, advance care planning |
+| Navigators | One guided workflow per sub-tab: section table of contents with review tracking |
+
+Shared pieces live in `activities/shared.tsx` (`RecordBrowser`, `TimeGrid`, detail panes, `StatusTag`) and `activities/TrendChart.tsx`. Two-column layouts stack below 760px of pane width (a container query on the activity panel), so the same views work in the compare pane. Signing, cosigning and releasing orders and marking navigator sections reviewed only change the screen; the discharge checklist is the one write the API saves.
+
 ## Adding a window
 
-Declare it in `ehr/web/src/activityTabs.ts` (`label`, `color`, `icon`, `defaultHome: 'center' | 'compare'`) and render it in `ActivityBody` in `ehr/web/src/EhrPage.tsx`.
+Declare it in `ehr/web/src/activityTabs.ts` (`label`, `color`, `icon`, `defaultHome: 'center' | 'compare'`), add a view in `ehr/web/src/activities/` and register it in `activityViews` in `ehr/web/src/EhrPage.tsx`.

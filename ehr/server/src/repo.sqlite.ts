@@ -3,7 +3,10 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import type { Patient, PatientChart, Practitioner, Task } from '@app/contracts';
-import { assignmentSchema, conditionSchema, encounterSchema, medicationSchema, noteSchema, observationSchema, patientSchema, practitionerSchema, taskSchema } from '@app/contracts';
+import {
+  administrationSchema, assessmentSchema, assignmentSchema, bookmarkSchema, conditionSchema, documentSchema, encounterSchema, episodeSchema,
+  intakeOutputSchema, ldaSchema, medicationSchema, noteSchema, observationSchema, orderSchema, patientSchema, practitionerSchema, reportSchema, taskSchema,
+} from '@app/contracts';
 import type { EhrRepo } from './repo';
 
 type Row = Record<string, unknown>;
@@ -25,6 +28,7 @@ export class SqliteEhrRepo implements EhrRepo {
     return rows.map((row) => patientSchema.parse({
       id: row.id, mrn: row.mrn, name: parseJson(row.name_json), birthDate: row.birth_date,
       sex: row.sex, allergies: parseJson(row.allergies_json), codeStatus: row.code_status, profile: parseJson(row.profile_json),
+      demographics: parseJson(row.demographics_json), history: parseJson(row.history_json),
     }));
   }
 
@@ -34,34 +38,74 @@ export class SqliteEhrRepo implements EhrRepo {
     const patient = patientSchema.parse({
       id: patientRow.id, mrn: patientRow.mrn, name: parseJson(patientRow.name_json), birthDate: patientRow.birth_date,
       sex: patientRow.sex, allergies: parseJson(patientRow.allergies_json), codeStatus: patientRow.code_status, profile: parseJson(patientRow.profile_json),
+      demographics: parseJson(patientRow.demographics_json), history: parseJson(patientRow.history_json),
     });
     const rows = (sql: string) => this.db.prepare(sql).all(patientId) as Row[];
-    const encounterRow = rows('SELECT * FROM encounters WHERE patient_id = ? ORDER BY started_at DESC LIMIT 1')[0];
-    const encounter = encounterRow ? encounterSchema.parse({
-      id: encounterRow.id, patientId: encounterRow.patient_id, type: encounterRow.type, status: encounterRow.status,
-      room: encounterRow.room, startedAt: encounterRow.started_at,
-    }) : null;
+    const encounters = rows('SELECT * FROM encounters WHERE patient_id = ? ORDER BY started_at DESC').map((row) => encounterSchema.parse({
+      id: row.id, patientId: row.patient_id, type: row.type, status: row.status, department: row.department, room: row.room,
+      providerId: row.provider_id, reason: row.reason, startedAt: row.started_at, endedAt: row.ended_at,
+    }));
+    // The current encounter is the one in progress; otherwise the most recent one that has started
+    const encounter = encounters.find((item) => item.status === 'in-progress') ?? encounters.find((item) => item.status === 'finished') ?? null;
     const assignments = rows('SELECT * FROM assignments WHERE patient_id = ?').map((row) => assignmentSchema.parse({
       id: row.id, patientId: row.patient_id, practitionerId: row.practitioner_id, startedAt: row.started_at, endedAt: row.ended_at,
     }));
     const observations = rows('SELECT * FROM observations WHERE patient_id = ? ORDER BY effective_at DESC').map((row) => observationSchema.parse({
-      id: row.id, patientId: row.patient_id, category: row.category, code: parseJson(row.code_json), value: row.value,
+      id: row.id, patientId: row.patient_id, category: row.category, panel: row.panel, code: parseJson(row.code_json), value: row.value,
       unit: row.unit, referenceRange: parseJson(row.reference_range_json), effectiveAt: row.effective_at, performerId: row.performer_id,
     }));
-    const conditions = rows('SELECT * FROM conditions WHERE patient_id = ?').map((row) => conditionSchema.parse({
-      id: row.id, patientId: row.patient_id, display: row.display, status: row.status,
+    const conditions = rows('SELECT * FROM conditions WHERE patient_id = ? ORDER BY principal DESC, noted_at DESC').map((row) => conditionSchema.parse({
+      id: row.id, patientId: row.patient_id, display: row.display, code: row.code, principal: Boolean(row.principal), notedAt: row.noted_at, status: row.status,
     }));
     const medications = rows('SELECT * FROM medications WHERE patient_id = ?').map((row) => medicationSchema.parse({
-      id: row.id, patientId: row.patient_id, display: row.display, dose: row.dose, route: row.route, status: row.status,
+      id: row.id, patientId: row.patient_id, display: row.display, dose: row.dose, route: row.route, frequency: row.frequency, kind: row.kind,
+      status: row.status, indication: row.indication, prescriberId: row.prescriber_id, startedAt: row.started_at, endedAt: row.ended_at, comment: row.comment,
+    }));
+    const administrations = rows('SELECT * FROM administrations WHERE patient_id = ? ORDER BY scheduled_at').map((row) => administrationSchema.parse({
+      id: row.id, patientId: row.patient_id, medicationId: row.medication_id, scheduledAt: row.scheduled_at, status: row.status, dose: row.dose,
+      administeredAt: row.administered_at, performerId: row.performer_id, comment: row.comment,
+    }));
+    const orders = rows('SELECT * FROM orders WHERE patient_id = ? ORDER BY ordered_at DESC').map((row) => orderSchema.parse({
+      id: row.id, patientId: row.patient_id, category: row.category, display: row.display, detail: row.detail, priority: row.priority, status: row.status,
+      mode: row.mode, orderedById: row.ordered_by_id, enteredById: row.entered_by_id, orderedAt: row.ordered_at, endedAt: row.ended_at,
+      cosignedAt: row.cosigned_at, releaseOn: row.release_on,
+    }));
+    const reports = rows('SELECT * FROM reports WHERE patient_id = ? ORDER BY performed_at DESC').map((row) => reportSchema.parse({
+      id: row.id, patientId: row.patient_id, category: row.category, display: row.display, status: row.status, orderedById: row.ordered_by_id,
+      performer: row.performer, performedAt: row.performed_at, measurements: parseJson(row.measurements_json), findings: row.findings, impression: row.impression,
+    }));
+    const intakeOutput = rows('SELECT * FROM intake_output WHERE patient_id = ? ORDER BY recorded_at').map((row) => intakeOutputSchema.parse({
+      id: row.id, patientId: row.patient_id, direction: row.direction, type: row.type, volumeMl: row.volume_ml, recordedAt: row.recorded_at, performerId: row.performer_id,
+    }));
+    const assessments = rows('SELECT * FROM assessments WHERE patient_id = ? ORDER BY recorded_at DESC').map((row) => assessmentSchema.parse({
+      id: row.id, patientId: row.patient_id, group: row.group, finding: row.finding, abnormal: Boolean(row.abnormal), recordedAt: row.recorded_at, performerId: row.performer_id,
+    }));
+    const ldas = rows('SELECT * FROM ldas WHERE patient_id = ? ORDER BY placed_at DESC').map((row) => ldaSchema.parse({
+      id: row.id, patientId: row.patient_id, type: row.type, site: row.site, detail: row.detail, placedAt: row.placed_at, removedAt: row.removed_at,
+      assessments: parseJson(row.assessments_json),
+    }));
+    const documents = rows('SELECT * FROM documents WHERE patient_id = ? ORDER BY created_at DESC').map((row) => documentSchema.parse({
+      id: row.id, patientId: row.patient_id, kind: row.kind, display: row.display, type: row.type, status: row.status, signedBy: row.signed_by,
+      detail: row.detail, createdAt: row.created_at,
+    }));
+    const episodes = rows('SELECT * FROM episodes WHERE patient_id = ? ORDER BY started_at DESC').map((row) => episodeSchema.parse({
+      id: row.id, patientId: row.patient_id, display: row.display, type: row.type, status: row.status, providerId: row.provider_id,
+      startedAt: row.started_at, endedAt: row.ended_at,
+    }));
+    const bookmarks = rows('SELECT * FROM bookmarks WHERE patient_id = ? ORDER BY created_at DESC').map((row) => bookmarkSchema.parse({
+      id: row.id, patientId: row.patient_id, label: row.label, source: row.source, note: row.note, createdById: row.created_by_id, createdAt: row.created_at,
     }));
     const notes = rows('SELECT * FROM notes WHERE patient_id = ? ORDER BY created_at DESC').map((row) => noteSchema.parse({
-      id: row.id, patientId: row.patient_id, authorId: row.author_id, type: row.type, text: row.text, createdAt: row.created_at,
+      id: row.id, patientId: row.patient_id, authorId: row.author_id, type: row.type, service: row.service, status: row.status, text: row.text, createdAt: row.created_at,
     }));
     const tasks = rows('SELECT * FROM tasks WHERE patient_id = ?').map((row) => taskSchema.parse({
       id: row.id, patientId: row.patient_id, label: row.label, completed: Boolean(row.completed),
       completedBy: row.completed_by, completedAt: row.completed_at,
     }));
-    return { patient, encounter, assignments, observations, conditions, medications, notes, tasks };
+    return {
+      patient, encounter, encounters, assignments, observations, conditions, medications, administrations, orders, reports,
+      intakeOutput, assessments, ldas, documents, episodes, bookmarks, notes, tasks,
+    };
   }
 
   async getPractitioners(): Promise<Practitioner[]> {

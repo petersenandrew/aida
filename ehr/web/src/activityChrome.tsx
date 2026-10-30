@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, CircleHelp, Maximize, SquareArrowOutUpRight } from 'lucide-react';
 import { useRef, type DragEvent, type MouseEvent, type ReactNode } from 'react';
-import { Page, PickerDialog, SubTabs, SummaryBar, Tab } from '@app/ui';
+import { Page, PickerDialog, SubTabs, Tab } from '@app/ui';
 import type { Activity, ActivityTabLocation } from './activityTabs';
 import { activitySubTabs, getActivityTab } from './activityTabs';
 
@@ -36,10 +36,6 @@ export function TabStrip({ children, onDragOver, onDrop }: { children: ReactNode
 
 export function ActivitySubTabs({ activity, selected, onChange }: { activity: Activity; selected: string; onChange: (tab: string) => void }) {
   return <SubTabs label={`${activity} views`} tabs={activitySubTabs[activity] ?? []} selected={selected} onChange={onChange} onTabDragStart={(event, tab) => event.dataTransfer.setData('text/ehr-subtab', JSON.stringify({ activity, tab }))} />;
-}
-
-export function SubtabSummary({ tab, patientName, count, detail }: { tab: string; patientName: string; count: number; detail: string }) {
-  return <SummaryBar label={tab}>{detail} · {count} patient-specific record{count === 1 ? '' : 's'} for {patientName}</SummaryBar>;
 }
 
 export function WindowPicker({ location, activities, allActivities, onAdd, onClose }: {

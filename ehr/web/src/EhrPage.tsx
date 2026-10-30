@@ -1,12 +1,21 @@
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Circle, LayoutGrid, List, LogOut, Plus, Search, Sparkles, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Circle, LayoutGrid, List, LogOut, Plus, Search, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Patient, PatientChart, Practitioner, Task } from '@app/contracts';
-import { EmptyState, InfoField, Metric, MetricRow, Panel, TabbedPanel, Toast } from '@app/ui';
-import { ActivityPage, ActivitySubTabs, ActivityTabButton, SubtabSummary, TabStrip, WindowPicker } from './activityChrome';
+import { EmptyState, Panel, TabbedPanel, Toast } from '@app/ui';
+import { ActivityPage, ActivitySubTabs, ActivityTabButton, TabStrip, WindowPicker } from './activityChrome';
 import { activitySubTabs, allActivities, defaultActivities, defaultCompareActivities, type Activity, type ActivityTabDragPayload, type ActivityTabLocation } from './activityTabs';
 import { SidebarFrame } from './SidebarFrame';
-import { getSubtabRecords } from './subtabData';
-import { formatDate } from './format';
+import type { ViewProps } from './chartData';
+import { ChartReview } from './activities/ChartReview';
+import { Demographics } from './activities/Demographics';
+import { Flowsheets } from './activities/Flowsheets';
+import { Mar } from './activities/Mar';
+import { Navigators } from './activities/Navigators';
+import { Notes } from './activities/Notes';
+import { Orders } from './activities/Orders';
+import { ResultsReview } from './activities/ResultsReview';
+import { Summary } from './activities/Summary';
+import { Synopsis } from './activities/Synopsis';
 
 const patientName = (patient: Patient) => `${patient.name.family}, ${patient.name.given}`;
 const ehrFetchHeaders = () => {
@@ -232,7 +241,7 @@ function Storyboard({ chart, practitioners }: { chart: PatientChart; practitione
   // Seed data is static, so "last 36 hours" is measured back from the newest result rather than the wall clock
   const newest = Math.max(...observations.map((item) => new Date(item.effectiveAt).getTime()));
   const newLabs = observations.filter((item) => item.category === 'laboratory' && newest - new Date(item.effectiveAt).getTime() <= 36 * 3_600_000).length;
-  const activeMeds = medications.filter((item) => item.status === 'active').length;
+  const activeMeds = medications.filter((item) => item.kind !== 'home' && item.status === 'active').length;
   const line = (label: string, value: string) => <p className="story-line">{label}: <strong>{value}</strong></p>;
   return <aside className="storyboard"><div className="storyboard-header"><div className="patient-avatar">{patient.name.given[0]}{patient.name.family[0]}</div></div><h2>{patientName(patient)}</h2><p className="muted">{sexLabel}, {age} y.o., {shortDate(patient.birthDate)}</p><p className="mrn">MRN: {patient.mrn}</p>
     <div className="story-lines">{line('Language', profile.language)}{line('Bed', encounter?.room ?? '—')}{line('Cur Location', profile.location)}{line('Code', patient.codeStatus)}{line('Legal Guardian', profile.legalGuardian)}{line('Primary Cvg', profile.primaryCoverage)}</div>
@@ -240,11 +249,11 @@ function Storyboard({ chart, practitioners }: { chart: PatientChart; practitione
     <div className="story-lines">{line('COVID-19 Vaccine', profile.covidVaccine)}{line('Isolation', profile.isolation)}</div>
     <div className="story-attending"><span className="story-attending-avatar">{(practitioners.get(profile.attendingId) ?? '?').replace('Dr. ', '').split(' ').map((part) => part[0]).join('')}</span><div><strong>{practitioners.get(profile.attendingId)}</strong><span>Attending</span></div></div>
     <div className="story-lines"><p className="story-line alert">Allergies: <strong>{patient.allergies.join(', ')}</strong></p></div>
-    <div className="story-lines"><label className="story-heading">ADMITTED: {encounter ? shortDate(encounter.startedAt) : '—'} ({admittedDays} D)</label>{line('Patient Class', encounter?.type ?? '—')}{line('Admit to INPT', encounter ? shortDate(encounter.startedAt) : '—')}<p className="story-line">{profile.expectedDischarge}</p><p className="story-line">GMLOS: {profile.gmlos}</p>{chart.conditions.map((condition) => <p key={condition.id} className="story-line">{condition.display}</p>)}</div>
+    <div className="story-lines"><label className="story-heading">ADMITTED: {encounter ? shortDate(encounter.startedAt) : '—'} ({admittedDays} D)</label>{line('Patient Class', encounter?.type ?? '—')}{line('Admit to INPT', encounter ? shortDate(encounter.startedAt) : '—')}<p className="story-line">{profile.expectedDischarge}</p><p className="story-line">GMLOS: {profile.gmlos}</p>{chart.conditions.filter((condition) => condition.status === 'active').map((condition) => <p key={condition.id} className="story-line">{condition.display}</p>)}</div>
     <div className="story-lines">{line('Ht', `${profile.heightCm} cm (${Math.floor(heightIn / 12)}' ${Math.round(heightIn % 12)}")`)}{weightKg && line('Last Wt', `${weightKg} kg (${Math.round(weightKg * 2.20462)} lb)`)}{bmi && line('BMI', `${bmi.toFixed(2)} kg/m²`)}</div>
     <div className="story-lines"><label className="story-heading">NEW RESULTS (LAST 36H)</label><p className="story-line">Lab ({newLabs})</p></div>
     <div className="story-lines"><label className="story-heading">ACTIVE MEDS ({activeMeds})</label></div>
-    <div className="story-lines"><label className="story-heading">CARE TEAM</label>{chart.assignments.map((assignment) => <p key={assignment.id} className="story-line">{practitioners.get(assignment.practitionerId)}</p>)}</div></aside>;
+    <div className="story-lines"><label className="story-heading">CARE TEAM</label>{chart.assignments.filter((assignment) => !assignment.endedAt).map((assignment) => <p key={assignment.id} className="story-line">{practitioners.get(assignment.practitionerId)}</p>)}</div></aside>;
 }
 
 type ActivityProps = { activity: Activity; chart: PatientChart; onToggleTask: (task: Task) => void; practitioners: Map<string, string>; onPin?: (activity: Activity, subtab?: string) => void; initialSubtab?: string; compact?: boolean };
@@ -255,26 +264,23 @@ function ChartActivity({ onClose, ...props }: ActivityProps & { onClose: () => v
   const [selectedSubtab, setSelectedSubtab] = useState(initialSubtab ?? activitySubTabs[activity]?.[0] ?? '');
   useEffect(() => setSelectedSubtab(initialSubtab ?? activitySubTabs[activity]?.[0] ?? ''), [activity, initialSubtab]);
   return <ActivityPage title={activity} onClose={onClose} subtabs={<ActivitySubTabs activity={activity} selected={selectedSubtab} onChange={setSelectedSubtab} />}>
-    <ActivityBody {...props} selectedSubtab={selectedSubtab} setSelectedSubtab={setSelectedSubtab} />
+    <ActivityBody {...props} selectedSubtab={selectedSubtab} />
   </ActivityPage>;
 }
 
-function ActivityBody({ activity, chart, onToggleTask, practitioners, onPin, compact = false, selectedSubtab, setSelectedSubtab }: ActivityProps & { selectedSubtab: string; setSelectedSubtab: (tab: string) => void }) {
-  const reviewNotes = selectedSubtab === 'Encounters' ? chart.notes.slice(0, 1) : selectedSubtab === 'Notes' ? chart.notes : chart.notes;
-  const reviewObservations = selectedSubtab === 'All Results' ? chart.observations : chart.observations.filter((observation) => observation.category.toLowerCase().includes(selectedSubtab.toLowerCase()) || observation.code.display.toLowerCase().includes(selectedSubtab.toLowerCase()) || (selectedSubtab === 'EKG' && observation.code.display.toLowerCase().includes('ekg')));
-  const visibleObservations = reviewObservations.length > 0 ? reviewObservations : chart.observations;
-  const subtabSummary = (detail: string, count: number) => <SubtabSummary tab={selectedSubtab} patientName={patientName(chart.patient)} count={count} detail={detail} />;
-  const subtabRecords = getSubtabRecords(chart, selectedSubtab);
-  const subtabTable = <table><thead><tr><th>RECORD</th><th>DETAIL</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>{subtabRecords.map((record) => <tr key={record.id}><td><strong>{record.primary}</strong><small>{record.secondary}</small></td><td>{record.detail}</td><td>{record.status}</td><td>{record.date}</td></tr>)}</tbody></table>;
+const activityViews: Partial<Record<Activity, (props: ViewProps) => React.ReactNode>> = {
+  Summary, 'Chart Review': ChartReview, 'Results Review': ResultsReview, Flowsheets, MAR: Mar, Orders, Notes, Synopsis, Demographics, Navigators,
+};
+// These lay out their own panels on the page background; the rest sit in one full-width panel
+const boardActivities: Activity[] = ['Summary', 'Demographics'];
+
+function ActivityBody({ activity, chart, onToggleTask, practitioners, onPin, compact = false, selectedSubtab }: ActivityProps & { selectedSubtab: string }) {
+  const View = activityViews[activity];
   if (activity === 'Sidebar') return <SidebarFrame patientId={chart.patient.id} />;
-  if (activity === 'Summary' || activity === 'Synopsis') return <div className={compact ? 'compact-activity' : 'summary-grid'}><Panel title={activity === 'Synopsis' ? 'Synopsis spotlights' : 'Overview'}><MetricRow><Metric label="Current encounter" value={chart.encounter?.room ?? '—'} /><Metric label="Last result" value={chart.observations[0] ? `${chart.observations[0].value} ${chart.observations[0].unit}` : '—'} /><Metric label="Notes today" value={String(chart.notes.filter((note) => note.createdAt.startsWith('2026-10-21')).length)} /></MetricRow><h3>{activity === 'Synopsis' ? 'Clinical spotlights' : 'Recent events'}</h3>{chart.notes.slice(0, 3).map((note) => <div className="event" key={note.id}><span className="event-time">{formatDate(note.createdAt)}</span><div><strong>{note.type}</strong><p>{note.text}</p><small>{practitioners.get(note.authorId)}</small></div></div>)}</Panel>{!compact && <><Panel title="Active orders"><ul className="clean-list">{chart.medications.map((medication) => <li key={medication.id}><strong>{medication.display}</strong><span>{medication.dose} · {medication.route}</span></li>)}</ul></Panel><Panel title="Discharge checklist"><div className="checklist">{chart.tasks.map((task) => <label key={task.id}><input type="checkbox" checked={task.completed} onChange={() => onToggleTask(task)} />{task.label}<small>{task.completed ? 'Complete' : 'Pending'}</small></label>)}</div></Panel></>}</div>;
-  if (activity === 'Chart Review') return <TabbedPanel>{subtabSummary('Longitudinal chart records', subtabRecords.length)}{subtabTable}</TabbedPanel>;
-  if (activity === 'Results Review') return <TabbedPanel>{subtabSummary('Results and diagnostic findings', subtabRecords.length)}{subtabTable}</TabbedPanel>;
-  if (activity === 'Flowsheets') return <TabbedPanel>{subtabSummary('Flowsheet documentation', subtabRecords.length)}{subtabTable}</TabbedPanel>;
-  if (activity === 'MAR') return <TabbedPanel>{subtabSummary('Medication administration records', chart.medications.length)}<table><thead><tr><th>MEDICATION</th><th>DOSE / ROUTE</th><th>07:00</th><th>19:00</th><th>STATUS</th></tr></thead><tbody>{chart.medications.map((medication) => <tr key={medication.id}><td><strong>{medication.display}</strong></td><td>{medication.dose}<small>{medication.route}</small></td><td className="mar-cell">{medication.status === 'active' ? <><Check size={14} /> Given</> : 'Held'}</td><td className="mar-cell">Due</td><td>{medication.status}</td></tr>)}</tbody></table></TabbedPanel>;
-  if (activity === 'Orders') return <TabbedPanel>{subtabSummary('Orders and medication plans', chart.medications.length)}<div className="two-pane"><ul className="order-list">{chart.medications.map((medication) => <li key={medication.id}><strong>{medication.display}</strong><span>{medication.dose} · {medication.route}</span><em className={medication.status}>{medication.status}</em></li>)}</ul><div className="order-entry"><h3>Order entry</h3><p>Preference lists · SmartSets</p><p>Select an order to review or add a new order.</p><button className="primary"><Plus size={14} /> New order</button></div></div></TabbedPanel>;
-  if (activity === 'Notes') return <TabbedPanel>{subtabSummary('Clinical documentation', chart.notes.length)}<div className="subtabs"><button className="primary"><Plus size={14} /> New Note</button></div><div className="notes-list">{chart.notes.map((note) => <article key={note.id}><div><strong>{note.type}</strong><span>{formatDate(note.createdAt)} · {practitioners.get(note.authorId)}</span></div><p>{note.text}</p><small>SmartText · F2 wildcards · Sign on save</small></article>)}</div></TabbedPanel>;
-  if (activity === 'Demographics') return <Panel title="Demographics"><div className="demographics"><InfoField label="Legal name" value={patientName(chart.patient)} /><InfoField label="MRN" value={chart.patient.mrn} /><InfoField label="Date of birth" value={chart.patient.birthDate} /><InfoField label="Sex" value={chart.patient.sex} /><InfoField label="Allergies" value={chart.patient.allergies.join(', ')} /><InfoField label="Code status" value={chart.patient.codeStatus} /><InfoField label="Encounter" value={`${chart.encounter?.type} · ${chart.encounter?.room}`} /><InfoField label="Admit date" value={chart.encounter ? formatDate(chart.encounter.startedAt) : '—'} /></div></Panel>;
-  if (activity === 'Navigators') return <TabbedPanel><div className="navigator-layout"><nav className="navigator-toc">{['Admission Navigator', 'Rounding Navigator', 'Transfer Navigator', 'Discharge Navigator'].map((item) => <button className={selectedSubtab === item ? 'selected-nav' : ''} key={item} onClick={() => setSelectedSubtab(item)}>{item}<span>{item === 'Rounding Navigator' ? 'In progress' : 'Open'}</span></button>)}</nav><div className="navigator-content"><h3>{selectedSubtab || 'Admission Navigator'}</h3><p>Complete required sections before signing today’s progress note.</p>{['Vitals and assessment', 'Active problems', 'Medication reconciliation', 'Orders / SmartSets', 'Follow-up plan'].map((item, index) => <label key={item}><input type="checkbox" defaultChecked={index < 2} />{item}<span>{index < 2 ? 'Complete' : 'Required'}</span></label>)}<button className="primary">Continue navigator</button></div></div></TabbedPanel>;
+  // Keyed by patient so per-view state (selected row, filters) resets when the chart changes
+  if (View) {
+    const view = <View key={chart.patient.id} chart={chart} practitioners={practitioners} subtab={selectedSubtab} compact={compact} onToggleTask={onToggleTask} />;
+    return boardActivities.includes(activity) ? view : <TabbedPanel>{view}</TabbedPanel>;
+  }
   return <Panel title={activity}><div className="placeholder-activity"><span><LayoutGrid size={32} /></span><h2>{activity}</h2><p>No records available for this activity.</p>{onPin && <button onClick={() => onPin(activity)}>Pin to compare</button>}</div></Panel>;
 }

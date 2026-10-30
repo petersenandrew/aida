@@ -1,6 +1,15 @@
 [
   { "id": "dr-lee", "name": "Dr. Morgan Lee", "role": "physician", "department": "Cardiology" },
+  { "id": "dr-okafor", "name": "Dr. Samuel Okafor", "role": "physician", "department": "General Surgery" },
+  { "id": "dr-shah", "name": "Dr. Priya Shah", "role": "physician", "department": "Nephrology" },
+  { "id": "dr-nakamura", "name": "Dr. Ken Nakamura", "role": "physician", "department": "Emergency Medicine" },
+  { "id": "dr-alvarez", "name": "Dr. Elena Alvarez", "role": "physician", "department": "Hospital Medicine" },
   { "id": "nurse-a", "name": "Alex Rivera, RN", "role": "nurse", "department": "4 West" },
   { "id": "nurse-b", "name": "Jordan Kim, RN", "role": "nurse", "department": "4 West" },
-  { "id": "nurse-c", "name": "Taylor Brooks, RN", "role": "nurse", "department": "4 West" }
+  { "id": "nurse-c", "name": "Taylor Brooks, RN", "role": "nurse", "department": "4 West" },
+  { "id": "nurse-ed", "name": "Sam Patel, RN", "role": "nurse", "department": "Emergency Department" },
+  { "id": "nurse-pacu", "name": "Robin Ellis, RN", "role": "nurse", "department": "PACU" },
+  { "id": "pharm-a", "name": "Casey Morgan, PharmD", "role": "pharmacist", "department": "Inpatient Pharmacy" },
+  { "id": "therapist-a", "name": "Riley Chen, PT, DPT", "role": "therapist", "department": "Rehabilitation Services" },
+  { "id": "cm-a", "name": "Jamie Ortiz, RN, CCM", "role": "case-manager", "department": "Case Management" }
 ]
