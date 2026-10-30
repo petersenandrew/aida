@@ -82,17 +82,30 @@ docs/                                Reference notes (Epic UI layout)
 - Node.js 22.13 or newer (the built-in `node:sqlite` module needs no flag from 22.13)
 - npm
 
+On macOS, install Node.js with [Homebrew](https://brew.sh/) (`brew install node`) or
+from [nodejs.org](https://nodejs.org/). Windows users can install Node.js from
+[nodejs.org](https://nodejs.org/).
+
 ```cmd
 node --version
 ```
 
 ## First run on a new computer
 
-From the repository root, in Command Prompt (`cmd.exe`):
+From the repository root, in Command Prompt (`cmd.exe`) on Windows:
 
 ```cmd
 npm ci
 copy .env.example .env
+npm run seed
+npm run dev
+```
+
+On macOS, run the equivalent commands in Terminal:
+
+```bash
+npm ci
+cp .env.example .env
 npm run seed
 npm run dev
 ```
@@ -176,9 +189,11 @@ Turn it off for demos.
 
 ### Running offline with Ollama
 
-1. Install [Ollama](https://ollama.com). It runs in the background after install (look for its
-   icon in the system tray). Typing `ollama` by itself only prints help.
-2. Download the models. Open a new Command Prompt so `ollama` is on the PATH:
+1. Install [Ollama](https://ollama.com). On macOS, open the downloaded
+   application and allow it to run in the background. On Windows, start Ollama
+   from the Start menu. Typing `ollama` by itself only prints help.
+2. Download the models. On Windows, open a new Command Prompt so `ollama` is on
+   the PATH. On macOS, run the commands in Terminal:
 
    ```cmd
    ollama pull qwen2.5:3b
@@ -197,6 +212,16 @@ Turn it off for demos.
    echo PARAMETER num_ctx 8192 >> Modelfile
    ollama create qwen2.5:7b-8k -f Modelfile
    del Modelfile
+   ```
+
+   On macOS, use `printf` and `rm` instead:
+
+   ```bash
+   printf "FROM qwen2.5:3b\nPARAMETER num_ctx 8192\n" > Modelfile
+   ollama create qwen2.5:3b-8k -f Modelfile
+   printf "FROM qwen2.5:7b\nPARAMETER num_ctx 8192\n" > Modelfile
+   ollama create qwen2.5:7b-8k -f Modelfile
+   rm Modelfile
    ```
 
 4. Set the models in `.env`:
@@ -314,7 +339,8 @@ the sidebar can read the EHR. The fourth returns the generated sidebar view
 
 4. **The sidebar shows an error after switching models.** Read the `sidebar-api` output in the
    terminal running `npm run dev`:
-   - `connection refused` on port 11434: Ollama isn't running. Start it from the Start menu.
+   - `connection refused` on port 11434: Ollama isn't running. Start the Ollama
+     application on macOS, or start it from the Start menu on Windows.
    - A model "not found" error from Ollama: the model named in `.env` isn't installed. Check with
      `ollama list`. `-8k` models can't be pulled, so create them as in
      [Running offline with Ollama](#running-offline-with-ollama).
