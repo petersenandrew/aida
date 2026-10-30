@@ -2,6 +2,7 @@ export { Badge } from './Badge';
 export { EmptyState } from './EmptyState';
 export { InfoField } from './InfoField';
 export { Metric, MetricRow } from './Metric';
+export { Page } from './Page';
 export { PageToolbar } from './PageToolbar';
 export { Panel, TabbedPanel } from './Panel';
 export { PickerDialog } from './PickerDialog';

@@ -2,7 +2,7 @@ import { StrictMode, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/styles.css';
 import './gallery.css';
-import { Badge, EmptyState, InfoField, Metric, MetricRow, PageToolbar, Panel, PickerDialog, SubTabs, SummaryBar, Tab, TabbedPanel, tabColors, Toast } from '../src';
+import { Badge, EmptyState, InfoField, Metric, MetricRow, Page, PageToolbar, Panel, PickerDialog, SubTabs, SummaryBar, Tab, TabbedPanel, tabColors, Toast } from '../src';
 
 // Every shared component on one page, for designing and reviewing them in isolation.
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -29,6 +29,9 @@ function Gallery() {
     </Section>
     <Section title="InfoField">
       <Panel title="Demographics"><InfoField label="MRN" value="MRN-104829" /><InfoField label="Code status" value="Full code" /></Panel>
+    </Section>
+    <Section title="Page">
+      <Page title="Chart Review" onClose={() => undefined}><Panel title="Content">Toolbar and content share one background.</Panel></Page>
     </Section>
     <Section title="PageToolbar">
       <PageToolbar title="Chart Review" onClose={() => undefined}><button>↻ Refresh</button><button className="primary">Primary</button></PageToolbar>

@@ -1,5 +1,5 @@
-import type { DragEvent, MouseEvent } from 'react';
-import { PageToolbar, PickerDialog, SubTabs, SummaryBar, Tab } from '@app/ui';
+import { useRef, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import { Page, PickerDialog, SubTabs, SummaryBar, Tab } from '@app/ui';
 import type { Activity, ActivityTabLocation } from './activityTabs';
 import { activitySubTabs, getActivityTab } from './activityTabs';
 
@@ -22,8 +22,15 @@ export function ActivityTabButton({ activity, location, selected, onSelect, onDr
   }} onDragEnd={onDragEnd} onDragOver={(event) => event.preventDefault()} onDrop={onDrop} onClick={onSelect} onContextMenu={onContextMenu} aria-label={`${activity} activity tab`} />;
 }
 
-export function ActivityPageHeader({ title, onClose }: { title: string; onClose: () => void }) {
-  return <PageToolbar title={title} onClose={onClose}><button>↻ Refresh</button><button>Review Selected</button><button>Preview</button><button>More ▾</button></PageToolbar>;
+export function ActivityPage({ title, onClose, subtabs, children }: { title: string; onClose: () => void; subtabs?: ReactNode; children: ReactNode }) {
+  return <Page title={title} onClose={onClose} subtabs={subtabs} toolbar={<><button className="page-toolbar-icon" aria-label="Help" title="Help">?</button><button className="page-toolbar-icon" aria-label="Pop out" title="Pop out">⧉</button><button className="page-toolbar-icon" aria-label="Full screen" title="Full screen">⛶</button></>}>{children}</Page>;
+}
+
+// Tab row with arrow buttons that scroll it; the scrollbar itself is hidden.
+export function TabStrip({ children, onDragOver, onDrop }: { children: ReactNode; onDragOver?: (event: DragEvent<HTMLDivElement>) => void; onDrop?: (event: DragEvent<HTMLDivElement>) => void }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const scroll = (direction: number) => strip.current?.scrollBy({ left: direction * 160, behavior: 'smooth' });
+  return <><button className="tab-arrow" onClick={() => scroll(-1)} aria-label="Scroll tabs left">‹</button><button className="tab-arrow" onClick={() => scroll(1)} aria-label="Scroll tabs right">›</button><div className="tab-scroll" ref={strip} onDragOver={onDragOver} onDrop={onDrop}>{children}</div></>;
 }
 
 export function ActivitySubTabs({ activity, selected, onChange }: { activity: Activity; selected: string; onChange: (tab: string) => void }) {

@@ -14,10 +14,12 @@
 
 ## 1. Mental Model (the 6 layers)
 
+The **title bar** is the operating-system window/browser-tab title, not part of the Hyperspace UI. The Hyperspace UI itself starts at the toolbar.
+
 | Layer | What it is | Where it lives |
 |---|---|---|
-| 1. **Title bar** | Static gray bar: environment (e.g. Production), login department, logged-in user | Very top |
-| 2. **Hyperspace toolbar** | Global, always-visible shortcuts (Schedule, Patient Lists, In Basket, Patient Lookup, etc.) plus the **Epic button** menu, Chart Search, notifications, Log Out | Top, below title bar |
+| 1. **Window title** | The OS window / browser tab title (outside the app UI): environment (e.g. Production), login department, logged-in user | Window chrome, above the app |
+| 2. **Hyperspace toolbar** | Global, always-visible shortcuts (Schedule, Patient Lists, In Basket, Patient Lookup, etc.) plus the **Epic button** menu, Chart Search, notifications, Log Out | **Very top of the Hyperspace UI** |
 | 3. **Workspace tabs** | One tab per open patient chart (or per major workspace). Older guidance says up to ~4 open at once | Below global toolbar |
 | 4. **Storyboard** | Persistent patient "story" banner: name, age/sex, MRN, allergies, problems, code status, etc. | **Left vertical column** inside a patient chart (modern); previously a banner across the top *(older)* |
 | 5. **Activity tabs** | Per-patient work areas (Summary, Chart Review, Results Review, Orders, Notes, etc.) | **Across the top** of the patient workspace (modern); previously a left sidebar *(older)* |
@@ -30,9 +32,8 @@
 ### 2.1 Schematic
 
 ```
+  (Window title, outside the app: "Hyperspace – Production | Login Dept | User")
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ TITLE BAR   Hyperspace – Production  |  Login Dept  |  User                  │
-├──────────────────────────────────────────────────────────────────────────────┤
 │ [Epic ▾] [Chart Search]  Schedule | Patient Lists | In Basket | Patient      │
 │ Lookup | (pinned items…)             🔔 Notification Center   🔒  Log Out    │
 ├──────────────────────────────────────────────────────────────────────────────┤
@@ -46,7 +47,7 @@
 
 ### 2.2 Components
 
-- **Title bar** — always visible; shows the environment, login department, and signed-in user.
+- **Window title** — the OS window / browser tab title, not an in-app bar; shows the environment, login department, and signed-in user. The Hyperspace toolbar is the topmost element inside the app.
 - **Hyperspace toolbar** — your most-used activities/workflows. Users can customize it. Since a mid-2023 upgrade at some sites: **"Pin it" and drag-and-drop to reorder** toolbar items (replacing the old "wrench").
 - **Epic button** — a menu holding all additional activities/workflows you have access to based on your training/security. Opens with the **Alt** key. Also hosts help (F1 menu), and *(older)* Desktop → Change Context.
 - **Chart Search** — type to jump to any activity or report. As of the 2023 upgrade it moved to the left, under the Epic button (Alt opens the search field).
@@ -110,7 +111,7 @@ On open, the chart typically lands on a default activity (often **Summary**, or 
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────────┐
-│ TITLE BAR / HYPERSPACE TOOLBAR  (global, as above)                            │
+│ HYPERSPACE TOOLBAR  (global, as above; window title is outside the app)       │
 ├───────────────────────────────────────────────────────────────────────────────┤
 │ WORKSPACE TABS:  [ Schedule ] [ Doe, Jane ✕ ]                                 │
 ├───────────────┬───────────────────────────────────────────────────────────────┤
@@ -277,7 +278,7 @@ Design patterns worth noting: speed buttons, preference lists, right-click quick
 - Houston Methodist — Storyboard switch: https://it.houstonmethodist.org/physician-support/
 - UNMC One Chart Storyboard: https://www.unmc.edu/newsroom/?p=66615
 - Connect Care (Alberta) — Storyboard definition: https://ehealth.connect-care.ca/epic-systems/epic-modules/storyboard
-- Hyperspace component definitions (title bar, toolbar, Epic button, workspace tabs): https://files.constantcontact.com/28135a5d801/3d92edff-4115-4666-a3de-bf5a59e18d09.pdf
+- Hyperspace component definitions (window title, toolbar, Epic button, workspace tabs): https://files.constantcontact.com/28135a5d801/3d92edff-4115-4666-a3de-bf5a59e18d09.pdf
 - Western University — Getting Started with Epic (chart review, rooming, visit diagnosis): https://support.westernu.edu/TDClient/1848/Portal/KB/ArticleDet?ID=155956 · https://support.westernu.edu/TDClient/1848/Portal/KB/ArticleDet?ID=155957 · https://support.westernu.edu/TDClient/1848/Portal/KB/ArticleDet?ID=157312
 - UMass Pediatrics intern Epic setup (Chart Review tab list): https://www.umassmed.edu/globalassets/pediatrics/pediatrics-residency-program/woo-insider/logistics/internepicsetup.june2025.docx
 - UCSF 5M orientation (Chart Review toolbar): https://courses.ucsf.edu/mod/resource/view.php?id=698828
