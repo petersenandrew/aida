@@ -36,7 +36,7 @@ export const ollamaUrl = process.env.SIDEBAR_SERVER_OLLAMA_URL ?? 'http://127.0.
 // Providers models are picked from, as "<provider>:<model id>". To add one, install its @ai-sdk/* package and list it here.
 const registry = createProviderRegistry({
   anthropic: createAnthropic({ apiKey: process.env.SIDEBAR_SERVER_ANTHROPIC_API_KEY }),
-  // Local models through Ollama's OpenAI-compatible endpoint, e.g. "ollama:qwen2.5:3b"
+  // Local models through Ollama's OpenAI-compatible endpoint, e.g. "ollama:qwen2.5:3b-8k"
   ollama: createOpenAICompatible({ name: 'ollama', baseURL: ollamaUrl, supportsStructuredOutputs: true }),
 });
 
