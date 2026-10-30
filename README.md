@@ -28,7 +28,7 @@ docs/                                Reference notes (Epic UI layout)
 ```
  EHR web :5173 ──/api/ehr──▶ EHR server :3001 ──▶ SQLite (ehr/server/data/ehr.db)
     │                              ▲
-    │ iframe ?patientId=…          │ HTTP + EHR_API_TOKEN, validated with @app/contracts
+    │ iframe ?patientId=…          │ HTTP + API token, validated with @app/contracts
     ▼                              │
  Sidebar web :5174 ──/api/sidebar──▶ Sidebar server :3002 ──▶ (AI models)
 ```
@@ -60,7 +60,7 @@ docs/                                Reference notes (Epic UI layout)
 | Change EHR screen layout | `ehr/web/src/` (styles in `ehr.css`) |
 | Change EHR data or endpoints | `ehr/server/` |
 | Build sidebar features or AI calls | `sidebar/server/src/` and `sidebar/web/src/` |
-| Plug in an AI model (hosted or offline) | Add an adapter in `sidebar/server/src/model.ts`, pick it with `SIDEBAR_MODEL` |
+| Plug in an AI model (hosted or offline) | Add an adapter in `sidebar/server/src/model.ts`, pick it with `SIDEBAR_SERVER_MODEL` |
 | Change discharge indicators or stages | `sidebar/server/src/dischargeStage.ts` (stages in `contracts/sidebar.ts`) |
 | Add a sidebar component the AI can pick | `contracts/sidebar.ts` (schema) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
 
@@ -102,22 +102,26 @@ The database is a generated local file. Don't commit it.
 
 ### Configure `.env`
 
-Keep `.env` at the repository root. All four apps read it. Use the same value
-for both token settings:
+Keep `.env` at the repository root. All four apps read it. Each setting is
+named after the app that reads it (`EHR_SERVER_`, `EHR_WEB_`, `SIDEBAR_SERVER_`,
+`SIDEBAR_WEB_`). The `_WEB_` settings are bundled into the browser. Use the same
+value for all three token settings:
 
 ```env
-EHR_PORT=3001
-EHR_API_TOKEN=local-demo-token
-EHR_PRACTITIONER_ID=nurse-a
-VITE_EHR_API_TOKEN=local-demo-token
-VITE_SIDEBAR_URL=http://localhost:5174
-SIDEBAR_PORT=3002
-EHR_API_URL=http://127.0.0.1:3001
+EHR_SERVER_PORT=3001
+EHR_SERVER_API_TOKEN=local-demo-token
+EHR_SERVER_PRACTITIONER_ID=nurse-a
+EHR_WEB_API_TOKEN=local-demo-token
+EHR_WEB_SIDEBAR_URL=http://localhost:5174
+SIDEBAR_SERVER_PORT=3002
+SIDEBAR_SERVER_EHR_URL=http://127.0.0.1:3001
+SIDEBAR_SERVER_EHR_TOKEN=local-demo-token
+SIDEBAR_SERVER_MODEL=stub
+SIDEBAR_WEB_EHR_URL=http://localhost:5173
 ```
 
 The token is only for the local demo. Do not commit `.env`. Every setting
-except the two tokens has a default, so an older `.env` without the newer
-lines still works.
+except the three tokens has a default.
 
 ## Commands
 
@@ -144,7 +148,7 @@ npm start
 ```
 
 When you run `npm start`, the EHR is at <http://localhost:3001> and the sidebar
-at <http://localhost:3002>. Set `VITE_SIDEBAR_URL=http://localhost:3002`
+at <http://localhost:3002>. Set `EHR_WEB_SIDEBAR_URL=http://localhost:3002`
 before `npm run build` so the EHR frames the built sidebar.
 
 ## Verify the app
@@ -174,8 +178,8 @@ the sidebar can read the EHR. The fourth returns the generated sidebar view
    If it reports `Database missing`, run `npm run seed`.
 
 2. **"EHR authentication required" or the sidebar shows a 502.** Make sure
-   `.env` exists and that `EHR_API_TOKEN` and `VITE_EHR_API_TOKEN` have the
-   same value. Restart `npm run dev` after changing `.env`.
+   `.env` exists and that `EHR_SERVER_API_TOKEN`, `EHR_WEB_API_TOKEN` and
+   `SIDEBAR_SERVER_EHR_TOKEN` have the same value. Restart `npm run dev` after changing `.env`.
 
 3. **"Port … is already in use".** Another copy of the app is still running.
    Stop it, then run `npm run dev` again. The ports are 3001, 3002, 5173,

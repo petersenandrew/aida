@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { NurseContext, NurseContextMessage } from '@app/contracts';
 
-const sidebarUrl = import.meta.env.VITE_SIDEBAR_URL ?? 'http://localhost:5174';
+const sidebarUrl = import.meta.env.EHR_WEB_SIDEBAR_URL ?? 'http://localhost:5174';
 const sidebarOrigin = new URL(sidebarUrl).origin;
 
 // The sidebar is a separate app. The EHR only hosts it in a frame, passes the patient in the URL,

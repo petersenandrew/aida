@@ -19,7 +19,7 @@ import { Synopsis } from './activities/Synopsis';
 
 const patientName = (patient: Patient) => `${patient.name.family}, ${patient.name.given}`;
 const ehrFetchHeaders = () => {
-  const token = import.meta.env.VITE_EHR_API_TOKEN as string | undefined;
+  const token = import.meta.env.EHR_WEB_API_TOKEN as string | undefined;
   const headers: Record<string, string> = {};
   if (token) headers['x-ehr-api-token'] = token;
   return headers;

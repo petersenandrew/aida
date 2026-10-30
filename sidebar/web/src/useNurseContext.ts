@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { nurseContextMessageSchema, type NurseContext } from '@app/contracts';
 
-const ehrOrigin = import.meta.env.VITE_EHR_ORIGIN ?? 'http://localhost:5173';
+const ehrOrigin = new URL(import.meta.env.SIDEBAR_WEB_EHR_URL ?? 'http://localhost:5173').origin;
 
 // The EHR posts the nurse's current activity into this frame; ignore anything else.
 export function useNurseContext() {

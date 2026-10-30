@@ -4,12 +4,12 @@ import { createEhrRepo } from './repo.sqlite';
 
 export const ehrRouter = Router();
 const repo = createEhrRepo();
-const apiToken = process.env.EHR_API_TOKEN;
-const practitionerId = process.env.EHR_PRACTITIONER_ID ?? 'nurse-a';
+const apiToken = process.env.EHR_SERVER_API_TOKEN;
+const practitionerId = process.env.EHR_SERVER_PRACTITIONER_ID ?? 'nurse-a';
 
 const requireEhrToken: RequestHandler = (req, res, next) => {
   if (!apiToken) {
-    res.status(503).json({ error: 'EHR_API_TOKEN is not configured' });
+    res.status(503).json({ error: 'EHR_SERVER_API_TOKEN is not configured' });
     return;
   }
   const supplied = req.header('authorization')?.replace(/^Bearer\s+/i, '') ?? req.header('x-ehr-api-token');

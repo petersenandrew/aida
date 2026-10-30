@@ -13,6 +13,6 @@ app.use((error: unknown, _req: express.Request, res: express.Response, _next: ex
 });
 const here = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.resolve(here, '../../web/dist')));
-const port = Number(process.env.SIDEBAR_PORT ?? 3002);
+const port = Number(process.env.SIDEBAR_SERVER_PORT ?? 3002);
 const host = process.env.HOST ?? '127.0.0.1';
 app.listen(port, host, () => console.log(`Sidebar server running at http://${host}:${port}`));
