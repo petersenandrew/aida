@@ -1,2 +1,7 @@
 /* Sidebar screen layout. Reusable components and design tokens live in @app/ui. */
 :root { background: var(--color-surface); }
+.generated-view { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.generated-stage { color: var(--color-text-strong); font-size: 12px; }
+.generated-stage small { color: var(--color-text-muted); }
+.generated-note { margin: 0; padding: 10px; font-size: 13px; }
+.generated-note.warning { background: var(--color-danger-tint); }

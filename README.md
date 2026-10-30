@@ -60,6 +60,19 @@ docs/                                Reference notes (Epic UI layout)
 | Change EHR screen layout | `ehr/web/src/` (styles in `ehr.css`) |
 | Change EHR data or endpoints | `ehr/server/` |
 | Build sidebar features or AI calls | `sidebar/server/src/` and `sidebar/web/src/` |
+| Plug in an AI model (hosted or offline) | Add an adapter in `sidebar/server/src/model.ts`, pick it with `SIDEBAR_MODEL` |
+| Change discharge indicators or stages | `sidebar/server/src/dischargeStage.ts` (stages in `contracts/sidebar.ts`) |
+| Add a sidebar component the AI can pick | `contracts/sidebar.ts` (schema) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
+
+### How the sidebar decides what to show
+
+1. The EHR posts the nurse's open activity and sub-tab into the sidebar frame (`SidebarFrame.tsx`).
+2. The sidebar web calls `POST /api/sidebar/patients/:id/view` with that context.
+3. The sidebar server pulls the chart from the EHR API, shrinks it to a snapshot (`snapshot.ts`),
+   estimates the discharge stage (`dischargeStage.ts`, cached until the chart changes), then picks
+   and fills components for the current activity (`composeView.ts`).
+4. Both AI steps go through `ModelClient` in `model.ts`. The default `stub` model returns each
+   step's rule-based fallback, so everything runs offline.
 
 ## Requirements
 
@@ -142,11 +155,13 @@ While `npm run dev` is running, these should respond:
 curl http://localhost:3001/api/ehr/health
 curl http://localhost:3002/api/sidebar/health
 curl http://localhost:5174/api/sidebar/patients/pt-001/context
+curl -X POST http://localhost:5174/api/sidebar/patients/pt-001/view -H "content-type: application/json" -d "{\"activity\":\"MAR\",\"subtab\":\"Scheduled\"}"
 ```
 
 The first two return `{"side":"ehr","ok":true}` and
 `{"side":"sidebar","ok":true}`. The third returns pt-001's chart, which proves
-the sidebar can read the EHR.
+the sidebar can read the EHR. The fourth returns the generated sidebar view
+(discharge stage plus components) for a nurse on the MAR.
 
 ## Troubleshooting
 

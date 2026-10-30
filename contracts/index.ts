@@ -269,6 +269,18 @@ export const patientChartSchema = z.object({
   tasks: z.array(taskSchema),
 });
 
+// What the nurse is looking at right now. The EHR posts this to the sidebar iframe
+// whenever the center activity or its sub-tab changes.
+export const nurseContextSchema = z.object({
+  activity: z.string(),
+  subtab: z.string().nullable(),
+});
+
+export const nurseContextMessageSchema = z.object({
+  type: z.literal('aida:nurse-context'),
+  context: nurseContextSchema,
+});
+
 export type Practitioner = z.infer<typeof practitionerSchema>;
 export type Patient = z.infer<typeof patientSchema>;
 export type Encounter = z.infer<typeof encounterSchema>;
@@ -288,3 +300,5 @@ export type Bookmark = z.infer<typeof bookmarkSchema>;
 export type Note = z.infer<typeof noteSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type PatientChart = z.infer<typeof patientChartSchema>;
+export type NurseContext = z.infer<typeof nurseContextSchema>;
+export type NurseContextMessage = z.infer<typeof nurseContextMessageSchema>;

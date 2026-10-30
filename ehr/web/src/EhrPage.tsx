@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Circle, LayoutGrid, List, LogOut, Plus, Search, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import type { Patient, PatientChart, Practitioner, Task } from '@app/contracts';
+import type { NurseContext, Patient, PatientChart, Practitioner, Task } from '@app/contracts';
 import { EmptyState, Panel, TabbedPanel, Toast } from '@app/ui';
 import { ActivityPage, ActivitySubTabs, ActivityTabButton, TabStrip, WindowPicker } from './activityChrome';
 import { activitySubTabs, allActivities, defaultActivities, defaultCompareActivities, type Activity, type ActivityTabDragPayload, type ActivityTabLocation } from './activityTabs';
@@ -41,6 +41,9 @@ export function EhrPage() {
   const [chart, setChart] = useState<PatientChart | null>(null);
   const [practitioners, setPractitioners] = useState<Map<string, string>>(new Map());
   const [activity, setActivity] = useState<Activity>('Summary');
+  const [centerSubtab, setCenterSubtab] = useState('');
+  // What the nurse has open in the center, shared with the sidebar
+  const nurseContext: NurseContext = { activity, subtab: centerSubtab || null };
   const [activities, setActivities] = useState<Activity[]>(defaultActivities);
   const [compareByPatient, setCompareByPatient] = useState<Record<string, ComparePaneState>>({});
   const [storyboardByPatient, setStoryboardByPatient] = useState<Record<string, StoryboardState>>({});
@@ -214,8 +217,8 @@ export function EhrPage() {
     {notice && <Toast message={notice} />}
     <main className="workspace">{showPatientList ? <PatientList patients={patients} selectedId={selectedId} onSelect={openChart} onAction={announce} /> : chart ? <>{storyboard.open ? <Storyboard chart={chart} practitioners={practitioners} /> : <div className="storyboard-placeholder" />}<section className="patient-content">
       <div className="activity-tabs"><TabStrip onDragOver={(event) => event.preventDefault()} onDrop={(event) => dropTabInCenter(event)}>{activities.map((item) => <ActivityTabButton key={item} activity={item} location="center" selected={activity === item} onDragStart={() => { dragHandled.current = false; setDraggedTab(item); }} onDragEnd={() => { setDraggedTab(null); }} onDrop={(event) => dropTabInCenter(event, item)} onSelect={() => setActivity(item)} onContextMenu={(event) => { event.preventDefault(); pinTab(item); }} />)}</TabStrip><button className="tab-add-button" onClick={() => setPickerLocation('center')} aria-label="Add center window"><Plus size={18} /></button></div>
-      <ChartActivity activity={activity} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCenterTab(activity)} />
-    </section>{showCompare && <aside className="compare-pane" style={{ width: compare.width }} onDragOver={(event) => event.preventDefault()} onDrop={dropTabInCompare}><div className="compare-resize-handle" onPointerDown={resizeCompare} role="separator" aria-label="Resize compare pane" /><div className="compare-tabs"><TabStrip>{compare.activities.map((item) => <ActivityTabButton key={item} activity={item} location="compare" selected={compare.active === item} onDragStart={() => { dragHandled.current = false; setDraggedCompareTab(item); }} onDragEnd={() => { setDraggedCompareTab(null); }} onDrop={(event) => dropTabInCompare(event, item)} onSelect={() => setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, active: item } }))} />)}</TabStrip></div><div className="compare-content">{chart && compare.active ? <ChartActivity activity={compare.active} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCompareTab(compare.active as Activity)} initialSubtab={compare.activeSubtabs[compare.active]} compact /> : <EmptyState icon={<Plus size={28} />} title="Empty compare pane" detail="Use the plus button to add a tab." />}</div></aside>}</> : null}</main>
+      <ChartActivity activity={activity} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCenterTab(activity)} nurseContext={nurseContext} onSubtabChange={setCenterSubtab} />
+    </section>{showCompare && <aside className="compare-pane" style={{ width: compare.width }} onDragOver={(event) => event.preventDefault()} onDrop={dropTabInCompare}><div className="compare-resize-handle" onPointerDown={resizeCompare} role="separator" aria-label="Resize compare pane" /><div className="compare-tabs"><TabStrip>{compare.activities.map((item) => <ActivityTabButton key={item} activity={item} location="compare" selected={compare.active === item} onDragStart={() => { dragHandled.current = false; setDraggedCompareTab(item); }} onDragEnd={() => { setDraggedCompareTab(null); }} onDrop={(event) => dropTabInCompare(event, item)} onSelect={() => setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, active: item } }))} />)}</TabStrip></div><div className="compare-content">{chart && compare.active ? <ChartActivity activity={compare.active} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCompareTab(compare.active as Activity)} initialSubtab={compare.activeSubtabs[compare.active]} compact nurseContext={nurseContext} /> : <EmptyState icon={<Plus size={28} />} title="Empty compare pane" detail="Use the plus button to add a tab." />}</div></aside>}</> : null}</main>
     {chart && !showPatientList && <><button className={storyboard.open ? 'storyboard-pull-tab pull-open' : 'storyboard-pull-tab'} onClick={() => setStoryboardByPatient((current) => ({ ...current, [selectedId]: { ...storyboard, open: !storyboard.open } }))} aria-label={storyboard.open ? 'Close patient information sidebar' : 'Open patient information sidebar'}>{storyboard.open ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>
     <button className={showCompare ? 'compare-pull-tab pull-open' : 'compare-pull-tab'} style={{ right: showCompare ? compare.width : 0 }} onClick={() => { const open = !showCompare; setShowCompare(open); updateCompare({ open }); }} onDragOver={(event) => event.preventDefault()} onDrop={dropTabInCompare} aria-label={showCompare ? 'Close compare pane' : 'Open compare pane'}>{showCompare ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button></>}
     {pickerLocation && <WindowPicker location={pickerLocation} activities={pickerLocation === 'center' ? activities : compare.activities} allActivities={allActivities} onAdd={pickerLocation === 'center' ? addCenterTab : addCompareTab} onClose={() => setPickerLocation(null)} />}
@@ -256,13 +259,14 @@ function Storyboard({ chart, practitioners }: { chart: PatientChart; practitione
     <div className="story-lines"><label className="story-heading">CARE TEAM</label>{chart.assignments.filter((assignment) => !assignment.endedAt).map((assignment) => <p key={assignment.id} className="story-line">{practitioners.get(assignment.practitionerId)}</p>)}</div></aside>;
 }
 
-type ActivityProps = { activity: Activity; chart: PatientChart; onToggleTask: (task: Task) => void; practitioners: Map<string, string>; onPin?: (activity: Activity, subtab?: string) => void; initialSubtab?: string; compact?: boolean };
+type ActivityProps = { activity: Activity; chart: PatientChart; onToggleTask: (task: Task) => void; practitioners: Map<string, string>; onPin?: (activity: Activity, subtab?: string) => void; initialSubtab?: string; compact?: boolean; nurseContext: NurseContext };
 
 // One activity as a page: toolbar, sub-tabs and content share the page background.
-function ChartActivity({ onClose, ...props }: ActivityProps & { onClose: () => void }) {
+function ChartActivity({ onClose, onSubtabChange, ...props }: ActivityProps & { onClose: () => void; onSubtabChange?: (subtab: string) => void }) {
   const { activity, initialSubtab } = props;
   const [selectedSubtab, setSelectedSubtab] = useState(initialSubtab ?? activitySubTabs[activity]?.[0] ?? '');
   useEffect(() => setSelectedSubtab(initialSubtab ?? activitySubTabs[activity]?.[0] ?? ''), [activity, initialSubtab]);
+  useEffect(() => onSubtabChange?.(selectedSubtab), [selectedSubtab, onSubtabChange]);
   return <ActivityPage title={activity} onClose={onClose} subtabs={<ActivitySubTabs activity={activity} selected={selectedSubtab} onChange={setSelectedSubtab} />}>
     <ActivityBody {...props} selectedSubtab={selectedSubtab} />
   </ActivityPage>;
@@ -274,9 +278,9 @@ const activityViews: Partial<Record<Activity, (props: ViewProps) => React.ReactN
 // These lay out their own panels on the page background; the rest sit in one full-width panel
 const boardActivities: Activity[] = ['Summary', 'Demographics'];
 
-function ActivityBody({ activity, chart, onToggleTask, practitioners, onPin, compact = false, selectedSubtab }: ActivityProps & { selectedSubtab: string }) {
+function ActivityBody({ activity, chart, onToggleTask, practitioners, onPin, compact = false, selectedSubtab, nurseContext }: ActivityProps & { selectedSubtab: string }) {
   const View = activityViews[activity];
-  if (activity === 'Sidebar') return <SidebarFrame patientId={chart.patient.id} />;
+  if (activity === 'Sidebar') return <SidebarFrame patientId={chart.patient.id} context={nurseContext} />;
   // Keyed by patient so per-view state (selected row, filters) resets when the chart changes
   if (View) {
     const view = <View key={chart.patient.id} chart={chart} practitioners={practitioners} subtab={selectedSubtab} compact={compact} onToggleTask={onToggleTask} />;

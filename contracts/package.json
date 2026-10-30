@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./sidebar": "./sidebar.ts"
   },
   "dependencies": {
     "zod": "^3.25.76"
