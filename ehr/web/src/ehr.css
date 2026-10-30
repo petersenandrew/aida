@@ -12,7 +12,6 @@
 
 .workspace-tabs { font-size: 12px; display: flex; align-items: stretch; gap: 2px; height: 28px; padding: 0 10px; border-bottom: 1px solid #8fa0b3; background: #e4e9ef; }
 .workspace-tabs button { padding: 5px 13px; border: 1px solid #8fa0b3; border-top: 0; border-bottom: 0; border-radius: 0; background: #ccd5df; color: var(--color-text); }
-.workspace-tabs button:hover { background: #d2dae4; }
 .workspace-tabs .selected-workspace { border-top: 3px solid var(--color-primary); background: var(--color-surface); font-weight: 600; }
 .workspace-tabs .icon-tab { padding: 0 10px; border: 0; background: transparent; font-size: 20px; }
 .workspace-tabs .icon-tab { padding: 0 9px; font-size: 15px; }
