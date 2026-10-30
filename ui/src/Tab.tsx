@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 export const tabColors = ['teal', 'blue', 'purple', 'orange', 'red', 'green', 'gold', 'indigo', 'slate', 'pink'] as const;
 export type TabColor = typeof tabColors[number];
@@ -6,7 +6,7 @@ export type TabColor = typeof tabColors[number];
 // "folder" is the colored tab used in the main tab bar; "plain" is the neutral tab used in side panes.
 export function Tab({ label, icon, color = 'slate', variant = 'folder', selected = false, className, ...buttonProps }: {
   label: string;
-  icon?: string;
+  icon?: ReactNode;
   color?: TabColor;
   variant?: 'folder' | 'plain';
   selected?: boolean;

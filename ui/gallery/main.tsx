@@ -1,3 +1,4 @@
+import { Circle, Plus, RefreshCw } from 'lucide-react';
 import { StrictMode, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/styles.css';
@@ -16,10 +17,10 @@ function Gallery() {
   return <main className="gallery">
     <h1>@app/ui</h1>
     <Section title="Tab (folder)">
-      <div className="gallery-row">{tabColors.map((color) => <Tab key={color} label={color} icon="◉" color={color} selected={selectedTab === color} onClick={() => setSelectedTab(color)} />)}</div>
+      <div className="gallery-row">{tabColors.map((color) => <Tab key={color} label={color} icon={<Circle size={11} />} color={color} selected={selectedTab === color} onClick={() => setSelectedTab(color)} />)}</div>
     </Section>
     <Section title="Tab (plain)">
-      <div className="gallery-row">{['Summary', 'Chart Review', 'Notes'].map((label, index) => <Tab key={label} label={label} icon="◉" variant="plain" selected={index === 0} />)}</div>
+      <div className="gallery-row">{['Summary', 'Chart Review', 'Notes'].map((label, index) => <Tab key={label} label={label} icon={<Circle size={11} />} variant="plain" selected={index === 0} />)}</div>
     </Section>
     <Section title="Panel, MetricRow, Metric">
       <Panel title="Overview"><MetricRow><Metric label="Current encounter" value="4W-412" /><Metric label="Last result" value="92 bpm" /></MetricRow><h3>Recent events</h3></Panel>
@@ -34,13 +35,13 @@ function Gallery() {
       <Page title="Chart Review" onClose={() => undefined}><Panel title="Content">Toolbar and content share one background.</Panel></Page>
     </Section>
     <Section title="PageToolbar">
-      <PageToolbar title="Chart Review" onClose={() => undefined}><button>↻ Refresh</button><button className="primary">Primary</button></PageToolbar>
+      <PageToolbar title="Chart Review" onClose={() => undefined}><button><RefreshCw size={14} /> Refresh</button><button className="primary">Primary</button></PageToolbar>
     </Section>
     <Section title="Buttons and Badge">
       <div className="gallery-row"><button>Default</button><button className="primary">Primary</button><button>In Basket <Badge>3</Badge></button></div>
     </Section>
     <Section title="EmptyState">
-      <EmptyState icon="＋" title="Empty compare pane" detail="Use the plus button to add a tab." />
+      <EmptyState icon={<Plus size={28} />} title="Empty compare pane" detail="Use the plus button to add a tab." />
     </Section>
     <Section title="PickerDialog and Toast">
       <button onClick={() => setShowPicker(true)}>Open picker</button>

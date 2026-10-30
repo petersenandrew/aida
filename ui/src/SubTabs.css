@@ -1,3 +1,4 @@
-.subtabs { display: flex; gap: 2px; overflow-x: auto; padding: 4px 12px 0; border-bottom: 1px solid #c8ced4; background: #f1f3f5; }
-.subtabs button { min-height: 28px; padding: 5px 9px 4px; border: 1px solid var(--color-tab-neutral-border); border-bottom: 0; border-radius: 0; background: var(--color-tab-neutral); color: var(--color-tab-neutral-text); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.subtabs button:hover, .subtabs button.selected-subtab { background: var(--color-surface); color: var(--color-tab-neutral-active-text); }
+.subtabs { display: flex; gap: 2px; overflow-x: auto; padding: 4px 12px 0; border-bottom: 1px solid #c8ced4; background: var(--color-canvas); }
+.subtabs button { min-height: 28px; padding: 5px 9px 4px; border: 1px solid transparent; border-bottom: 0; border-radius: 0; background: transparent; color: var(--color-tab-neutral-text); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.subtabs button:hover { color: var(--color-tab-neutral-active-text); }
+.subtabs button.selected-subtab { border-color: var(--color-tab-neutral-border); border-top: 3px solid var(--color-primary); background: transparent; color: var(--color-tab-neutral-active-text); }

@@ -1,3 +1,4 @@
+import { Activity as ActivityIcon, ClipboardCheck, ClipboardList, Compass, Eye, House, PenLine, Pill, Sparkles, Table, User, type LucideIcon } from 'lucide-react';
 import type { TabColor } from '@app/ui';
 
 export type Activity = 'Summary' | 'Chart Review' | 'Results Review' | 'Flowsheets' | 'MAR' | 'Orders' | 'Notes' | 'Synopsis' | 'Demographics' | 'Navigators' | 'Sidebar';
@@ -6,7 +7,7 @@ export type ActivityTab = {
   label: Activity;
   key: string;
   color: TabColor;
-  icon: string;
+  icon: LucideIcon;
   defaultHome: ActivityTabLocation;
 };
 export type ActivityTabLocation = 'center' | 'compare';
@@ -23,17 +24,17 @@ export const activitySubTabs: Partial<Record<Activity, string[]>> = {
 };
 
 export const activityTabs: ActivityTab[] = [
-  { label: 'Summary', key: 'summary', color: 'teal', icon: '⌂', defaultHome: 'center' },
-  { label: 'Chart Review', key: 'chart-review', color: 'blue', icon: '▤', defaultHome: 'center' },
-  { label: 'Results Review', key: 'results-review', color: 'purple', icon: '⌁', defaultHome: 'center' },
-  { label: 'Flowsheets', key: 'flowsheets', color: 'orange', icon: '▥', defaultHome: 'center' },
-  { label: 'MAR', key: 'mar', color: 'red', icon: '▣', defaultHome: 'center' },
-  { label: 'Orders', key: 'orders', color: 'green', icon: '✚', defaultHome: 'center' },
-  { label: 'Notes', key: 'notes', color: 'gold', icon: '✎', defaultHome: 'center' },
-  { label: 'Synopsis', key: 'synopsis', color: 'indigo', icon: '◉', defaultHome: 'center' },
-  { label: 'Demographics', key: 'demographics', color: 'slate', icon: '♙', defaultHome: 'center' },
-  { label: 'Navigators', key: 'navigators', color: 'pink', icon: '☷', defaultHome: 'center' },
-  { label: 'Sidebar', key: 'sidebar-tool', color: 'slate', icon: '✦', defaultHome: 'compare' },
+  { label: 'Summary', key: 'summary', color: 'teal', icon: House, defaultHome: 'center' },
+  { label: 'Chart Review', key: 'chart-review', color: 'blue', icon: ClipboardList, defaultHome: 'center' },
+  { label: 'Results Review', key: 'results-review', color: 'purple', icon: ActivityIcon, defaultHome: 'center' },
+  { label: 'Flowsheets', key: 'flowsheets', color: 'orange', icon: Table, defaultHome: 'center' },
+  { label: 'MAR', key: 'mar', color: 'red', icon: Pill, defaultHome: 'center' },
+  { label: 'Orders', key: 'orders', color: 'green', icon: ClipboardCheck, defaultHome: 'center' },
+  { label: 'Notes', key: 'notes', color: 'gold', icon: PenLine, defaultHome: 'center' },
+  { label: 'Synopsis', key: 'synopsis', color: 'indigo', icon: Eye, defaultHome: 'center' },
+  { label: 'Demographics', key: 'demographics', color: 'slate', icon: User, defaultHome: 'center' },
+  { label: 'Navigators', key: 'navigators', color: 'pink', icon: Compass, defaultHome: 'center' },
+  { label: 'Sidebar', key: 'sidebar-tool', color: 'slate', icon: Sparkles, defaultHome: 'compare' },
 ];
 
 export const defaultActivities: Activity[] = activityTabs.filter((tab) => tab.defaultHome === 'center').map((tab) => tab.label);
