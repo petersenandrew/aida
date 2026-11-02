@@ -18,6 +18,9 @@ import { Summary } from './activities/Summary';
 import { Synopsis } from './activities/Synopsis';
 
 const patientName = (patient: Patient) => `${patient.name.family}, ${patient.name.given}`;
+// Birth dates are date-only, which Date would otherwise read as UTC and show a day early in US time zones
+const birthDateOf = (patient: Patient) => new Date(`${patient.birthDate}T00:00:00`);
+const ageOf = (patient: Patient) => new Date().getFullYear() - birthDateOf(patient).getFullYear();
 const ehrFetchHeaders = () => {
   const token = import.meta.env.EHR_WEB_API_TOKEN as string | undefined;
   const headers: Record<string, string> = {};
@@ -249,35 +252,39 @@ function MyListsStoryboard({ patients, selectedId, onSelect }: { patients: Patie
   return <aside className="storyboard list-storyboard"><h2>My Lists</h2><button className="list-tree-item" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>{expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}<List size={14} /> My Patients</button>{expanded && patients.map((patient) => <button key={patient.id} className={`list-tree-item list-tree-patient ${selectedId === patient.id ? 'list-tree-selected' : ''}`} onClick={() => onSelect(patient.id)}><User size={14} /> {patientName(patient)}</button>)}</aside>;
 }
 
+const encounterHours = (chart: PatientChart) => chart.encounter ? Math.floor((chartNow(chart) - new Date(chart.encounter.startedAt).getTime()) / 3_600_000) : -1;
 const encounterDuration = (chart: PatientChart) => {
-  if (!chart.encounter) return '—';
-  const hours = Math.floor((chartNow(chart) - new Date(chart.encounter.startedAt).getTime()) / 3_600_000);
+  const hours = encounterHours(chart);
+  if (hours < 0) return '—';
   return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
 };
+const signedHeldCount = ({ orders }: PatientChart) => orders.filter((item) => item.status === 'signed-held').length;
+const medFlagCount = (chart: PatientChart) => chart.administrations.filter((item) => item.status === 'due' && new Date(item.scheduledAt).getTime() < chartNow(chart)).length + chart.orders.filter((item) => item.category === 'Medications' && item.status === 'pended').length;
 const flagCount = (icon: ReactNode, count: number) => count > 0 ? <span className="list-flag">{icon} {count}</span> : '—';
+// Columns sort on their displayed text unless they define `sort`.
 // Unackn Orders, Panic Rslt, Reassess Pain, Shift Req Doc and Admit Req Doc have no backing data yet
-const listColumns: { label: string; value: (chart: PatientChart, practitioners: Map<string, Practitioner>) => ReactNode }[] = [
-  { label: 'Patient Name', value: ({ patient }) => patientName(patient) },
-  { label: 'Unit', value: ({ encounter }) => encounter?.department ?? '—' },
-  { label: 'Bed', value: ({ encounter }) => encounter?.room ?? '—' },
-  { label: 'Patient Location', value: ({ patient }) => patient.profile.location },
-  { label: 'DOB', value: ({ patient }) => new Date(`${patient.birthDate}T00:00:00`).toLocaleDateString() },
-  { label: 'Age', value: ({ patient }) => `${new Date().getFullYear() - new Date(patient.birthDate).getFullYear()}-year old` },
-  { label: 'Sex', value: ({ patient }) => patient.sex },
-  { label: 'MRN', value: ({ patient }) => patient.mrn },
-  { label: 'Signed/Held', value: ({ orders }) => flagCount(<ClipboardCheck size={14} />, orders.filter((item) => item.status === 'signed-held').length) },
-  { label: 'ISO', value: ({ patient }) => patient.profile.isolation === 'None' ? '—' : patient.profile.isolation },
-  { label: 'Enc Duration', value: encounterDuration },
-  { label: 'Service', value: ({ patient }, practitioners) => practitioners.get(patient.profile.attendingId)?.department ?? '—' },
-  { label: 'Problem', value: ({ conditions, encounter }) => conditions.find((item) => item.principal)?.display ?? encounter?.reason ?? '—' },
-  { label: 'Discharge Date', value: ({ patient }) => patient.profile.expectedDischarge },
-  { label: 'Unackn Orders', value: () => '—' },
-  { label: 'Med Overdue Pended', value: (chart) => flagCount(<Pill size={14} />, chart.administrations.filter((item) => item.status === 'due' && new Date(item.scheduledAt).getTime() < chartNow(chart)).length + chart.orders.filter((item) => item.category === 'Medications' && item.status === 'pended').length) },
-  { label: 'Panic Rslt', value: () => '—' },
-  { label: 'Reassess Pain', value: () => '—' },
-  { label: 'Shift Req Doc', value: () => '—' },
-  { label: 'Admit Req Doc', value: () => '—' },
-  { label: 'Attend Prov', value: ({ patient }, practitioners) => practitioners.get(patient.profile.attendingId)?.name ?? '—' },
+const listColumns: { label: string; width: number; value: (chart: PatientChart, practitioners: Map<string, Practitioner>) => ReactNode; sort?: (chart: PatientChart) => string | number }[] = [
+  { label: 'Patient Name', width: 120, value: ({ patient }) => patientName(patient) },
+  { label: 'Unit', width: 80, value: ({ encounter }) => encounter?.department ?? '—' },
+  { label: 'Bed', width: 60, value: ({ encounter }) => encounter?.room ?? '—' },
+  { label: 'Patient Location', width: 80, value: ({ patient }) => patient.profile.location },
+  { label: 'DOB', width: 76, value: ({ patient }) => birthDateOf(patient).toLocaleDateString(), sort: ({ patient }) => patient.birthDate },
+  { label: 'Age', width: 56, value: ({ patient }) => `${ageOf(patient)}-year old`, sort: ({ patient }) => ageOf(patient) },
+  { label: 'Sex', width: 34, value: ({ patient }) => patient.sex },
+  { label: 'MRN', width: 90, value: ({ patient }) => patient.mrn },
+  { label: 'Signed/Held', width: 72, value: (chart) => flagCount(<ClipboardCheck size={14} />, signedHeldCount(chart)), sort: signedHeldCount },
+  { label: 'ISO', width: 36, value: ({ patient }) => patient.profile.isolation === 'None' ? '—' : patient.profile.isolation },
+  { label: 'Enc Duration', width: 58, value: encounterDuration, sort: encounterHours },
+  { label: 'Service', width: 86, value: ({ patient }, practitioners) => practitioners.get(patient.profile.attendingId)?.department ?? '—' },
+  { label: 'Problem', width: 150, value: ({ conditions, encounter }) => conditions.find((item) => item.principal)?.display ?? encounter?.reason ?? '—' },
+  { label: 'Discharge Date', width: 82, value: ({ patient }) => patient.profile.expectedDischarge },
+  { label: 'Unackn Orders', width: 58, value: () => '—' },
+  { label: 'Med Overdue Pended', width: 64, value: (chart) => flagCount(<Pill size={14} />, medFlagCount(chart)), sort: medFlagCount },
+  { label: 'Panic Rslt', width: 46, value: () => '—' },
+  { label: 'Reassess Pain', width: 56, value: () => '—' },
+  { label: 'Shift Req Doc', width: 44, value: () => '—' },
+  { label: 'Admit Req Doc', width: 44, value: () => '—' },
+  { label: 'Attend Prov', width: 96, value: ({ patient }, practitioners) => practitioners.get(patient.profile.attendingId)?.name ?? '—' },
 ];
 
 function PatientList({ patients, selectedId, onSelect, onAction }: { patients: Patient[]; selectedId: string; onSelect: (id: string) => void; onAction: (message: string) => void }) {
@@ -294,16 +301,38 @@ function PatientList({ patients, selectedId, onSelect, onAction }: { patients: P
       setCharts(loaded);
     }).catch((error: Error) => onAction(`Unable to load patient list: ${error.message}`));
   }, [patients, refreshCount]);
+  const [sort, setSort] = useState({ label: 'Patient Name', ascending: true });
+  const [widths, setWidths] = useState<Record<string, number>>(() => Object.fromEntries(listColumns.map((column) => [column.label, column.width])));
+  const sortColumn = listColumns.find((column) => column.label === sort.label)!;
+  const sortKey = (chart: PatientChart) => sortColumn.sort ? sortColumn.sort(chart) : String(sortColumn.value(chart, practitioners));
+  const compareCharts = (a: PatientChart, b: PatientChart) => {
+    const [left, right] = [sortKey(a), sortKey(b)];
+    const order = typeof left === 'number' && typeof right === 'number' ? left - right : String(left).localeCompare(String(right), undefined, { numeric: true });
+    return sort.ascending ? order : -order;
+  };
   const visibleCharts = charts
     .filter(({ patient }) => `${patientName(patient)} ${patient.mrn}`.toLowerCase().includes(filter.toLowerCase()))
-    .sort((a, b) => patientName(a.patient).localeCompare(patientName(b.patient)));
-  return <section className="patient-list"><div className="list-header"><h1>My Patients</h1><span className="list-count">{patients.length} {patients.length === 1 ? 'Patient' : 'Patients'}</span><span className="toolbar-spacer" /><span className="list-refreshed">Refreshed just now</span><button className="list-refresh" onClick={() => setRefreshCount(refreshCount + 1)} aria-label="Refresh patient list" title="Refresh"><RefreshCw size={14} /></button><input placeholder="Search patients" value={filter} onChange={(event) => setFilter(event.target.value)} /></div><div className="list-table"><div className="list-columns">{listColumns.map((column, index) => <span key={column.label}>{index === 0 && <ChevronUp size={12} />}{column.label}</span>)}</div>{visibleCharts.map((chart) => <button key={chart.patient.id} className={`patient-row ${selectedId === chart.patient.id ? 'row-selected' : ''}`} onClick={() => onSelect(chart.patient.id)}>{listColumns.map((column) => <span key={column.label}>{column.value(chart, practitioners)}</span>)}</button>)}</div></section>;
+    .sort(compareCharts);
+  const toggleSort = (label: string) => setSort((current) => ({ label, ascending: current.label === label ? !current.ascending : true }));
+  const resizeColumn = (event: ReactPointerEvent<HTMLSpanElement>, label: string) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const startX = event.clientX;
+    const startWidth = widths[label];
+    const move = (moveEvent: PointerEvent) => setWidths((current) => ({ ...current, [label]: Math.max(30, startWidth + moveEvent.clientX - startX) }));
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+  };
+  return <section className="patient-list"><div className="list-header"><h1>My Patients</h1><span className="list-count">{patients.length} {patients.length === 1 ? 'Patient' : 'Patients'}</span><span className="toolbar-spacer" /><span className="list-refreshed">Refreshed just now</span><button className="list-refresh" onClick={() => setRefreshCount(refreshCount + 1)} aria-label="Refresh patient list" title="Refresh"><RefreshCw size={14} /></button><input placeholder="Search patients" value={filter} onChange={(event) => setFilter(event.target.value)} /></div><div className="list-table"><table style={{ minWidth: Object.values(widths).reduce((total, width) => total + width, 0) }}><colgroup>{listColumns.map((column) => <col key={column.label} style={{ width: widths[column.label] }} />)}<col /></colgroup><thead><tr>{listColumns.map((column) => <th key={column.label} aria-sort={sort.label === column.label ? (sort.ascending ? 'ascending' : 'descending') : 'none'}><button className="list-sort" onClick={() => toggleSort(column.label)}>{sort.label === column.label && (sort.ascending ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}{column.label}</button><span className="list-resize-handle" onPointerDown={(event) => resizeColumn(event, column.label)} role="separator" aria-label={`Resize ${column.label} column`} /></th>)}<th /></tr></thead><tbody>{visibleCharts.map((chart) => <tr key={chart.patient.id} className={selectedId === chart.patient.id ? 'row-selected' : ''} tabIndex={0} onClick={() => onSelect(chart.patient.id)} onKeyDown={(event) => { if (event.key === 'Enter') onSelect(chart.patient.id); }}>{listColumns.map((column) => <td key={column.label}>{column.value(chart, practitioners)}</td>)}<td /></tr>)}</tbody></table></div></section>;
 }
 
 function Storyboard({ chart, practitioners }: { chart: PatientChart; practitioners: Map<string, string> }) {
   const { patient, encounter, observations, medications } = chart;
   const { profile } = patient;
-  const age = new Date().getFullYear() - new Date(patient.birthDate).getFullYear();
+  const age = ageOf(patient);
   const sexLabel = { F: 'Female', M: 'Male', X: 'Other' }[patient.sex];
   const shortDate = (value: string) => new Date(value).toLocaleDateString();
   const admittedDays = encounter ? Math.floor((Date.now() - new Date(encounter.startedAt).getTime()) / 86_400_000) + 1 : 0;
@@ -315,7 +344,7 @@ function Storyboard({ chart, practitioners }: { chart: PatientChart; practitione
   const newLabs = observations.filter((item) => item.category === 'laboratory' && newest - new Date(item.effectiveAt).getTime() <= 36 * 3_600_000).length;
   const activeMeds = medications.filter((item) => item.kind !== 'home' && item.status === 'active').length;
   const line = (label: string, value: string) => <p className="story-line">{label}: <strong>{value}</strong></p>;
-  return <aside className="storyboard"><div className="storyboard-header"><div className="patient-avatar">{patient.name.given[0]}{patient.name.family[0]}</div></div><h2>{patientName(patient)}</h2><p className="muted">{sexLabel}, {age} y.o., {shortDate(patient.birthDate)}</p><p className="mrn">MRN: {patient.mrn}</p>
+  return <aside className="storyboard"><div className="storyboard-header"><div className="patient-avatar">{patient.name.given[0]}{patient.name.family[0]}</div></div><h2>{patientName(patient)}</h2><p className="muted">{sexLabel}, {age} y.o., {birthDateOf(patient).toLocaleDateString()}</p><p className="mrn">MRN: {patient.mrn}</p>
     <div className="story-lines">{line('Language', profile.language)}{line('Bed', encounter?.room ?? '—')}{line('Cur Location', profile.location)}{line('Code', patient.codeStatus)}{line('Legal Guardian', profile.legalGuardian)}{line('Primary Cvg', profile.primaryCoverage)}</div>
     <label className="story-search"><Search size={14} /> <input placeholder="Search (Ctrl+Space)" /></label>
     <div className="story-lines">{line('COVID-19 Vaccine', profile.covidVaccine)}{line('Isolation', profile.isolation)}</div>

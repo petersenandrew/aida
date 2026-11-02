@@ -35,11 +35,20 @@
 .list-refresh { display: grid; place-items: center; padding: 2px; border: 0; background: transparent; color: #1976a8; }
 .list-header input { width: 180px; padding: 3px 8px; border: 1px solid #c7d0da; font-size: 12px; }
 .list-table { overflow-x: auto; }
-.list-columns, .patient-row { display: grid; grid-template-columns: minmax(100px, 1.2fr) 74px 50px 74px 70px 50px 26px 82px 64px 30px 52px 80px minmax(120px, 1.5fr) 76px 52px 58px 40px 50px 38px 38px 84px; gap: 6px; min-width: 1447px; }
-.list-columns { align-items: end; padding: 6px 8px 6px 11px; border-bottom: 1px solid #cbd3dc; color: var(--color-text); font-size: 11px; }
-.list-columns svg { display: block; margin: 0 auto; }
-.patient-row { align-items: start; width: 100%; padding: 8px; border-width: 0 0 1px 3px; border-color: transparent transparent var(--color-divider); border-radius: 0; font-size: 12px; text-align: left; }
-.row-selected, .row-selected:hover { border-left-color: #2e7d5b; background: #bfe3e6; }
+.list-table table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+.list-table th, .list-table td { overflow: hidden; padding: 8px 6px; text-align: left; }
+.list-table th:last-child, .list-table td:last-child { padding: 0; }
+.list-table th { position: relative; padding: 6px; border-bottom: 1px solid #cbd3dc; font-size: 11px; font-weight: 400; vertical-align: bottom; }
+.list-table td { border-bottom: 1px solid var(--color-divider); vertical-align: top; }
+.list-table tbody tr { cursor: pointer; }
+.list-table tbody tr:hover { background: var(--color-hover); }
+.list-sort { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--color-text); text-align: left; }
+.list-sort:hover { background: transparent; color: #1976a8; }
+.list-sort svg { display: block; margin: 0 auto; }
+.list-resize-handle { position: absolute; top: 0; right: 0; bottom: 0; width: 6px; border-right: 1px solid #e2e7ec; cursor: col-resize; touch-action: none; }
+.list-resize-handle:hover { border-right: 2px solid #1976a8; }
+.list-table tbody .row-selected, .list-table tbody .row-selected:hover { background: #bfe3e6; }
+.row-selected td:first-child { box-shadow: inset 3px 0 0 #2e7d5b; }
 .list-flag { display: inline-flex; align-items: center; gap: 3px; }
 
 /* Patient picker */
