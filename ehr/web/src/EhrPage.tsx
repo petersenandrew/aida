@@ -1,11 +1,11 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Circle, LayoutGrid, List, LogOut, Plus, Search, Sparkles, User, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardCheck, LayoutGrid, List, LogOut, Pill, Plus, RefreshCw, Search, Sparkles, User, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { NurseContext, Patient, PatientChart, Practitioner, Task } from '@app/contracts';
 import { EmptyState, Panel, TabbedPanel, Toast } from '@app/ui';
 import { ActivityPage, ActivitySubTabs, ActivityTabButton, TabStrip, WindowPicker } from './activityChrome';
 import { activitySubTabs, allActivities, defaultActivities, defaultCompareActivities, type Activity, type ActivityTabDragPayload, type ActivityTabLocation } from './activityTabs';
 import { SidebarFrame } from './SidebarFrame';
-import type { ViewProps } from './chartData';
+import { chartNow, type ViewProps } from './chartData';
 import { ChartReview } from './activities/ChartReview';
 import { Demographics } from './activities/Demographics';
 import { Flowsheets } from './activities/Flowsheets';
@@ -249,10 +249,55 @@ function MyListsStoryboard({ patients, selectedId, onSelect }: { patients: Patie
   return <aside className="storyboard list-storyboard"><h2>My Lists</h2><button className="list-tree-item" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>{expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}<List size={14} /> My Patients</button>{expanded && patients.map((patient) => <button key={patient.id} className={`list-tree-item list-tree-patient ${selectedId === patient.id ? 'list-tree-selected' : ''}`} onClick={() => onSelect(patient.id)}><User size={14} /> {patientName(patient)}</button>)}</aside>;
 }
 
+const encounterDuration = (chart: PatientChart) => {
+  if (!chart.encounter) return '—';
+  const hours = Math.floor((chartNow(chart) - new Date(chart.encounter.startedAt).getTime()) / 3_600_000);
+  return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
+};
+const flagCount = (icon: ReactNode, count: number) => count > 0 ? <span className="list-flag">{icon} {count}</span> : '—';
+// Unackn Orders, Panic Rslt, Reassess Pain, Shift Req Doc and Admit Req Doc have no backing data yet
+const listColumns: { label: string; value: (chart: PatientChart, practitioners: Map<string, Practitioner>) => ReactNode }[] = [
+  { label: 'Patient Name', value: ({ patient }) => patientName(patient) },
+  { label: 'Unit', value: ({ encounter }) => encounter?.department ?? '—' },
+  { label: 'Bed', value: ({ encounter }) => encounter?.room ?? '—' },
+  { label: 'Patient Location', value: ({ patient }) => patient.profile.location },
+  { label: 'DOB', value: ({ patient }) => new Date(`${patient.birthDate}T00:00:00`).toLocaleDateString() },
+  { label: 'Age', value: ({ patient }) => `${new Date().getFullYear() - new Date(patient.birthDate).getFullYear()}-year old` },
+  { label: 'Sex', value: ({ patient }) => patient.sex },
+  { label: 'MRN', value: ({ patient }) => patient.mrn },
+  { label: 'Signed/Held', value: ({ orders }) => flagCount(<ClipboardCheck size={14} />, orders.filter((item) => item.status === 'signed-held').length) },
+  { label: 'ISO', value: ({ patient }) => patient.profile.isolation === 'None' ? '—' : patient.profile.isolation },
+  { label: 'Enc Duration', value: encounterDuration },
+  { label: 'Service', value: ({ patient }, practitioners) => practitioners.get(patient.profile.attendingId)?.department ?? '—' },
+  { label: 'Problem', value: ({ conditions, encounter }) => conditions.find((item) => item.principal)?.display ?? encounter?.reason ?? '—' },
+  { label: 'Discharge Date', value: ({ patient }) => patient.profile.expectedDischarge },
+  { label: 'Unackn Orders', value: () => '—' },
+  { label: 'Med Overdue Pended', value: (chart) => flagCount(<Pill size={14} />, chart.administrations.filter((item) => item.status === 'due' && new Date(item.scheduledAt).getTime() < chartNow(chart)).length + chart.orders.filter((item) => item.category === 'Medications' && item.status === 'pended').length) },
+  { label: 'Panic Rslt', value: () => '—' },
+  { label: 'Reassess Pain', value: () => '—' },
+  { label: 'Shift Req Doc', value: () => '—' },
+  { label: 'Admit Req Doc', value: () => '—' },
+  { label: 'Attend Prov', value: ({ patient }, practitioners) => practitioners.get(patient.profile.attendingId)?.name ?? '—' },
+];
+
 function PatientList({ patients, selectedId, onSelect, onAction }: { patients: Patient[]; selectedId: string; onSelect: (id: string) => void; onAction: (message: string) => void }) {
   const [filter, setFilter] = useState('');
-  const visiblePatients = patients.filter((patient) => `${patientName(patient)} ${patient.mrn}`.toLowerCase().includes(filter.toLowerCase()));
-  return <section className="patient-list"><div className="list-header"><div><h1>Patient Lists</h1><p>My Lists / 4 West · {patients.length} patients</p></div><button className="primary" onClick={() => onAction('Demo patients are seeded from ehr/data/seed')}><Plus size={14} /> Add patient</button></div><div className="list-toolbar"><button className="primary" onClick={() => onAction('Signed in to selected patients')}>Sign In</button><button onClick={() => onAction('Sign in others workflow opened')}>Sign In Others</button><button onClick={() => onAction('Assignment workflow opened')}>Assign</button><button onClick={() => window.print()}>Print</button><span className="toolbar-spacer" /><input placeholder="Filter patients" value={filter} onChange={(event) => setFilter(event.target.value)} /></div><div className="list-columns"><span>ROOM / BED</span><span>PATIENT</span><span>AGE / SEX</span><span>DIAGNOSIS</span><span>STATUS</span></div>{visiblePatients.map((patient) => <button key={patient.id} className={`patient-row ${selectedId === patient.id ? 'row-selected' : ''}`} onDoubleClick={() => onSelect(patient.id)} onClick={() => onSelect(patient.id)}><span>{patient.id.replace('pt-', '4W-')}</span><strong>{patientName(patient)}<small>{patient.mrn}</small></strong><span>{new Date().getFullYear() - new Date(patient.birthDate).getFullYear()} / {patient.sex}</span><span>{patient.id === 'pt-001' ? 'Heart failure' : patient.id === 'pt-002' ? 'Post-operative care' : 'General medicine'}</span><span className="status-dot"><Circle size={8} fill="currentColor" /> Inpatient</span></button>)}</section>;
+  const [charts, setCharts] = useState<PatientChart[]>([]);
+  const [practitioners, setPractitioners] = useState<Map<string, Practitioner>>(new Map());
+  const [refreshCount, setRefreshCount] = useState(0);
+  useEffect(() => {
+    void Promise.all([
+      fetchJson<Practitioner[]>('/api/ehr/practitioners', { headers: ehrFetchHeaders() }),
+      Promise.all(patients.map((patient) => fetchJson<PatientChart>(`/api/ehr/patients/${patient.id}`, { headers: ehrFetchHeaders() }))),
+    ]).then(([items, loaded]) => {
+      setPractitioners(new Map(items.map((item) => [item.id, item])));
+      setCharts(loaded);
+    }).catch((error: Error) => onAction(`Unable to load patient list: ${error.message}`));
+  }, [patients, refreshCount]);
+  const visibleCharts = charts
+    .filter(({ patient }) => `${patientName(patient)} ${patient.mrn}`.toLowerCase().includes(filter.toLowerCase()))
+    .sort((a, b) => patientName(a.patient).localeCompare(patientName(b.patient)));
+  return <section className="patient-list"><div className="list-header"><h1>My Patients</h1><span className="list-count">{patients.length} {patients.length === 1 ? 'Patient' : 'Patients'}</span><span className="toolbar-spacer" /><span className="list-refreshed">Refreshed just now</span><button className="list-refresh" onClick={() => setRefreshCount(refreshCount + 1)} aria-label="Refresh patient list" title="Refresh"><RefreshCw size={14} /></button><input placeholder="Search patients" value={filter} onChange={(event) => setFilter(event.target.value)} /></div><div className="list-table"><div className="list-columns">{listColumns.map((column, index) => <span key={column.label}>{index === 0 && <ChevronUp size={12} />}{column.label}</span>)}</div>{visibleCharts.map((chart) => <button key={chart.patient.id} className={`patient-row ${selectedId === chart.patient.id ? 'row-selected' : ''}`} onClick={() => onSelect(chart.patient.id)}>{listColumns.map((column) => <span key={column.label}>{column.value(chart, practitioners)}</span>)}</button>)}</div></section>;
 }
 
 function Storyboard({ chart, practitioners }: { chart: PatientChart; practitioners: Map<string, string> }) {

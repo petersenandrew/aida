@@ -28,19 +28,19 @@
 .workspace { display: flex; min-height: calc(100vh - 60px); }
 
 /* Patient list */
-.patient-list { width: 100%; padding: 18px 24px; background: var(--color-surface); }
-.list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.list-header h1 { margin: 0 0 5px; font-size: 20px; }
-.list-header p { margin: 0; color: #657586; }
-.list-toolbar { display: flex; gap: 7px; padding: 10px 0; border-top: 1px solid #d8dfe6; border-bottom: 1px solid #d8dfe6; }
-.list-toolbar input { margin-left: auto; padding: 6px 9px; border: 1px solid #c7d0da; border-radius: 3px; }
-.list-columns, .patient-row { display: grid; grid-template-columns: 1fr 2.2fr 1.2fr 2.2fr 1.3fr; gap: 10px; align-items: center; }
-.list-columns { padding: 8px 12px 5px; color: var(--color-text-muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; }
-.patient-row { width: 100%; padding: 10px 12px; border-width: 1px 0 0; border-color: var(--color-divider); border-radius: 0; text-align: left; }
-.patient-row strong { display: flex; flex-direction: column; gap: 3px; }
-.patient-row small { display: block; color: var(--color-text-subtle); font-size: 11px; font-weight: 400; }
-.row-selected { border-left: 3px solid #1677a7; background: #edf6fc; }
-.status-dot { color: #2e7d5b; font-size: 12px; }
+.patient-list { flex: 1; min-width: 0; padding: 12px 16px; background: var(--color-surface); }
+.list-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.list-header h1 { margin: 0; color: #1976a8; font-size: 18px; font-weight: 500; }
+.list-count, .list-refreshed { font-size: 11px; }
+.list-refresh { display: grid; place-items: center; padding: 2px; border: 0; background: transparent; color: #1976a8; }
+.list-header input { width: 180px; padding: 3px 8px; border: 1px solid #c7d0da; font-size: 12px; }
+.list-table { overflow-x: auto; }
+.list-columns, .patient-row { display: grid; grid-template-columns: minmax(100px, 1.2fr) 74px 50px 74px 70px 50px 26px 82px 64px 30px 52px 80px minmax(120px, 1.5fr) 76px 52px 58px 40px 50px 38px 38px 84px; gap: 6px; min-width: 1447px; }
+.list-columns { align-items: end; padding: 6px 8px 6px 11px; border-bottom: 1px solid #cbd3dc; color: var(--color-text); font-size: 11px; }
+.list-columns svg { display: block; margin: 0 auto; }
+.patient-row { align-items: start; width: 100%; padding: 8px; border-width: 0 0 1px 3px; border-color: transparent transparent var(--color-divider); border-radius: 0; font-size: 12px; text-align: left; }
+.row-selected, .row-selected:hover { border-left-color: #2e7d5b; background: #bfe3e6; }
+.list-flag { display: inline-flex; align-items: center; gap: 3px; }
 
 /* Patient picker */
 
