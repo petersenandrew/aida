@@ -62,6 +62,14 @@
 .story-attending div { display: flex; flex-direction: column; }
 .story-attending div span { color: #4c5e70; }
 
+/* Storyboard on the patient list page: My Lists tree */
+.list-storyboard { border-right: 1px solid #cbd3dc; text-align: left; }
+.list-storyboard h2 { margin-bottom: 8px; color: #1976a8; font-size: 15px; font-weight: 600; }
+.list-tree-item { display: flex; align-items: center; gap: 5px; width: 100%; padding: 4px 6px; border: 0; border-radius: 0; background: transparent; font-size: 12px; font-weight: 600; text-align: left; }
+.list-tree-item:hover { background: #e8f3f8; }
+.list-tree-patient { padding-left: 24px; font-weight: 400; }
+.list-tree-selected, .list-tree-selected:hover { background: #bfe3e6; }
+
 /* Edge pull tabs that open and close the storyboard and compare pane */
 .storyboard-pull-tab, .compare-pull-tab { position: fixed; z-index: 20; top: 50%; transform: translateY(-50%); width: 15px; height: 80px; padding: 0; border: 1px solid #879bad; border-radius: 0; background: var(--color-surface); color: #23627f; font-size: 16px; line-height: 1; }
 .storyboard-pull-tab { border-left: 0; box-shadow: 2px 2px 7px #17202b22; }
