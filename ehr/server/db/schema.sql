@@ -16,3 +16,4 @@ CREATE TABLE IF NOT EXISTS episodes (id TEXT PRIMARY KEY, patient_id TEXT NOT NU
 CREATE TABLE IF NOT EXISTS bookmarks (id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, label TEXT NOT NULL, source TEXT NOT NULL, note TEXT NOT NULL, created_by_id TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS notes (id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, author_id TEXT NOT NULL, type TEXT NOT NULL, service TEXT NOT NULL, status TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, label TEXT NOT NULL, completed INTEGER NOT NULL, completed_by TEXT, completed_at TEXT);
+CREATE TABLE IF NOT EXISTS worklist_items (id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, kind TEXT NOT NULL, label TEXT NOT NULL, due_at TEXT, completed_at TEXT);

@@ -244,6 +244,16 @@ export const taskSchema = z.object({
   completedAt: z.string().nullable(),
 });
 
+// Open nursing work behind the patient list's flag columns. An item is open until completedAt is set.
+export const worklistItemSchema = z.object({
+  id: z.string(),
+  patientId: z.string(),
+  kind: z.enum(['unacknowledged-order', 'panic-result', 'pain-reassessment', 'shift-documentation', 'admission-documentation']),
+  label: z.string(),
+  dueAt: z.string().nullable(),
+  completedAt: z.string().nullable(),
+});
+
 export const checklistPatchSchema = z.object({
   completed: z.boolean(),
 });
@@ -267,6 +277,7 @@ export const patientChartSchema = z.object({
   bookmarks: z.array(bookmarkSchema),
   notes: z.array(noteSchema),
   tasks: z.array(taskSchema),
+  worklist: z.array(worklistItemSchema),
 });
 
 // What the nurse is looking at right now. The EHR posts this to the sidebar iframe
@@ -306,6 +317,7 @@ export type Episode = z.infer<typeof episodeSchema>;
 export type Bookmark = z.infer<typeof bookmarkSchema>;
 export type Note = z.infer<typeof noteSchema>;
 export type Task = z.infer<typeof taskSchema>;
+export type WorklistItem = z.infer<typeof worklistItemSchema>;
 export type PatientChart = z.infer<typeof patientChartSchema>;
 export type NurseContext = z.infer<typeof nurseContextSchema>;
 export type NurseContextMessage = z.infer<typeof nurseContextMessageSchema>;

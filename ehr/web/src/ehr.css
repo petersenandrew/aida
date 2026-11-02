@@ -50,6 +50,7 @@
 .list-table tbody .row-selected, .list-table tbody .row-selected:hover { background: #bfe3e6; }
 .row-selected td:first-child { box-shadow: inset 3px 0 0 #2e7d5b; }
 .list-flag { display: inline-flex; align-items: center; gap: 3px; }
+.list-flag-overdue { color: #c44747; }
 
 /* Patient picker */
 

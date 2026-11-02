@@ -1,6 +1,6 @@
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardCheck, LayoutGrid, List, LogOut, Pill, Plus, RefreshCw, Search, Sparkles, User, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardCheck, ClipboardList, Clock, FlaskConical, LayoutGrid, List, LogOut, Pill, Plus, RefreshCw, Search, Sparkles, User, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import type { NurseContext, Patient, PatientChart, Practitioner, Task } from '@app/contracts';
+import type { NurseContext, Patient, PatientChart, Practitioner, Task, WorklistItem } from '@app/contracts';
 import { EmptyState, Panel, TabbedPanel, Toast } from '@app/ui';
 import { ActivityPage, ActivitySubTabs, ActivityTabButton, TabStrip, WindowPicker } from './activityChrome';
 import { activitySubTabs, allActivities, defaultActivities, defaultCompareActivities, type Activity, type ActivityTabDragPayload, type ActivityTabLocation } from './activityTabs';
@@ -261,8 +261,18 @@ const encounterDuration = (chart: PatientChart) => {
 const signedHeldCount = ({ orders }: PatientChart) => orders.filter((item) => item.status === 'signed-held').length;
 const medFlagCount = (chart: PatientChart) => chart.administrations.filter((item) => item.status === 'due' && new Date(item.scheduledAt).getTime() < chartNow(chart)).length + chart.orders.filter((item) => item.category === 'Medications' && item.status === 'pended').length;
 const flagCount = (icon: ReactNode, count: number) => count > 0 ? <span className="list-flag">{icon} {count}</span> : '—';
-// Columns sort on their displayed text unless they define `sort`.
-// Unackn Orders, Panic Rslt, Reassess Pain, Shift Req Doc and Admit Req Doc have no backing data yet
+const openWorklist = (chart: PatientChart, kind: WorklistItem['kind']) => chart.worklist.filter((item) => item.kind === kind && !item.completedAt);
+// A worklist column: icon and count of open items, red once any is past due, with the items in the tooltip
+const worklistColumn = (kind: WorklistItem['kind'], icon: ReactNode) => ({
+  value: (chart: PatientChart) => {
+    const items = openWorklist(chart, kind);
+    if (items.length === 0) return '—';
+    const overdue = items.some((item) => item.dueAt && new Date(item.dueAt).getTime() < chartNow(chart));
+    return <span className={overdue ? 'list-flag list-flag-overdue' : 'list-flag'} title={items.map((item) => item.label).join('\n')}>{icon}{items.length > 1 && ` ${items.length}`}</span>;
+  },
+  sort: (chart: PatientChart) => openWorklist(chart, kind).length,
+});
+// Columns sort on their displayed text unless they define `sort`
 const listColumns: { label: string; width: number; value: (chart: PatientChart, practitioners: Map<string, Practitioner>) => ReactNode; sort?: (chart: PatientChart) => string | number }[] = [
   { label: 'Patient Name', width: 120, value: ({ patient }) => patientName(patient) },
   { label: 'Unit', width: 80, value: ({ encounter }) => encounter?.department ?? '—' },
@@ -278,12 +288,12 @@ const listColumns: { label: string; width: number; value: (chart: PatientChart, 
   { label: 'Service', width: 86, value: ({ patient }, practitioners) => practitioners.get(patient.profile.attendingId)?.department ?? '—' },
   { label: 'Problem', width: 150, value: ({ conditions, encounter }) => conditions.find((item) => item.principal)?.display ?? encounter?.reason ?? '—' },
   { label: 'Discharge Date', width: 82, value: ({ patient }) => patient.profile.expectedDischarge },
-  { label: 'Unackn Orders', width: 58, value: () => '—' },
+  { label: 'Unackn Orders', width: 58, ...worklistColumn('unacknowledged-order', <ClipboardList size={14} />) },
   { label: 'Med Overdue Pended', width: 64, value: (chart) => flagCount(<Pill size={14} />, medFlagCount(chart)), sort: medFlagCount },
-  { label: 'Panic Rslt', width: 46, value: () => '—' },
-  { label: 'Reassess Pain', width: 56, value: () => '—' },
-  { label: 'Shift Req Doc', width: 44, value: () => '—' },
-  { label: 'Admit Req Doc', width: 44, value: () => '—' },
+  { label: 'Panic Rslt', width: 46, ...worklistColumn('panic-result', <FlaskConical size={14} />) },
+  { label: 'Reassess Pain', width: 56, ...worklistColumn('pain-reassessment', <Clock size={14} />) },
+  { label: 'Shift Req Doc', width: 44, ...worklistColumn('shift-documentation', <Clock size={14} />) },
+  { label: 'Admit Req Doc', width: 44, ...worklistColumn('admission-documentation', <Clock size={14} />) },
   { label: 'Attend Prov', width: 96, value: ({ patient }, practitioners) => practitioners.get(patient.profile.attendingId)?.name ?? '—' },
 ];
 

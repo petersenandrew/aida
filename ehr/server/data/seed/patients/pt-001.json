@@ -198,5 +198,13 @@
     {"id":"task-1-005","patientId":"pt-001","label":"Ambulatory oxygen saturation check on room air","completed":false,"completedBy":null,"completedAt":null},
     {"id":"task-1-006","patientId":"pt-001","label":"Second Medicare IM notice delivered","completed":false,"completedBy":null,"completedAt":null},
     {"id":"task-1-007","patientId":"pt-001","label":"Patient instructions / AVS","completed":false,"completedBy":null,"completedAt":null}
+  ],
+  "worklist": [
+    {"id":"wl-1-001","patientId":"pt-001","kind":"unacknowledged-order","label":"Furosemide 40 mg IV push twice daily, ordered 10/18 11:45","dueAt":null,"completedAt":null},
+    {"id":"wl-1-002","patientId":"pt-001","kind":"unacknowledged-order","label":"Strict intake and output, ordered 10/18 11:00","dueAt":null,"completedAt":null},
+    {"id":"wl-1-003","patientId":"pt-001","kind":"panic-result","label":"Troponin 31 ng/L, resulted 10/18 10:10","dueAt":"2026-10-18T10:10:00","completedAt":null},
+    {"id":"wl-1-004","patientId":"pt-001","kind":"pain-reassessment","label":"Pain reassessment due 10/18 14:30 (last score 2/10 at 10:30)","dueAt":"2026-10-18T14:30:00","completedAt":null},
+    {"id":"wl-1-005","patientId":"pt-001","kind":"shift-documentation","label":"Day shift care plan progress note, due 10/18 19:00","dueAt":"2026-10-18T19:00:00","completedAt":null},
+    {"id":"wl-1-006","patientId":"pt-001","kind":"admission-documentation","label":"Admission nursing database, due 10/18 12:00","dueAt":"2026-10-18T12:00:00","completedAt":null}
   ]
 }
