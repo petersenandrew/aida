@@ -591,5 +591,10 @@
     {"id":"task-2-005","patientId":"pt-002","label":"Patient instructions / AVS","completed":false,"completedBy":null,"completedAt":null},
     {"id":"task-2-006","patientId":"pt-002","label":"Remove peripheral IV","completed":false,"completedBy":null,"completedAt":null},
     {"id":"task-2-007","patientId":"pt-002","label":"Transport arranged","completed":true,"completedBy":"cm-a","completedAt":"2026-10-22T08:45:00"}
+  ],
+  "worklist": [
+    {"id":"wl-2-001","patientId":"pt-002","kind":"pain-reassessment","label":"Pain reassessment due 10/22 12:00 (last score 2/10 at 08:00)","dueAt":"2026-10-22T12:00:00","completedAt":null},
+    {"id":"wl-2-002","patientId":"pt-002","kind":"shift-documentation","label":"Day shift care plan progress note, due 10/22 19:00","dueAt":"2026-10-22T19:00:00","completedAt":null},
+    {"id":"wl-2-003","patientId":"pt-002","kind":"admission-documentation","label":"Admission nursing database, due 10/19 17:00","dueAt":"2026-10-19T17:00:00","completedAt":"2026-10-19T16:20:00"}
   ]
 }

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import type { Patient, PatientChart, Practitioner, Task } from '@app/contracts';
 import {
   administrationSchema, assessmentSchema, assignmentSchema, bookmarkSchema, conditionSchema, documentSchema, encounterSchema, episodeSchema,
-  intakeOutputSchema, ldaSchema, medicationSchema, noteSchema, observationSchema, orderSchema, patientSchema, practitionerSchema, reportSchema, taskSchema,
+  intakeOutputSchema, ldaSchema, medicationSchema, noteSchema, observationSchema, orderSchema, patientSchema, practitionerSchema, reportSchema, taskSchema, worklistItemSchema,
 } from '@app/contracts';
 import type { EhrRepo } from './repo';
 
@@ -102,9 +102,12 @@ export class SqliteEhrRepo implements EhrRepo {
       id: row.id, patientId: row.patient_id, label: row.label, completed: Boolean(row.completed),
       completedBy: row.completed_by, completedAt: row.completed_at,
     }));
+    const worklist = rows('SELECT * FROM worklist_items WHERE patient_id = ?').map((row) => worklistItemSchema.parse({
+      id: row.id, patientId: row.patient_id, kind: row.kind, label: row.label, dueAt: row.due_at, completedAt: row.completed_at,
+    }));
     return {
       patient, encounter, encounters, assignments, observations, conditions, medications, administrations, orders, reports,
-      intakeOutput, assessments, ldas, documents, episodes, bookmarks, notes, tasks,
+      intakeOutput, assessments, ldas, documents, episodes, bookmarks, notes, tasks, worklist,
     };
   }
 

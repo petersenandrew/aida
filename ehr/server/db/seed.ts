@@ -5,7 +5,7 @@ import type { SQLInputValue } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import {
   administrationSchema, assessmentSchema, assignmentSchema, bookmarkSchema, conditionSchema, documentSchema, encounterSchema, episodeSchema,
-  intakeOutputSchema, ldaSchema, medicationSchema, noteSchema, observationSchema, orderSchema, patientSchema, practitionerSchema, reportSchema, taskSchema,
+  intakeOutputSchema, ldaSchema, medicationSchema, noteSchema, observationSchema, orderSchema, patientSchema, practitionerSchema, reportSchema, taskSchema, worklistItemSchema,
 } from '@app/contracts';
 import { initializeDatabase } from '../src/repo.sqlite';
 
@@ -46,6 +46,7 @@ for (const file of readdirSync(patientDir).filter((name) => name.endsWith('.json
   for (const item of data.bookmarks) { const value = bookmarkSchema.parse(item); insert('bookmarks', ['id', 'patient_id', 'label', 'source', 'note', 'created_by_id', 'created_at'], [value.id, value.patientId, value.label, value.source, value.note, value.createdById, value.createdAt]); }
   for (const item of data.notes) { const value = noteSchema.parse(item); insert('notes', ['id', 'patient_id', 'author_id', 'type', 'service', 'status', 'text', 'created_at'], [value.id, value.patientId, value.authorId, value.type, value.service, value.status, value.text, value.createdAt]); }
   for (const item of data.tasks) { const value = taskSchema.parse(item); insert('tasks', ['id', 'patient_id', 'label', 'completed', 'completed_by', 'completed_at'], [value.id, value.patientId, value.label, value.completed ? 1 : 0, value.completedBy, value.completedAt]); }
+  for (const item of data.worklist) { const value = worklistItemSchema.parse(item); insert('worklist_items', ['id', 'patient_id', 'kind', 'label', 'due_at', 'completed_at'], [value.id, value.patientId, value.kind, value.label, value.dueAt, value.completedAt]); }
 }
 db.close();
 console.log(`Seeded ${dbPath}`);
