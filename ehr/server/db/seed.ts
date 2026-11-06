@@ -19,6 +19,8 @@ mkdirSync(path.dirname(dbPath), { recursive: true });
 rmSync(dbPath, { force: true });
 const db = new DatabaseSync(dbPath);
 initializeDatabase(db);
+// One transaction for the whole seed: per-row commits each sync to disk and take minutes
+db.exec('BEGIN');
 const insert = (table: string, columns: string[], values: SQLInputValue[]) => {
   db.prepare(`INSERT INTO ${table} (${columns.map((column) => `"${column}"`).join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`).run(...values);
 };
@@ -58,5 +60,6 @@ for (const data of charts) {
   for (const item of data.tasks) { const value = taskSchema.parse(item); insert('tasks', ['id', 'patient_id', 'label', 'completed', 'completed_by', 'completed_at'], [value.id, value.patientId, value.label, value.completed ? 1 : 0, value.completedBy, value.completedAt]); }
   for (const item of data.worklist) { const value = worklistItemSchema.parse(item); insert('worklist_items', ['id', 'patient_id', 'kind', 'label', 'due_at', 'completed_at'], [value.id, value.patientId, value.kind, value.label, value.dueAt, value.completedAt]); }
 }
+db.exec('COMMIT');
 db.close();
 console.log(`Seeded ${dbPath}: ${charts.length} stage patients from ${timelines.length} timelines`);
