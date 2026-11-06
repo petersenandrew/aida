@@ -1,3 +1,4 @@
+import { zodSchema } from 'ai';
 import { z } from 'zod';
 import type { ModuleIntent } from '@app/contracts/sidebar';
 import { uiComponentSchema, type UiComponent } from '@app/sidebar-catalog';
@@ -31,6 +32,18 @@ const componentGuide = [
   'note: one short callout.',
 ].join('\n');
 
+// The exact JSON shape of every component, from the catalog. The model answers in plain JSON rather
+// than schema-constrained output (the union of every component is too large for Anthropic's
+// structured-output grammar), so it needs the shapes spelled out; each module is checked afterwards.
+let shapes: Promise<string> | undefined;
+function componentShapes() {
+  shapes ??= Promise.all((uiComponentSchema.options as z.ZodTypeAny[]).map(async (option) => {
+    const { $schema: _schema, additionalProperties: _extra, ...shape } = await zodSchema(option).jsonSchema as Record<string, unknown>;
+    return JSON.stringify(shape).replace(/,?"additionalProperties":false/g, '');
+  })).then((list) => list.join('\n'));
+  return shapes;
+}
+
 // The shape of a good answer, with placeholders so the model can't copy facts from it
 const example = JSON.stringify({ modules: [
   { type: 'stat', module: 'discharge-order', about: 'Whether the discharge order is signed, when, and the disposition, from the discharge order', title: 'Discharge order', value: 'Signed 10:20', caption: '<disposition from the order>', tone: 'good', changed: true, sources: ['<order id>'] },
@@ -40,17 +53,17 @@ const example = JSON.stringify({ modules: [
 const rules = [
   'Every item\'s "sources" lists the "id" of each chart record that states it, copied exactly from "chart". Leave out any fact you can\'t cite. Never invent values, names, times, ids or plans.',
   '"module" is a short kebab-case id for the topic, like "discharge-barriers". "about" is the question the module answers and where its data comes from, without today\'s values, so it can be regenerated later: e.g. "Whether the discharge order is signed, when, and the disposition, from the discharge order".',
-  'Tone: "good" when it is done or in range, "warning" when it needs attention or is still open, "critical" only for something unsafe or urgent (out-of-range vitals, a new problem, a panic result), otherwise "neutral" or "info".',
+  'Tone: "good" when it is done or in range, "warning" when it needs attention or is still open, "critical" only for something unsafe or urgent (out-of-range vitals, a new problem, a panic result). Otherwise "neutral" on a stat tile, "info" on bullets and notes.',
   'Use the counts in chart.dischargeChecklistSummary as they are; don\'t count records yourself.',
   'Set "changed": true only for records charted after chart.since (the last 24 hours).',
   'Write times like "10/31 08:30", or "today 08:30" on the day of chart.now. Keep drug names, doses and numbers exactly as charted.',
 ].map((rule) => `- ${rule}`).join('\n');
 
-function viewSystem(ctx: ModuleContext) {
+// The same for every patient and tab, so it caches with the chart that follows it. What changes per
+// tab (the research brief) comes after the chart, in viewPrompt.
+async function viewSystem() {
   return [
-    'You generate the AI sidebar a hospital nurse sees beside the EHR chart. It is a stack of modules: each answers one question the nurse has right now, drawn as one of the components below and filled only with facts from "chart".',
-    '',
-    researchBrief(ctx.context, ctx.stage.stage),
+    'You generate the AI sidebar a hospital nurse sees beside the EHR chart. It is a stack of modules: each answers one question the nurse has right now, drawn as one of the components below and filled only with facts from "chart". The user message gives the chart, then a brief from co-design sessions with nurses on what they want to see on the tab they have open, then the nurse\'s own pinned and removed modules.',
     '',
     'How to build it:',
     `- ${maxModules - 2} to ${maxModules} modules in total, most important first, tiles first. Choose the questions from the brief and from what this patient's chart actually shows: what needs action or changed comes before what is routine, and skip a question the chart has nothing new or abnormal for.`,
@@ -58,31 +71,56 @@ function viewSystem(ctx: ModuleContext) {
     '- Generate nothing with an id in "nurse.removed" or about the same thing.',
     rules,
     '',
-    'Components:',
+    'Components, when to use each:',
     componentGuide,
     '',
-    `Example of the shape (placeholders, not facts): ${example}`,
+    'Their exact JSON shapes:',
+    await componentShapes(),
     '',
-    'Answer with JSON matching the schema.',
+    `Example of the answer's shape (placeholders, not facts): ${example}`,
+    '',
+    'Answer with only a JSON object {"modules": [...]}, each module matching one of the shapes above. No text before or after it.',
   ].join('\n');
 }
 
-const viewSchema = z.object({ modules: z.array(uiComponentSchema).min(1).max(maxModules + 2) });
+// Loose on purpose: each module is checked on its own below, so one malformed module is dropped
+// instead of failing the whole view
+const viewSchema = z.object({ modules: z.array(z.unknown()).min(1) });
+
+// The modules that match a catalog component; the rest are logged and dropped
+function parseModules(ctx: ModuleContext, raw: unknown[]): UiComponent[] {
+  return raw.flatMap((item, index) => {
+    // A tile's plain tone is "neutral" where other components say "info"; the model mixes them up
+    const tile = item as { type?: unknown; tone?: unknown };
+    const parsed = uiComponentSchema.safeParse(tile?.type === 'stat' && tile.tone === 'info' ? { ...tile, tone: 'neutral' } : item);
+    if (parsed.success) return [parsed.data];
+    const name = (item as { module?: unknown })?.module ?? `#${index + 1}`;
+    ctx.warnings.push(`dropped module ${String(name)}: ${parsed.error.issues.slice(0, 2).map((issue) => `${issue.path.join('.')} ${issue.message}`).join('; ')}`);
+    return [];
+  });
+}
 
 export async function composeView(model: ModelClient, ctx: ModuleContext, hidden: string[], kept: ModuleIntent[]): Promise<UiComponent[]> {
   let modules: UiComponent[];
   try {
-    ({ object: { modules } } = await model.generateObject({
+    const { object } = await model.generateObject({
       task: 'compose-view',
-      system: viewSystem(ctx),
-      prompt: JSON.stringify({
-        stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale },
-        nurse: { kept, removed: hidden },
-        chart: chartForPrompt(ctx.snapshot),
-      }),
+      system: await viewSystem(),
+      // The chart is the same on every tab, so it's cached and the next tab only pays for the brief
+      cachedPrefix: JSON.stringify({ chart: chartForPrompt(ctx.snapshot) }),
+      prompt: [
+        'Brief for this tab:',
+        researchBrief(ctx.context, ctx.stage.stage),
+        '',
+        JSON.stringify({ stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale }, nurse: { kept, removed: hidden } }),
+      ].join('\n'),
       schema: viewSchema,
+      format: 'json-text',
+      effort: 'medium',
       fallback: () => ({ modules: fallbackView(ctx, hidden, kept) }),
-    }));
+    });
+    modules = parseModules(ctx, object.modules);
+    if (modules.length === 0) throw new Error('no module matched a catalog component');
   } catch (error) {
     if (isAbort(error)) throw error;
     ctx.warnings.push(`compose-view failed (${error instanceof Error ? error.message : String(error)}); showing rule-built modules`);
@@ -124,19 +162,27 @@ export async function composeModule(model: ModelClient, ctx: ModuleContext, requ
         intent ? `- Use "module" id "${intent.id}" and title "${intent.title}".` : '- If the chart has nothing for the request, say so in a "note".',
         rules,
         '',
-        'Components:',
+        'Components, when to use each:',
         componentGuide,
         '',
-        'Answer with JSON matching the schema.',
+        'Their exact JSON shapes:',
+        await componentShapes(),
+        '',
+        'Answer with only a JSON object {"module": {...}} matching one of the shapes above. No text before or after it.',
       ].join('\n'),
-      prompt: JSON.stringify({ request, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale }, chart: chartForPrompt(ctx.snapshot) }),
-      schema: z.object({ module: uiComponentSchema }),
+      cachedPrefix: JSON.stringify({ chart: chartForPrompt(ctx.snapshot) }),
+      prompt: JSON.stringify({ request, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale } }),
+      schema: z.object({ module: z.unknown() }),
+      format: 'json-text',
+      effort: 'medium',
       // Without a model there is nothing to write a free-form module with; the rules' own modules
       // stand in for kept ones that share their id
-      fallback: () => ({ module: (intent && fallbackView(ctx, [], [intent]).find((component) => component.module === intent.id)) || null }) as unknown as { module: UiComponent },
+      fallback: () => ({ module: (intent && fallbackView(ctx, [], [intent]).find((component) => component.module === intent.id)) || null }),
     });
     if (!object.module) return null;
-    const [component] = checkModules(ctx, [intent ? { ...object.module, module: intent.id, title: intent.title } : object.module]);
+    const [parsed] = parseModules(ctx, [object.module]);
+    if (!parsed) return null;
+    const [component] = checkModules(ctx, [intent ? { ...parsed, module: intent.id, title: intent.title } : parsed]);
     return component ?? null;
   } catch (error) {
     if (isAbort(error)) throw error;

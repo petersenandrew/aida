@@ -26,6 +26,8 @@ export const debugStepSchema = z.object({
   cached: z.boolean(),
   ms: z.number(),
   inputTokens: z.number().optional(),
+  // Input tokens read from the provider's prompt cache
+  cachedInputTokens: z.number().optional(),
   outputTokens: z.number().optional(),
   system: z.string().optional(),
   prompt: z.string().optional(),

@@ -1,6 +1,6 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import { createProviderRegistry, generateText, Output } from 'ai';
+import { createProviderRegistry, generateText, Output, type ModelMessage } from 'ai';
 import type { z } from 'zod';
 
 // The one seam between the sidebar pipeline and any AI model. Each pipeline step asks for a
@@ -13,9 +13,37 @@ export type ObjectRequest<T> = {
   fallback: () => T;
   // Stops the model call when the sidebar stops waiting for the view
   abortSignal?: AbortSignal;
+  // "json-text" asks for JSON in plain text and checks it against the schema afterwards, instead of
+  // constraining generation to the schema. For schemas too large for a provider's structured output
+  // (Anthropic compiles the schema into a grammar and rejects large unions).
+  format?: 'schema' | 'json-text';
+  // Sent before the prompt and cached by providers that support it (Anthropic), so requests that
+  // share it, like one patient's chart on every tab, reuse it instead of paying for it again
+  cachedPrefix?: string;
+  // How hard the model thinks, where the provider supports it (Anthropic)
+  effort?: 'low' | 'medium' | 'high';
 };
 
-export type ObjectResult<T> = { object: T; usage?: { inputTokens?: number; outputTokens?: number } };
+// A model answer that wasn't the JSON asked for, with the text so the debug panel can show it
+export class ModelOutputError extends Error {
+  constructor(message: string, readonly rawText: string) {
+    super(message);
+  }
+}
+
+// The JSON object in a model's text answer, which may be wrapped in a ```json fence or a sentence
+function parseJsonText(text: string): unknown {
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end < start) throw new ModelOutputError('The model answered without a JSON object', text);
+  try {
+    return JSON.parse(text.slice(start, end + 1));
+  } catch (error) {
+    throw new ModelOutputError(`The model's JSON didn't parse: ${error instanceof Error ? error.message : String(error)}`, text);
+  }
+}
+
+export type ObjectResult<T> = { object: T; usage?: { inputTokens?: number; cachedInputTokens?: number; outputTokens?: number } };
 
 export interface ModelClient {
   id: string;
@@ -45,7 +73,30 @@ export function createModelClient(id: string): ModelClient {
   const model = registry.languageModel(id as Parameters<typeof registry.languageModel>[0]);
   return {
     id,
-    generateObject: async ({ task, system, prompt, schema, abortSignal }) => {
+    generateObject: async ({ task, system, prompt, schema, abortSignal, format, cachedPrefix, effort }) => {
+      if (format === 'json-text') {
+        const providerOptions = { anthropic: { ...(effort ? { effort } : {}) } };
+        const messages: ModelMessage[] = [{ role: 'user', content: [
+          ...(cachedPrefix ? [{ type: 'text' as const, text: cachedPrefix, providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' as const } } } }] : []),
+          { type: 'text' as const, text: prompt },
+        ] }];
+        const attempt = async () => {
+          // Room for thinking as well as the answer: the larger models think before writing
+          const { text, usage } = await generateText({ model, system, messages, abortSignal, maxOutputTokens: 16000, providerOptions });
+          const parsed = schema.safeParse(parseJsonText(text));
+          if (!parsed.success) throw new ModelOutputError(`The model's JSON didn't match the schema: ${parsed.error.issues.slice(0, 3).map((issue) => `${issue.path.join('.')} ${issue.message}`).join('; ')}`, text);
+          return { object: parsed.data, usage: { inputTokens: usage.inputTokens, cachedInputTokens: usage.inputTokenDetails?.cacheReadTokens, outputTokens: usage.outputTokens } };
+        };
+        // Without a schema-constrained grammar a long answer occasionally has a stray character; with
+        // the prefix cached, one more try costs little
+        try {
+          return await attempt();
+        } catch (error) {
+          if (!(error instanceof ModelOutputError)) throw error;
+          console.log(`${task}: ${error.message}; asking again`);
+          return await attempt();
+        }
+      }
       const { output, usage } = await generateText({ model, system, prompt, abortSignal, output: Output.object({ schema, name: task }) });
       return { object: output, usage: { inputTokens: usage.inputTokens, outputTokens: usage.outputTokens } };
     },

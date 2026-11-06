@@ -1,6 +1,6 @@
 import { NoObjectGeneratedError } from 'ai';
 import type { DebugEvent, DebugStep } from '@app/contracts/sidebar';
-import { ollamaUrl, type ModelClient } from './model';
+import { ModelOutputError, ollamaUrl, type ModelClient } from './model';
 
 // When true, view responses carry each step's prompt and output, and /debug/events streams live progress.
 export const debugEnabled = process.env.SIDEBAR_SERVER_DEBUG === 'true';
@@ -29,7 +29,7 @@ export function traced(model: ModelClient, steps: DebugStep[], label: string, pa
       if (debugEnabled && model.id.startsWith('ollama:')) await reportOllamaLoad(model.id.slice('ollama:'.length), patientId);
       emit({ patientId, kind: 'start', step, message: `${request.task} · ${model.id}` });
       const started = performance.now();
-      const base = { task: request.task, model: model.id, cached: false, system: request.system, prompt: request.prompt };
+      const base = { task: request.task, model: model.id, cached: false, system: request.system, prompt: [request.cachedPrefix, request.prompt].filter(Boolean).join('\n\n') };
       try {
         const result = await model.generateObject({ ...request, abortSignal });
         const done: DebugStep = { ...base, ms: performance.now() - started, ...result.usage, output: result.object };
@@ -42,7 +42,7 @@ export function traced(model: ModelClient, steps: DebugStep[], label: string, pa
           emit({ patientId, kind: 'done', step, message: `${request.task} · cancelled` });
           throw error;
         }
-        const rawText = error instanceof NoObjectGeneratedError ? error.text : undefined;
+        const rawText = error instanceof NoObjectGeneratedError ? error.text : error instanceof ModelOutputError ? error.rawText : undefined;
         const failed: DebugStep = { ...base, ms: performance.now() - started, rawText, error: error instanceof Error ? error.message : String(error) };
         record(steps, label, failed);
         emit({ patientId, kind: 'error', step, message: `${request.task} failed: ${failed.error}` });
@@ -64,7 +64,7 @@ async function reportOllamaLoad(name: string, patientId: string) {
   }
 }
 
-const tokens = (step: DebugStep) => (step.inputTokens !== undefined ? ` · ${step.inputTokens}→${step.outputTokens} tokens` : '');
+const tokens = (step: DebugStep) => (step.inputTokens !== undefined ? ` · ${step.inputTokens}→${step.outputTokens} tokens${step.cachedInputTokens ? ` (${step.cachedInputTokens} cached)` : ''}` : '');
 
 export function record(steps: DebugStep[], label: string, step: DebugStep) {
   steps.push(step);

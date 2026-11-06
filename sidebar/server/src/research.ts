@@ -136,7 +136,39 @@ export const principles = [
   'Flag what changed since yesterday, and put what needs action first.',
 ];
 
-const stageLabel: Record<DischargeStage, string> = { admission: 'newly admitted', treatment: 'treatment underway', planning: 'early discharge planning', discharge: 'discharge day (order signed)' };
+// What the nurse is doing on each EHR tab, and what helps beside it. The sidebar sits next to the
+// tab, so it shouldn't repeat the tab: it brings what the tab needs from elsewhere, and says what
+// in the tab matters. P_01 asked for "summaries for specific tabs ... a summary specifically for
+// progress notes" rather than one general overview.
+const pageGuides: Record<string, string> = {
+  'Chart Review': 'Reviewing past records (encounters, notes, labs, imaging, LDAs, referrals, meds). Help with what in the history matters for this stay and the discharge plan.',
+  'Chart Review/Notes': 'Reading the note list. Summarize what the newest notes say per author, what changed day to day, and the barriers to discharge, each stamped with author and time.',
+  'Chart Review/Labs': 'Reviewing labs. Show only pertinent results: abnormal values with the value before, trends that changed, and what is pending.',
+  'Chart Review/Imaging': 'Reviewing imaging. Show what came back with its impression, what is still pending, and what the plan says about it.',
+  'Chart Review/Meds': 'Reviewing home medications. Show which are held, changed, resumed or stopped this stay and why, and what goes home.',
+  'Chart Review/Encounters': 'Reviewing visits. Show why they were admitted, the hospital day against the expected stay, and follow-up visits booked.',
+  Results: 'Reviewing results. Show pertinent results only: what is abnormal or newly back (so the nurse can tell the doctor), trends, and what is still pending and could hold up discharge.',
+  Notes: 'Reading notes. Summarize the newest physician and case-management notes: the plan, what changed since yesterday, and what is holding up discharge, each stamped with author and time. Quote a note only where its exact words matter.',
+  Orders: 'Working with orders. Show new or changed orders since yesterday, orders still to acknowledge, discharge orders and prescriptions, and services or equipment ordered but not confirmed.',
+  'Orders/Signed & Held': 'Checking orders held until discharge. Show what is held, the discharge order and disposition, and discharge prescriptions.',
+  'Intake/Output': 'Charting intake and output. Show the 24-hour balance, running IV fluids, and labs that bear on fluids (creatinine, sodium, potassium).',
+  'Navigators/Admission': 'Admitting the patient. Show why they are here, code status and who to call, isolation and allergies, what came from the ED, safety risks, and what is pending.',
+  Teams: 'Looking at the care team. Show who is following the patient and their latest note, the case manager\'s plan, and family to call.',
+  History: 'Reading the history. Show what in the medical and social history matters for this stay and for going home (lives alone, stairs, caregiver).',
+  'Flowsheets/Vitals': 'Charting vitals. Show the latest set with 24-hour ranges, oxygen, what is out of range or trending, and limits a placement would check.',
+  'Flowsheets/Shift Assessment': 'Charting the shift assessment. Show abnormal findings and what changed since the last assessment.',
+  'Flowsheets/LDA': 'Charting lines, drains and airways. Show what is in place, the last check, and whether each stays or comes out for discharge.',
+  'Flowsheets/Pain': 'Charting pain. Show recent scores, PRN doses given and their effect, and the pain plan.',
+  'Flowsheets/Education': 'Charting teaching. Show what is taught, what still needs teach-back or a return demonstration, and who is learning it.',
+  Flowsheets: 'Charting flowsheet rows. Show what in this flowsheet is abnormal or changed, and what the plan says about it.',
+  MAR: 'Giving medications. Show doses due and overdue, PRNs with when last given, medication changes since yesterday, and labs or vitals to check before a dose (potassium, glucose, blood pressure, drug levels).',
+};
+
+function pageGuide(context: NurseContext) {
+  return pageGuides[`${context.activity}/${context.subtab}`] ?? pageGuides[context.activity];
+}
+
+const stageLabel: Record<DischargeStage, string> ={ admission: 'newly admitted', treatment: 'treatment underway', planning: 'early discharge planning', discharge: 'discharge day (order signed)' };
 
 // The research as the model's brief for this tab and stage: the questions the nurse is answering,
 // what they rated most and least important here, and what they said
@@ -146,8 +178,12 @@ export function researchBrief(context: NurseContext, stage: DischargeStage): str
   const topics = Object.keys({ ...importance.overview, ...importance.discharge }) as Topic[];
   const scored = topics.map((topic) => ({ topic, score: topicScore([topic], workflow, stage, onSummary) })).sort((a, b) => b.score - a.score);
   const page = [context.activity, context.subtab].filter(Boolean).join(' › ');
+  const guide = workflow === 'overview' && !onSummary ? pageGuide(context) : undefined;
   return [
-    `The nurse has ${page} open. ${workflow === 'discharge' ? 'This is discharge navigation' : onSummary ? 'This is the patient overview' : `Lead with what helps on ${page}, then the overview`}: ${taskFlow[workflow]}`,
+    guide
+      ? `The nurse has ${page} open. ${guide} Most modules (at least 4) must be about this; fill the rest with the most important overview items below. The sidebar sits beside the tab, so add to it rather than repeat it.`
+      : `The nurse has ${page} open. ${workflow === 'discharge' ? 'This is discharge navigation' : 'This is the patient overview'}: ${taskFlow[workflow]}`,
+    ...(guide ? [`The overview questions: ${taskFlow.overview}`] : []),
     `The patient is ${stageLabel[stage]}. ${stageEmphasis[workflow][stage].why}`,
     `What nurses rated most important here, most first: ${scored.filter((item) => item.score >= 2.5).map((item) => item.topic).join(', ')}.`,
     `Rated least important here, so leave out unless something is wrong: ${scored.filter((item) => item.score <= 1).map((item) => item.topic).join(', ')}.`,
