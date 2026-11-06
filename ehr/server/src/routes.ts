@@ -34,6 +34,10 @@ ehrRouter.get('/patients', async (_req, res) => {
   res.json(await repo.listPatients());
 });
 
+ehrRouter.get('/patient-lists', async (_req, res) => {
+  res.json(await repo.listPatientLists());
+});
+
 ehrRouter.get('/patients/:patientId', async (req, res) => {
   const chart = await repo.getPatientChart(req.params.patientId);
   if (!chart) {
