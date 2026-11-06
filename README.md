@@ -42,7 +42,10 @@ docs/                                Reference notes (Epic UI layout)
   internals freely as long as those responses keep their shape.
 - The **compare pane** on the right of the chart is the EHR's own feature for
   pinning chart activities side by side. It isn't the AI sidebar; the sidebar
-  is one tab that can live inside it.
+  is one tab that can live inside it. It docks like an editor's side group: drag
+  any tab between the center and the pane (a preview shows where it will land,
+  and a marker where it slots into a tab row), drag its left edge to any width,
+  and use `+` in either tab row to open a window there.
 
 ### Rules that keep the sides separate
 
@@ -172,9 +175,10 @@ model with Claude for composing.
 The `sidebar-api` output in the `npm run dev` terminal prints one line per pipeline step:
 
 ```
-[pt-001 MAR Scheduled] discharge-stage · ollama:qwen2.5:3b-8k · 4512 ms · 2050→569 tokens
-[pt-001 MAR Scheduled] compose-view · ollama:qwen2.5:7b-8k · 27914 ms · 2050→2115 tokens
-[pt-001 Notes] discharge-stage · ollama:qwen2.5:3b-8k · cached
+[pt-001 MAR / Scheduled] discharge-stage · ollama:qwen2.5:3b-8k · 1518 ms · 4156→155 tokens
+[pt-001 MAR / Scheduled] compose-view · ollama:qwen2.5:7b-8k · 937 ms · 1574→44 tokens
+[pt-001 MAR / Scheduled] module:page-brief · ollama:qwen2.5:7b-8k · 1084 ms · 446→72 tokens
+[pt-001 Notes / All Notes] discharge-stage · ollama:qwen2.5:3b-8k · cached
 ```
 
 Failed steps are printed with the error and, when the model's output didn't match the schema,
@@ -234,10 +238,21 @@ Turn it off for demos.
 5. Restart `npm run dev`, open a patient and switch tabs. The first request can take 10–30 seconds
    while the model loads into memory. Later ones are faster.
 
-Any model you've pulled works as `ollama:<name>`. Small models can struggle with the compose step
-because its output has to match the component schema. If it keeps failing, try a bigger model
-(e.g. `qwen2.5:14b`, with its own 8192-context copy) or use Claude for that step. If Ollama runs on
-another machine, set `SIDEBAR_SERVER_OLLAMA_URL`.
+Any model you've pulled works as `ollama:<name>`. The compose step is a few small calls. One picks
+modules, then one call writes each module that needs the model (the page brief, safety alert order,
+note highlights). Everything else is built from the chart by rules. `qwen2.5:7b-8k` handles this.
+For better-worded page briefs and note picks, use a 14B model as the compose model (about 9 GB):
+
+```cmd
+ollama pull qwen2.5:14b
+echo FROM qwen2.5:14b > Modelfile
+echo PARAMETER num_ctx 8192 >> Modelfile
+ollama create qwen2.5:14b-8k -f Modelfile
+del Modelfile
+```
+
+Then set `SIDEBAR_SERVER_COMPOSE_MODEL=ollama:qwen2.5:14b-8k`. If Ollama runs on another machine, set
+`SIDEBAR_SERVER_OLLAMA_URL`.
 
 #### How the sidebar uses Ollama
 
@@ -252,8 +267,8 @@ another machine, set `SIDEBAR_SERVER_OLLAMA_URL`.
   restart Ollama. `ollama ps` shows what's loaded.
 - **Use a context length of 8192 or more.** The `-8k` models above set this themselves, because the
   endpoint the sidebar uses can't set it per request. `ollama ps` shows each loaded model's context.
-  Prompts are about 3,000–3,500 tokens and the answer, including its source links, shares the same
-  window. At smaller sizes the prompt can be cut off or the answer can run out of room. The Debug
+  The discharge-stage and note-highlights prompts are about 4,000 tokens each (note highlights
+  sends every note in full), and picking modules about 1,500. The answer shares the same window. At smaller sizes the prompt can be cut off or the answer can run out of room. The Debug
   panel's token counts show if that's happening.
 - **Switching tabs before a view arrives cancels that request's model call,** so quick tab
   switching doesn't queue up work in Ollama.
