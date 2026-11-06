@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { Plus, RefreshCw, Snowflake } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { RefreshCw, Snowflake, Sparkles } from 'lucide-react';
 import type { NurseContext, OpenSourceMessage } from '@app/contracts';
-import { dischargeStageLabels } from '@app/contracts/sidebar';
-import { EmptyState, PickerDialog, SubTabs } from '@app/ui';
+import { dischargeStageLabels, moduleResponseSchema, sidebarErrorSchema, type ChartSource, type ModuleIntent } from '@app/contracts/sidebar';
+import type { UiComponent } from '@app/sidebar-catalog';
+import { EmptyState, SubTabs } from '@app/ui';
 import { DebugPanel } from './DebugPanel';
 import { logDebug, useDebugStream } from './debugLog';
 import { ModuleBody, type OpenSource } from './GeneratedView';
 import { ModuleCard } from './ModuleCard';
 import { pageKeyOf, useModuleLayout, type ModuleLayout } from './useModuleLayout';
-import { useModuleContent } from './useModuleContent';
 import { ehrOrigin, useNurseContext } from './useNurseContext';
 import { useSidebarView } from './useSidebarView';
 
@@ -19,11 +19,13 @@ logDebug('info', `Sidebar opened for ${patientId ?? 'no patient'}`);
 const tabLabel = (context: NurseContext) => [context.activity, context.subtab].filter(Boolean).join(' / ');
 // A source with no sub-tab matches whichever sub-tab the EHR opens by default
 const isAt = (context: NurseContext, target: NurseContext) => context.activity === target.activity && (target.subtab === null || context.subtab === target.subtab);
-const unique = (ids: string[]) => [...new Set(ids)];
+const intentOf = (component: UiComponent): ModuleIntent => ({ id: component.module, title: component.title, about: component.about });
 
 // The sidebar stops following the EHR while frozen. "manual" is the freeze button and holds until
 // the nurse unfreezes; "source" is a source link, and lets go when the nurse goes anywhere but that source.
 type Frozen = { reason: 'manual'; context: NurseContext } | { reason: 'source'; context: NurseContext; target: NurseContext };
+// A module the nurse asked for, shown until the next view regenerates it
+type Asked = { component: UiComponent; sources: Record<string, ChartSource> };
 
 export function SidebarApp() {
   const [tab, setTab] = useState(tabs[0]);
@@ -35,15 +37,15 @@ export function SidebarApp() {
   const viewContext = frozen?.context ?? context;
   const page = pageKeyOf(viewContext);
   const modules = useModuleLayout(patientId);
-  const { pinned, added, hidden } = modules.forPage(page);
+  const { pinned, hidden } = modules.forPage(page);
   const { locked, collapsed } = modules.layout;
-  const { view, loading, error, debug, refresh, refreshToken } = useSidebarView(patientId, viewContext, hidden);
-  const wanted = unique([...locked, ...pinned, ...added]);
-  const { content, loading: loadingModules } = useModuleContent(patientId, view, wanted, viewContext, frozen?.reason === 'manual', refreshToken);
+  // Locked first, then this page's pinned ones; the model regenerates each with every view
+  const kept = [...locked, ...pinned.filter((item) => !locked.some((lock) => lock.id === item.id))];
+  const { view, loading, error, debug, refresh } = useSidebarView(patientId, viewContext, hidden, kept);
   const debugEnabled = useDebugStream(patientId);
-  const [picking, setPicking] = useState(false);
   const [undo, setUndo] = useState<{ title: string; layout: ModuleLayout } | null>(null);
   const undoTimer = useRef<number | undefined>(undefined);
+  const [asked, setAsked] = useState<Record<string, Asked>>({});
 
   const openSource: OpenSource = (location, recordId) => {
     const message: OpenSourceMessage = { type: 'aida:open-source', location, recordId };
@@ -57,17 +59,21 @@ export function SidebarApp() {
     logDebug('info', frozen?.reason === 'manual' ? 'Sidebar unfrozen' : `Sidebar frozen on ${tabLabel(viewContext)}`);
   };
 
-  // Locked first, then this page's pinned and added modules, then the view's own picks
-  const viewIds = view?.components.map((component) => component.module) ?? [];
-  const order = unique([...locked, ...pinned, ...added, ...viewIds]).filter((id) => locked.includes(id) || !hidden.includes(id));
-  const info = new Map(view?.availableModules.map((item) => [item.id, item]));
   const remove = (id: string, title: string) => {
     setUndo({ title, layout: modules.layout });
     modules.remove(page, id);
     window.clearTimeout(undoTimer.current);
     undoTimer.current = window.setTimeout(() => setUndo(null), 6000);
   };
-  const shownTitles = order.map((id) => info.get(id)?.title).filter((title): title is string => Boolean(title));
+
+  // Kept modules in the nurse's order, then the view's own picks; a module appears once
+  const viewIds = view?.components.map((component) => component.module) ?? [];
+  const order = [...new Set([...kept.map((item) => item.id), ...viewIds])].filter((id) => !hidden.includes(id) || locked.some((item) => item.id === id));
+  const contentOf = (id: string): Asked | null => {
+    const fromView = view?.components.find((component) => component.module === id);
+    if (fromView && view) return { component: fromView, sources: view.sources };
+    return asked[id] ?? null;
+  };
 
   return <main className="sidebar-app">
     <SubTabs label="Sidebar tabs" tabs={tabs} selected={tab} onChange={setTab} />
@@ -96,38 +102,73 @@ export function SidebarApp() {
     {!patientId ? <EmptyState icon="?" title="No patient selected" detail="Open the sidebar from a patient chart." />
       : error && !view ? <EmptyState icon="!" title="Unable to load the sidebar" detail={error} />
       // While the next tab loads, the previous tab's cards stay visible but faded so they don't read as current
-      : view ? <div className={loading ? 'module-list stale-view' : 'module-list'} aria-busy={loading}>
+      : view ? <>
         {error && <p className="module-status error">Couldn't update: {error}</p>}
-        {order.map((id) => {
-          const fromView = view.components.find((component) => component.module === id);
-          const stored = content[id];
-          const component = fromView ?? stored?.component ?? null;
-          // A pinned module with nothing to show for this patient is left out rather than shown empty
-          if (!component && stored && !stored.error && !loadingModules.includes(id)) return null;
-          const title = component?.title ?? info.get(id)?.title ?? id;
-          const home = info.get(id);
-          return <ModuleCard key={id} title={title} component={component}
-            origin={home && !home.primary ? home.home : null}
-            pinned={pinned.includes(id)} locked={locked.includes(id)} collapsed={collapsed.includes(id)}
-            status={component ? undefined : stored?.error ? `Couldn't load: ${stored.error}` : 'Loading…'}
-            onPin={() => modules.togglePin(page, id)} onLock={() => modules.toggleLock(id)} onCollapse={() => modules.toggleCollapsed(id)} onRemove={() => remove(id, title)}>
-            {component && <ModuleBody component={component} sources={fromView ? view.sources : stored?.sources ?? {}} onOpenSource={openSource} />}
-          </ModuleCard>;
-        })}
-        <button className="add-module" onClick={() => setPicking(true)}><Plus size={13} /> Add module</button>
-      </div>
+        <div className={loading ? 'module-grid stale-view' : 'module-grid'} aria-busy={loading}>
+          {order.map((id) => {
+            const content = contentOf(id);
+            const intent = content ? intentOf(content.component) : kept.find((item) => item.id === id)!;
+            const isLocked = locked.some((item) => item.id === id);
+            return <ModuleCard key={id} title={intent.title} about={intent.about} component={content?.component ?? null}
+              pinned={pinned.some((item) => item.id === id)} locked={isLocked} collapsed={collapsed.includes(id)}
+              status={content ? undefined : loading ? 'Regenerating…' : "Couldn't regenerate this module for the current chart."}
+              onPin={() => modules.togglePin(page, intent)} onLock={() => modules.toggleLock(intent)} onCollapse={() => modules.toggleCollapsed(id)} onRemove={() => remove(id, intent.title)}>
+              {content && <ModuleBody component={content.component} sources={content.sources} onOpenSource={openSource} />}
+            </ModuleCard>;
+          })}
+        </div>
+        <AskModule context={viewContext} onModule={(component, sources) => {
+          setAsked((current) => ({ ...current, [component.module]: { component, sources } }));
+          modules.keep(page, intentOf(component));
+        }} />
+      </>
       : loading && <EmptyState icon="…" title="Reading the chart" />}
     {undo && <div className="undo-bar" role="status">
       <span>Removed <b>{undo.title}</b></span>
       <button onClick={() => { modules.restore(undo.layout); setUndo(null); }}>Undo</button>
     </div>}
-    {picking && view && <PickerDialog id="add-module" title="Add module" description={`Modules about ${tabLabel(viewContext)} come first.`}
-      items={view.availableModules.map((item) => item.title)} selectedItems={shownTitles} selectedHint="Showing" unselectedHint="Add"
-      onSelect={(title) => {
-        const item = view.availableModules.find((candidate) => candidate.title === title);
-        if (item && !order.includes(item.id)) modules.add(page, item.id);
-        setPicking(false);
-      }} onClose={() => setPicking(false)} />}
     {debugEnabled && <DebugPanel steps={debug} />}
   </main>;
+}
+
+// Asks the model for one more module in the nurse's own words. It's pinned to this page, so later
+// views regenerate it from the current chart.
+function AskModule({ context, onModule }: { context: NurseContext; onModule: (component: UiComponent, sources: Record<string, ChartSource>) => void }) {
+  const [request, setRequest] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!patientId || !request.trim() || busy) return;
+    setBusy(true);
+    setProblem('');
+    const step = `ask-${Date.now()}`;
+    logDebug('start', `Asking for a module: ${request}`, step);
+    try {
+      const response = await fetch(`/api/sidebar/patients/${encodeURIComponent(patientId)}/modules`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ context, request: request.trim() }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(sidebarErrorSchema.safeParse(body).data?.error ?? `${response.status} ${response.statusText}`);
+      const parsed = moduleResponseSchema.parse(body);
+      if (!parsed.component) throw new Error('The AI found nothing in the chart for that. Asking needs an AI model; the offline stub can\'t write modules.');
+      onModule(parsed.component, parsed.sources);
+      setRequest('');
+      logDebug('done', `Module "${parsed.component.title}" added`, step);
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : String(reason);
+      setProblem(message);
+      logDebug('error', `Ask failed: ${message}`, step);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <form className="ask-module" onSubmit={submit}>
+    <Sparkles size={13} className="ask-icon" aria-hidden />
+    <input value={request} onChange={(event) => setRequest(event.target.value)} placeholder="Ask for a module, e.g. who is taking her home?" aria-label="Ask for a module" disabled={busy} maxLength={300} />
+    <button type="submit" disabled={busy || !request.trim()}>{busy ? 'Adding…' : 'Add'}</button>
+    {problem && <p className="module-status error">{problem}</p>}
+  </form>;
 }

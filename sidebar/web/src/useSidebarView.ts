@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NurseContext } from '@app/contracts';
-import { sidebarErrorSchema, sidebarViewSchema, type DebugStep, type SidebarView } from '@app/contracts/sidebar';
+import { sidebarErrorSchema, sidebarViewSchema, type DebugStep, type ModuleIntent, type SidebarView } from '@app/contracts/sidebar';
 import { logDebug } from './debugLog';
 
 let requestCount = 0;
 
 // Asks the sidebar server for a view whenever the patient or the nurse's context changes, or on refresh().
-// hidden (modules removed from this page) goes with each request but doesn't trigger one: the
-// sidebar hides a removed module at once, and the next view is composed without it.
-export function useSidebarView(patientId: string | null, context: NurseContext, hidden: string[]) {
+// hidden (modules removed from this page) and kept (locked and pinned modules, which the model
+// regenerates) go with each request but don't trigger one: removing hides a module at once, and
+// pinning keeps the content already shown; the next view is composed with both.
+export function useSidebarView(patientId: string | null, context: NurseContext, hidden: string[], kept: ModuleIntent[]) {
   const hiddenRef = useRef(hidden);
   hiddenRef.current = hidden;
+  const keptRef = useRef(kept);
+  keptRef.current = kept;
   const [view, setView] = useState<SidebarView | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -33,7 +36,7 @@ export function useSidebarView(patientId: string | null, context: NurseContext, 
     fetch(`/api/sidebar/patients/${encodeURIComponent(patientId)}/view${refresh ? '?refresh=true' : ''}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ context, hidden: hiddenRef.current }),
+      body: JSON.stringify({ context, hidden: hiddenRef.current, kept: keptRef.current }),
       signal: controller.signal,
     })
       .then(async (response) => {

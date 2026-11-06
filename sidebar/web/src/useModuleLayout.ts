@@ -1,23 +1,27 @@
 import { useEffect, useState } from 'react';
 import type { NurseContext } from '@app/contracts';
+import type { ModuleIntent } from '@app/contracts/sidebar';
 
-// How the nurse has arranged the sidebar's modules for one patient. Locked modules sit on top of
-// every page; pinned, added and removed ones belong to one page (activity and sub-tab).
+// How the nurse has arranged the sidebar's modules for one patient. Modules are generated, so the
+// layout keeps each kept module's intent (id, title and what it's about), and every new view asks
+// the model to regenerate it from the current chart. Locked modules sit on top of every page;
+// pinned and removed ones belong to one page (activity and sub-tab).
 export type ModuleLayout = {
-  locked: string[];
-  collapsed: string[];
-  pinned: Record<string, string[]>;
-  added: Record<string, string[]>;
+  locked: ModuleIntent[];
+  pinned: Record<string, ModuleIntent[]>;
   hidden: Record<string, string[]>;
+  collapsed: string[];
 };
 
-const emptyLayout: ModuleLayout = { locked: [], collapsed: [], pinned: {}, added: {}, hidden: {} };
-const storageKey = (patientId: string) => `aida-sidebar-layout:${patientId}`;
+const emptyLayout: ModuleLayout = { locked: [], pinned: {}, hidden: {}, collapsed: [] };
+// v2: layouts from when modules were a fixed library hold ids that no longer mean anything
+const storageKey = (patientId: string) => `aida-sidebar-layout-v2:${patientId}`;
 
 export const pageKeyOf = (context: NurseContext) => `${context.activity}/${context.subtab ?? ''}`;
 
-const toggle = (list: string[] = [], id: string) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]);
-const without = (list: string[] = [], id: string) => list.filter((item) => item !== id);
+const has = (list: ModuleIntent[] = [], id: string) => list.some((item) => item.id === id);
+const without = (list: ModuleIntent[] = [], id: string) => list.filter((item) => item.id !== id);
+const toggle = (list: ModuleIntent[] = [], intent: ModuleIntent) => (has(list, intent.id) ? without(list, intent.id) : [...list, intent]);
 
 // Kept in this browser only, as a convenience; it starts empty wherever storage is unavailable
 function load(patientId: string | null): ModuleLayout {
@@ -43,22 +47,22 @@ export function useModuleLayout(patientId: string | null) {
 
   return {
     layout,
-    forPage: (page: string) => ({ pinned: layout.pinned[page] ?? [], added: layout.added[page] ?? [], hidden: layout.hidden[page] ?? [] }),
-    togglePin: (page: string, id: string) => setLayout((current) => ({ ...current, pinned: { ...current.pinned, [page]: toggle(current.pinned[page], id) } })),
-    toggleLock: (id: string) => setLayout((current) => ({ ...current, locked: toggle(current.locked, id) })),
-    toggleCollapsed: (id: string) => setLayout((current) => ({ ...current, collapsed: toggle(current.collapsed, id) })),
-    // Removing a module also unlocks it, so it doesn't come back on the next page
+    forPage: (page: string) => ({ pinned: layout.pinned[page] ?? [], hidden: layout.hidden[page] ?? [] }),
+    togglePin: (page: string, intent: ModuleIntent) => setLayout((current) => ({ ...current, pinned: { ...current.pinned, [page]: toggle(current.pinned[page], intent) } })),
+    toggleLock: (intent: ModuleIntent) => setLayout((current) => ({ ...current, locked: toggle(current.locked, intent) })),
+    toggleCollapsed: (id: string) => setLayout((current) => ({ ...current, collapsed: current.collapsed.includes(id) ? current.collapsed.filter((item) => item !== id) : [...current.collapsed, id] })),
+    // Removing a module also unlocks and unpins it, so it doesn't come back on the next page
     remove: (page: string, id: string) => setLayout((current) => ({
       ...current,
       locked: without(current.locked, id),
       pinned: { ...current.pinned, [page]: without(current.pinned[page], id) },
-      added: { ...current.added, [page]: without(current.added[page], id) },
-      hidden: { ...current.hidden, [page]: [...without(current.hidden[page], id), id] },
+      hidden: { ...current.hidden, [page]: [...(current.hidden[page] ?? []).filter((item) => item !== id), id] },
     })),
-    add: (page: string, id: string) => setLayout((current) => ({
+    // A module the nurse asked for is pinned to the page they asked on
+    keep: (page: string, intent: ModuleIntent) => setLayout((current) => ({
       ...current,
-      hidden: { ...current.hidden, [page]: without(current.hidden[page], id) },
-      added: { ...current.added, [page]: [...without(current.added[page], id), id] },
+      hidden: { ...current.hidden, [page]: (current.hidden[page] ?? []).filter((item) => item !== intent.id) },
+      pinned: { ...current.pinned, [page]: [...without(current.pinned[page], intent.id), intent] },
     })),
     restore: setLayout,
   };

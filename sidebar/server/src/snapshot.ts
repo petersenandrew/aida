@@ -54,7 +54,7 @@ export function toSnapshot(chart: PatientChart, practitioners: Practitioner[]) {
       hoursSinceAdmission: Math.round((new Date(asOf).getTime() - new Date(encounter.startedAt).getTime()) / 36e5),
     },
     // Each record keeps its chart id so the model can cite it (see sources.ts)
-    conditions: chart.conditions.filter((item) => item.status === 'active').map((item) => ({ id: item.id, display: item.display, principal: item.principal })),
+    conditions: chart.conditions.filter((item) => item.status === 'active').map((item) => ({ id: item.id, display: item.display, principal: item.principal, notedAt: item.notedAt })),
     latestVitals: [...latestVitals.values()].map((item) => ({ id: item.id, display: item.code.display, value: item.value, unit: item.unit, abnormal: outOfRange(item), at: item.effectiveAt })),
     abnormalLabs: chart.observations.filter((item) => item.category === 'laboratory' && outOfRange(item)).map((item) => ({ id: item.id, display: item.code.display, value: item.value, unit: item.unit, at: item.effectiveAt })),
     activeMedications: chart.medications.filter((item) => item.status === 'active').map((item) => ({ id: item.id, display: item.display, dose: item.dose, route: item.route, frequency: item.frequency, kind: item.kind })),
@@ -62,6 +62,17 @@ export function toSnapshot(chart: PatientChart, practitioners: Practitioner[]) {
     tasks: chart.tasks.map((item) => ({ id: item.id, label: item.label, completed: item.completed })),
     recentNotes: [...chart.notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3).map((item) => ({ id: item.id, type: item.type, author: names.get(item.authorId) ?? item.authorId, createdAt: item.createdAt, text: item.text.slice(0, noteLength) })),
     detail: {
+      // "Since yesterday": anything charted after this counts as new (24 hours before "now")
+      since: dayBefore,
+      // Every medication, with when it started and stopped, for medication changes
+      medications: chart.medications.map((item) => ({ id: item.id, display: item.display, dose: item.dose, route: item.route, frequency: item.frequency, kind: item.kind, status: item.status, startedAt: item.startedAt, endedAt: item.endedAt, comment: item.comment })),
+      // Every order with its time, for what changed and discharge prescriptions
+      orders: chart.orders.map((item) => ({ id: item.id, display: item.display, detail: item.detail, category: item.category, status: item.status, orderedAt: item.orderedAt, endedAt: item.endedAt })),
+      // Imaging, micro, pathology and other reports, newest first
+      reports: [...chart.reports].sort((a, b) => b.performedAt.localeCompare(a.performedAt)).map((item) => ({ id: item.id, display: item.display, category: item.category as string, status: item.status as string, performedAt: item.performedAt, impression: item.impression, abnormal: item.measurements.some((measurement) => measurement.abnormal) })),
+      // Family to call and who is taking the patient home
+      contacts: patient.demographics.emergencyContacts,
+      completedTasks: chart.tasks.flatMap((item) => (item.completedAt ? [{ id: item.id, label: item.label, completedAt: item.completedAt }] : [])),
       vitalHistory: history(chart.observations.filter((item) => item.category === 'vital-signs')),
       labHistory: history(chart.observations.filter((item) => item.category === 'laboratory')),
       // "overdue" is worked out here so no later step has to compare times
@@ -88,14 +99,58 @@ export function toSnapshot(chart: PatientChart, practitioners: Practitioner[]) {
       ],
       // Booked visits plus referral and equipment orders: what has to be lined up before the patient leaves
       followUps: [
-        ...chart.encounters.filter((item) => item.status === 'planned').map((item) => ({ id: item.id, label: `${item.department} visit`, detail: `Booked ${item.startedAt.slice(5, 10).replace('-', '/')} ${item.startedAt.slice(11, 16)} · ${item.reason}` })),
-        ...chart.orders.filter((item) => ['Referrals', 'Equipment'].includes(item.category) && item.status !== 'discontinued').map((item) => ({ id: item.id, label: item.display, detail: item.status === 'pended' ? `Pended · ${item.detail}` : item.detail })),
+        ...chart.encounters.filter((item) => item.status === 'planned').map((item) => ({ id: item.id, label: `${item.department} visit`, detail: `Booked ${item.startedAt.slice(5, 10).replace('-', '/')} ${item.startedAt.slice(11, 16)} · ${item.reason}`, done: true })),
+        ...chart.orders.filter((item) => ['Referrals', 'Equipment'].includes(item.category) && item.status !== 'discontinued').map((item) => ({ id: item.id, label: item.display, detail: item.status === 'pended' ? `Pended · ${item.detail}` : item.detail, done: item.status === 'completed' })),
       ],
       // Teaching documented for the patient and family, newest first; "abnormal" means not yet mastered
       education: chart.assessments.filter((item) => item.group === 'Education').sort((a, b) => b.recordedAt.localeCompare(a.recordedAt)).map((item) => ({ id: item.id, at: item.recordedAt, finding: item.finding, open: item.abnormal })),
       // Whole notes, newest first, for the note highlights module
-      notes: [...chart.notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((item) => ({ id: item.id, type: item.type, author: names.get(item.authorId) ?? item.authorId, createdAt: item.createdAt, status: item.status, text: item.text })),
+      notes: [...chart.notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((item) => ({ id: item.id, type: item.type, author: names.get(item.authorId) ?? item.authorId, role: roles.get(item.authorId) ?? 'other', service: item.service, createdAt: item.createdAt, status: item.status, text: item.text })),
     },
+  };
+}
+
+// The chart as the compose model reads it: every record keeps its id so the model can cite it, but
+// long histories are cut to what's recent. Notes go in full for each author's newest note and
+// anything from the last 48 hours; older ones are listed by type, author and time.
+export function chartForPrompt(snapshot: PatientSnapshot) {
+  const { detail } = snapshot;
+  const recent = 8;
+  const twoDays = snapshot.asOf ? new Date(Date.parse(`${snapshot.asOf}Z`) - 48 * 36e5).toISOString().slice(0, 19) : '';
+  const series = (history: PatientSnapshot['detail']['labHistory']) => history.map(({ display, unit, low, high, points }) => ({ display, unit, normal: `${low}–${high}`, points: points.slice(-recent).map(({ id, at, value }) => ({ id, at, value })) }));
+  const newestByAuthor = new Set<string>();
+  const authors = new Set<string>();
+  for (const note of detail.notes) {
+    if (authors.has(note.author)) continue;
+    authors.add(note.author);
+    newestByAuthor.add(note.id);
+  }
+  return {
+    now: snapshot.asOf,
+    // Anything charted after this is "since yesterday"
+    since: detail.since,
+    patient: { ...snapshot.patient, contacts: detail.contacts },
+    encounter: snapshot.encounter,
+    problems: snapshot.conditions,
+    latestVitals: snapshot.latestVitals,
+    vitalHistory: series(detail.vitalHistory),
+    labHistory: series(detail.labHistory),
+    reports: detail.reports.map((item) => ({ ...item, impression: item.impression.slice(0, 300) })),
+    medications: detail.medications,
+    dosesDue: detail.administrations.filter((item) => item.status === 'due').map(({ id, medication, dose, scheduledAt, overdue }) => ({ id, medication, dose, scheduledAt, overdue })),
+    recentDoses: detail.administrations.filter((item) => item.administeredAt).slice(-recent).map(({ id, medication, dose, status, administeredAt }) => ({ id, medication, dose, status, administeredAt })),
+    orders: detail.orders.filter((item) => ['active', 'pended', 'signed-held'].includes(item.status) || item.orderedAt >= twoDays || (item.endedAt && item.endedAt >= twoDays)),
+    intakeOutput24h: { intakeMl: detail.intakeOutput.intakeMl, outputMl: detail.intakeOutput.outputMl },
+    latestAssessments: detail.latestAssessments,
+    lines: detail.lines,
+    careTeam: detail.careTeam,
+    openWorklist: detail.openWorklist,
+    dischargeChecklist: snapshot.tasks.map((task) => ({ ...task, completedAt: detail.completedTasks.find((item) => item.id === task.id)?.completedAt ?? null })),
+    // Counted here so no model has to count
+    dischargeChecklistSummary: { done: snapshot.tasks.filter((task) => task.completed).length, total: snapshot.tasks.length, open: snapshot.tasks.filter((task) => !task.completed).map((task) => task.label) },
+    followUpsAndServices: detail.followUps,
+    teaching: detail.education.slice(0, 8),
+    notes: detail.notes.map(({ id, type, author, role, createdAt, text }) => (newestByAuthor.has(id) || createdAt >= twoDays ? { id, type, author, role, createdAt, text } : { id, type, author, role, createdAt })),
   };
 }
 

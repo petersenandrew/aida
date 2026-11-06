@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import type { NurseContext } from '@app/contracts';
 import type { ChartSource } from '@app/contracts/sidebar';
 import type { UiComponent } from '@app/sidebar-catalog';
-import { Badge, InfoField, Metric, MetricRow } from '@app/ui';
+import { Badge, InfoField } from '@app/ui';
 
 export type OpenSource = (location: NurseContext, recordId?: string) => void;
 // Renders the source links for one fact, given the record ids it cites
@@ -13,15 +13,26 @@ type Tools = { cite: Cite; sources: Record<string, ChartSource>; onOpenSource: O
 // "2026-10-18T10:30:00" -> "10/18 10:30"
 const shortTime = (time: string) => `${time.slice(5, 10).replace('-', '/')} ${time.slice(11, 16)}`;
 
+// Marks a fact charted in the last 24 hours (the nurses asked for changes highlighted in yellow)
+const NewTag = ({ changed }: { changed?: boolean }) => (changed ? <b className="new-tag" title="Charted in the last 24 hours">new</b> : null);
+
 // One renderer per catalog component, drawing the inside of a module card. A new member in
 // uiComponentSchema fails the typecheck here until it has one.
 const renderers: { [K in UiComponent['type']]: (component: Extract<UiComponent, { type: K }>, tools: Tools) => ReactNode } = {
   note: (component, { cite }) => <div className={`generated-note ${component.tone}`}><p>{component.body}</p>{cite(component.sources)}</div>,
-  fields: (component, { cite }) => <div className="generated-fields">{component.items.map((item, index) => <div key={index} className="sourced-row"><InfoField label={item.label} value={item.value} />{cite(item.sources)}</div>)}</div>,
-  checklist: (component, { cite }) => <ul className="generated-checklist">{component.items.map((item, index) => <li key={index} className={item.done ? 'done' : ''}>
-    <span className="check-mark" aria-label={item.done ? 'Done' : 'Open'}>{item.done ? '✓' : '○'}</span><div>{item.label}{item.detail && <small>{item.detail}</small>}</div>{cite(item.sources)}
+  fields: (component, { cite }) => <div className="generated-fields">{component.items.map((item, index) => <div key={index} className={item.changed ? 'sourced-row changed' : 'sourced-row'}><InfoField label={item.label} value={item.value} /><NewTag changed={item.changed} />{cite(item.sources)}</div>)}</div>,
+  checklist: (component, tools) => <Checklist items={component.items} cite={tools.cite} />,
+  // Squares two to a row: label, value, and a caption such as the 24-hour range
+  metrics: (component, { cite }) => <div className="metric-grid">{component.items.map((item, index) => <div key={index} className={item.abnormal ? 'metric-square abnormal' : 'metric-square'}>
+    <span className="metric-label">{item.label}</span><strong>{item.value}</strong>{item.caption && <small>{item.caption}</small>}{cite(item.sources)}
+  </div>)}</div>,
+  stat: (component, { cite }) => <div className={`stat-tile ${component.tone}${component.changed ? ' changed' : ''}`}>
+    <strong className="stat-value">{component.value}</strong>{component.caption && <span className="stat-caption">{component.caption}</span>}
+    <span className="stat-foot"><NewTag changed={component.changed} />{cite(component.sources)}</span>
+  </div>,
+  bullets: (component, { cite }) => <ul className="generated-bullets">{component.items.map((item, index) => <li key={index} className={`${item.tone}${item.changed ? ' changed' : ''}`}>
+    <span className="bullet-dot" aria-hidden /><div className="bullet-text">{item.text}{item.detail && <small>{item.detail}</small>}</div><NewTag changed={item.changed} />{cite(item.sources)}
   </li>)}</ul>,
-  metrics: (component, { cite }) => <MetricRow>{component.items.map((item, index) => <div key={index} className={item.abnormal ? 'generated-metric abnormal' : 'generated-metric'}><Metric label={item.label} value={item.value} />{cite(item.sources)}</div>)}</MetricRow>,
   alerts: (component, { cite }) => <ul className="generated-alerts">{component.items.map((item, index) => <li key={index} className={item.severity}><Badge>{item.severity}</Badge><span className="alert-text">{item.text}</span>{cite(item.sources)}</li>)}</ul>,
   trend: (component, { cite }) => <div className="generated-trends">{component.series.map((series, index) => {
     const last = series.points[series.points.length - 1];
@@ -32,8 +43,8 @@ const renderers: { [K in UiComponent['type']]: (component: Extract<UiComponent, 
       {cite(series.sources)}
     </div>;
   })}</div>,
-  timeline: (component, { cite }) => <ol className="generated-timeline">{component.items.map((item, index) => <li key={index} className={item.status}>
-    <time>{shortTime(item.at)}</time><span className="timeline-dot" aria-hidden /><span className="timeline-text">{item.text}{item.status === 'overdue' && <b className="timeline-flag">overdue</b>}</span>{cite(item.sources)}
+  timeline: (component, { cite }) => <ol className="generated-timeline">{component.items.map((item, index) => <li key={index} className={`${item.status}${item.changed ? ' changed' : ''}`}>
+    <time>{shortTime(item.at)}</time><span className="timeline-dot" aria-hidden /><span className="timeline-text">{item.text}{item.status === 'overdue' && <b className="timeline-flag">overdue</b>}</span><NewTag changed={item.changed} />{cite(item.sources)}
   </li>)}</ol>,
   noteExcerpt: (component, tools) => <div className="generated-excerpts">{component.items.map((item) => <NoteExcerpt key={item.noteId} item={item} tools={tools} />)}</div>,
 };
@@ -41,6 +52,23 @@ const renderers: { [K in UiComponent['type']]: (component: Extract<UiComponent, 
 export function ModuleBody({ component, sources, onOpenSource }: { component: UiComponent; sources: Record<string, ChartSource>; onOpenSource: OpenSource }) {
   const cite: Cite = (refs) => <SourceLinks sources={refs.map((ref) => sources[ref]).filter(Boolean)} onOpen={onOpenSource} />;
   return (renderers[component.type] as (component: UiComponent, tools: Tools) => ReactNode)(component, { cite, sources, onOpenSource });
+}
+
+type ChecklistItem = Extract<UiComponent, { type: 'checklist' }>['items'][number];
+
+// Open items first; done ones fold away behind a count once there are more than a few
+function Checklist({ items, cite }: { items: ChecklistItem[]; cite: Cite }) {
+  const [showDone, setShowDone] = useState(false);
+  const open = items.filter((item) => !item.done);
+  const done = items.filter((item) => item.done);
+  const fold = done.length > 3 && open.length > 0;
+  const row = (item: ChecklistItem, index: number) => <li key={index} className={`${item.done ? 'done' : ''}${item.changed ? ' changed' : ''}`}>
+    <span className="check-mark" aria-label={item.done ? 'Done' : 'Open'}>{item.done ? '✓' : '○'}</span><div>{item.label}{item.detail && <small>{item.detail}</small>}</div><NewTag changed={item.changed} />{cite(item.sources)}
+  </li>;
+  return <ul className="generated-checklist">
+    {open.map(row)}
+    {fold && !showDone ? <li className="checklist-more"><button className="text-button" onClick={() => setShowDone(true)}>Show {done.length} done</button></li> : done.map(row)}
+  </ul>;
 }
 
 type ExcerptItem = Extract<UiComponent, { type: 'noteExcerpt' }>['items'][number];
@@ -51,7 +79,7 @@ function NoteExcerpt({ item, tools }: { item: ExcerptItem; tools: Tools }) {
   const source = tools.sources[item.noteId];
   return <article className="note-excerpt">
     <header>{item.heading}</header>
-    {expanded ? <p className="note-full">{item.fullText}</p> : <blockquote>{item.excerpt}</blockquote>}
+    {expanded && item.fullText ? <p className="note-full">{item.fullText}</p> : <blockquote>{item.excerpt}</blockquote>}
     {item.why && <p className="note-why">{item.why}</p>}
     <div className="note-actions">
       <button className="text-button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>{expanded ? 'Show excerpt' : 'Read more'}</button>
