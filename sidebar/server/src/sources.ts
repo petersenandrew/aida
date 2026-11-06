@@ -25,9 +25,32 @@ export function chartSources(chart: PatientChart) {
   }
   for (const item of chart.orders) sources.set(item.id, { label: `${item.display} (${item.status})`, location: at('Orders', item.status === 'signed-held' ? 'Signed & Held' : 'Orders') });
   for (const item of chart.tasks) sources.set(item.id, { label: `${item.label} (${item.completed ? 'done' : 'open'})`, location: at('Navigators', 'Discharge Navigator') });
-  for (const item of chart.notes) sources.set(item.id, { label: `${item.type} · ${shortTime(item.createdAt)}`, location: at('Notes', 'All Notes') });
+  for (const item of chart.notes) sources.set(item.id, { label: `${item.type} · ${shortTime(item.createdAt)}`, location: at('Notes', 'All Notes'), recordId: item.id });
+  const medications = new Map(chart.medications.map((item) => [item.id, item]));
+  for (const item of chart.administrations) {
+    const medication = medications.get(item.medicationId);
+    sources.set(item.id, { label: `${medication?.display ?? 'Dose'} ${item.dose} · ${item.status} · ${shortTime(item.administeredAt ?? item.scheduledAt)}`, location: at('MAR', marSubtab[medication?.kind ?? ''] ?? null) });
+  }
+  for (const item of chart.intakeOutput) sources.set(item.id, { label: `${item.direction === 'intake' ? 'Intake' : 'Output'} ${item.type} ${item.volumeMl} mL · ${shortTime(item.recordedAt)}`, location: at('Flowsheets', 'I&O') });
+  for (const item of chart.assessments) sources.set(item.id, { label: `${item.group}: ${item.finding}`, location: at('Flowsheets', 'Assessments') });
+  for (const item of chart.ldas) sources.set(item.id, { label: `${item.type} · ${item.site}`, location: at('Flowsheets', 'LDAs') });
+  // The care team shows in the patient header beside every activity; Summary is the nearest tab
+  for (const item of chart.assignments) sources.set(item.id, { label: 'Care team assignment', location: at('Summary') });
+  for (const item of chart.reports) sources.set(item.id, { label: `${item.display} (${item.status})`, location: at('Chart Review', reportSubtab[item.category]) });
+  for (const item of chart.worklist) sources.set(item.id, { label: item.label, location: worklistPlace[item.kind] });
   return sources;
 }
+
+const reportSubtab: Record<PatientChart['reports'][number]['category'], string> = {
+  imaging: 'Imaging', microbiology: 'Micro', cardiology: 'Cardiology', procedure: 'Procedures', surgery: 'Surgeries', pathology: 'Labs',
+};
+const worklistPlace: Record<PatientChart['worklist'][number]['kind'], NurseContext> = {
+  'unacknowledged-order': at('Orders', 'Orders'),
+  'panic-result': at('Results Review', 'Labs'),
+  'pain-reassessment': at('Flowsheets', 'Assessments'),
+  'shift-documentation': at('Flowsheets', 'Assessments'),
+  'admission-documentation': at('Navigators', 'Admission Navigator'),
+};
 
 // Checks every citation against the chart. Ids that match no record are removed, which leaves the
 // item flagged as unsourced in the sidebar rather than linking somewhere wrong.
@@ -45,8 +68,9 @@ export function resolveSources(components: UiComponent[], index: Map<string, Cha
     if (valid.length === 0) unsourced += 1;
     return valid;
   };
-  const resolved = components.map((component) => ('items' in component
-    ? { ...component, items: (component.items as { sources: string[] }[]).map((item) => ({ ...item, sources: check(item.sources) })) }
+  const checkAll = <T extends { sources: string[] }>(facts: T[]) => facts.map((fact) => ({ ...fact, sources: check(fact.sources) }));
+  const resolved = components.map((component) => ('items' in component ? { ...component, items: checkAll(component.items as { sources: string[] }[]) }
+    : 'series' in component ? { ...component, series: checkAll(component.series) }
     : { ...component, sources: check(component.sources) })) as UiComponent[];
   return { components: resolved, sources, invalid, unsourced };
 }

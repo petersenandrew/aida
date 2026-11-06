@@ -1,46 +1,101 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import type { NurseContext } from '@app/contracts';
-import type { ChartSource, SidebarView } from '@app/contracts/sidebar';
+import type { ChartSource } from '@app/contracts/sidebar';
 import type { UiComponent } from '@app/sidebar-catalog';
-import { Badge, InfoField, Metric, MetricRow, Panel } from '@app/ui';
+import { Badge, InfoField, Metric, MetricRow } from '@app/ui';
 
+export type OpenSource = (location: NurseContext, recordId?: string) => void;
 // Renders the source links for one fact, given the record ids it cites
 type Cite = (refs: string[]) => ReactNode;
+type Tools = { cite: Cite; sources: Record<string, ChartSource>; onOpenSource: OpenSource };
 
-// One renderer per catalog component. A new member in uiComponentSchema fails the typecheck here until it has one.
-const renderers: { [K in UiComponent['type']]: (component: Extract<UiComponent, { type: K }>, cite: Cite) => ReactNode } = {
-  note: (component, cite) => <Panel title={component.title}><div className={`generated-note ${component.tone}`}><p>{component.body}</p>{cite(component.sources)}</div></Panel>,
-  fields: (component, cite) => <Panel title={component.title}>{component.items.map((item, index) => <div key={index} className="sourced-row"><InfoField label={item.label} value={item.value} />{cite(item.sources)}</div>)}</Panel>,
-  checklist: (component, cite) => <Panel title={component.title}><ul className="generated-checklist">{component.items.map((item, index) => <li key={index} className={item.done ? 'done' : ''}>
-    <span>{item.done ? '✓' : '○'}</span><div>{item.label}{item.detail && <small>{item.detail}</small>}</div>{cite(item.sources)}
-  </li>)}</ul></Panel>,
-  metrics: (component, cite) => <Panel title={component.title}><MetricRow>{component.items.map((item, index) => <div key={index} className={item.abnormal ? 'generated-metric abnormal' : 'generated-metric'}><Metric label={item.label} value={item.value} />{cite(item.sources)}</div>)}</MetricRow></Panel>,
-  alerts: (component, cite) => <Panel title={component.title}><ul className="generated-alerts">{component.items.map((item, index) => <li key={index} className={item.severity}><Badge>{item.severity}</Badge><span className="alert-text">{item.text}</span>{cite(item.sources)}</li>)}</ul></Panel>,
+// "2026-10-18T10:30:00" -> "10/18 10:30"
+const shortTime = (time: string) => `${time.slice(5, 10).replace('-', '/')} ${time.slice(11, 16)}`;
+
+// One renderer per catalog component, drawing the inside of a module card. A new member in
+// uiComponentSchema fails the typecheck here until it has one.
+const renderers: { [K in UiComponent['type']]: (component: Extract<UiComponent, { type: K }>, tools: Tools) => ReactNode } = {
+  note: (component, { cite }) => <div className={`generated-note ${component.tone}`}><p>{component.body}</p>{cite(component.sources)}</div>,
+  fields: (component, { cite }) => <div className="generated-fields">{component.items.map((item, index) => <div key={index} className="sourced-row"><InfoField label={item.label} value={item.value} />{cite(item.sources)}</div>)}</div>,
+  checklist: (component, { cite }) => <ul className="generated-checklist">{component.items.map((item, index) => <li key={index} className={item.done ? 'done' : ''}>
+    <span className="check-mark" aria-label={item.done ? 'Done' : 'Open'}>{item.done ? '✓' : '○'}</span><div>{item.label}{item.detail && <small>{item.detail}</small>}</div>{cite(item.sources)}
+  </li>)}</ul>,
+  metrics: (component, { cite }) => <MetricRow>{component.items.map((item, index) => <div key={index} className={item.abnormal ? 'generated-metric abnormal' : 'generated-metric'}><Metric label={item.label} value={item.value} />{cite(item.sources)}</div>)}</MetricRow>,
+  alerts: (component, { cite }) => <ul className="generated-alerts">{component.items.map((item, index) => <li key={index} className={item.severity}><Badge>{item.severity}</Badge><span className="alert-text">{item.text}</span>{cite(item.sources)}</li>)}</ul>,
+  trend: (component, { cite }) => <div className="generated-trends">{component.series.map((series, index) => {
+    const last = series.points[series.points.length - 1];
+    const abnormal = last && (last.value < series.low || last.value > series.high);
+    return <div key={index} className="trend-row">
+      <div className="trend-label"><span>{series.label}</span><strong className={abnormal ? 'abnormal' : undefined}>{last ? `${last.value} ${series.unit}` : '—'}</strong></div>
+      <Sparkline series={series} />
+      {cite(series.sources)}
+    </div>;
+  })}</div>,
+  timeline: (component, { cite }) => <ol className="generated-timeline">{component.items.map((item, index) => <li key={index} className={item.status}>
+    <time>{shortTime(item.at)}</time><span className="timeline-dot" aria-hidden /><span className="timeline-text">{item.text}{item.status === 'overdue' && <b className="timeline-flag">overdue</b>}</span>{cite(item.sources)}
+  </li>)}</ol>,
+  noteExcerpt: (component, tools) => <div className="generated-excerpts">{component.items.map((item) => <NoteExcerpt key={item.noteId} item={item} tools={tools} />)}</div>,
 };
 
-const render = (component: UiComponent, cite: Cite) => (renderers[component.type] as (component: UiComponent, cite: Cite) => ReactNode)(component, cite);
+export function ModuleBody({ component, sources, onOpenSource }: { component: UiComponent; sources: Record<string, ChartSource>; onOpenSource: OpenSource }) {
+  const cite: Cite = (refs) => <SourceLinks sources={refs.map((ref) => sources[ref]).filter(Boolean)} onOpen={onOpenSource} />;
+  return (renderers[component.type] as (component: UiComponent, tools: Tools) => ReactNode)(component, { cite, sources, onOpenSource });
+}
 
-export function GeneratedView({ view, onOpenSource }: { view: SidebarView; onOpenSource: (location: NurseContext) => void }) {
-  const cite: Cite = (refs) => <SourceLinks sources={refs.map((ref) => view.sources[ref]).filter(Boolean)} onOpen={onOpenSource} />;
-  return <div className="generated-view">
-    <div className="generated-stage">Discharge stage <Badge>{view.stage.stage}</Badge> <small>{Math.round(view.stage.confidence * 100)}% confidence</small></div>
-    {view.components.map((component, index) => <div key={index}>{render(component, cite)}</div>)}
-  </div>;
+type ExcerptItem = Extract<UiComponent, { type: 'noteExcerpt' }>['items'][number];
+
+// The important lines of a note, with the whole note a click away: inline, or opened in the EHR
+function NoteExcerpt({ item, tools }: { item: ExcerptItem; tools: Tools }) {
+  const [expanded, setExpanded] = useState(false);
+  const source = tools.sources[item.noteId];
+  return <article className="note-excerpt">
+    <header>{item.heading}</header>
+    {expanded ? <p className="note-full">{item.fullText}</p> : <blockquote>{item.excerpt}</blockquote>}
+    {item.why && <p className="note-why">{item.why}</p>}
+    <div className="note-actions">
+      <button className="text-button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>{expanded ? 'Show excerpt' : 'Read more'}</button>
+      {source ? <button className="source-link" onClick={() => tools.onOpenSource(source.location, source.recordId)} title={`Open ${source.label} in Notes`}><ExternalLink size={10} /> Open note</button> : tools.cite([])}
+    </div>
+  </article>;
+}
+
+// A line chart scaled to fit both the values and the normal range, which is shaded behind it
+function Sparkline({ series }: { series: Extract<UiComponent, { type: 'trend' }>['series'][number] }) {
+  const values = series.points.map((point) => point.value);
+  const top = Math.max(series.high, ...values);
+  const bottom = Math.min(series.low, ...values);
+  const span = top - bottom || 1;
+  const width = 120;
+  const height = 32;
+  const y = (value: number) => height - 2 - ((value - bottom) / span) * (height - 4);
+  const x = (index: number) => (series.points.length === 1 ? width / 2 : (index / (series.points.length - 1)) * width);
+  const line = series.points.map((point, index) => `${x(index).toFixed(1)},${y(point.value).toFixed(1)}`).join(' ');
+  const last = series.points.length - 1;
+  const lastAbnormal = values[last] < series.low || values[last] > series.high;
+  return <svg className="sparkline" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={`${series.label}: ${values.join(', ')} ${series.unit}; normal ${series.low} to ${series.high}`}>
+    <rect className="sparkline-range" x={0} y={y(series.high)} width={width} height={Math.max(0, y(series.low) - y(series.high))} />
+    <polyline className="sparkline-line" points={line} />
+    <circle className={lastAbnormal ? 'sparkline-dot abnormal' : 'sparkline-dot'} cx={x(last)} cy={y(values[last])} r={2.5} />
+  </svg>;
 }
 
 const placeName = (location: NurseContext) => [location.activity, location.subtab].filter(Boolean).join(' › ');
 
 // One link per EHR place the fact's records live in; hovering lists the records. A fact whose
 // citations didn't match the chart is flagged rather than hidden.
-function SourceLinks({ sources, onOpen }: { sources: ChartSource[]; onOpen: (location: NurseContext) => void }) {
+function SourceLinks({ sources, onOpen }: { sources: ChartSource[]; onOpen: OpenSource }) {
   if (sources.length === 0) return <span className="source-missing" title="The AI didn't cite a chart record for this. Check it against the chart.">no source</span>;
-  const places = new Map<string, { location: NurseContext; labels: string[] }>();
+  const places = new Map<string, { location: NurseContext; labels: string[]; recordIds: string[] }>();
   for (const source of sources) {
     const place = placeName(source.location);
-    places.set(place, { location: source.location, labels: [...(places.get(place)?.labels ?? []), source.label] });
+    const entry = places.get(place) ?? { location: source.location, labels: [], recordIds: [] };
+    entry.labels.push(source.label);
+    if (source.recordId) entry.recordIds.push(source.recordId);
+    places.set(place, entry);
   }
-  return <span className="source-links">{[...places].map(([place, { location, labels }]) => <button key={place} className="source-link" onClick={() => onOpen(location)} title={`Open ${place}\n${labels.join('\n')}`}>
+  // A place with exactly one selectable record opens on that record
+  return <span className="source-links">{[...places].map(([place, { location, labels, recordIds }]) => <button key={place} className="source-link" onClick={() => onOpen(location, recordIds.length === 1 ? recordIds[0] : undefined)} title={`Open ${place}\n${labels.join('\n')}`}>
     <ExternalLink size={10} /> {place}
   </button>)}</span>;
 }
