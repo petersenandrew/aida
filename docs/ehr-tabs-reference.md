@@ -87,17 +87,20 @@ Every activity renders as a page (`Page` in `ui/src/Page.tsx`, used through `Act
 
 | Activity | Sub-tabs |
 |---|---|
-| Summary | none |
-| Chart Review | Encounters, Notes, Labs, Micro, Imaging, Cardiology, Procedures, Surgeries, Meds, Media, Consents, Other Orders, LDAs, Episodes, Bookmarks |
-| Results Review | All Results, Labs, Imaging, EKG, Graph Components |
-| Flowsheets | Vitals, I&O, Assessments, LDAs |
+| Summary | Index, Overview, SBAR Kardex, Medical/Surgical History, Flowsheet Overview, Event Log, Intake/Output, Given Medications |
+| Chart Review | Encounters, Notes, Labs, Imaging, Procedures, LDAs, Referrals, ECG, Other Orders, Meds, Episodes, Letters, Misc Reports, Media |
+| Results | All Results, Labs, Micro, Imaging, Cardiology, Pathology, Graph |
+| Notes | All Notes, H&P, Progress, Nursing, Procedures, Consults, TRNS/DC Sum, Allied Health, ED Notes, Care Plan, ACP, Incomplete |
+| Orders | Active, Signed & Held, Home Meds, Cosign/Second Sign, Order Review |
+| Intake/Output | Table, Graph, Cumulative, I/O Flowsheet |
+| Navigators | Admission, Transfer, Discharge, Inpatient Hospice |
+| Teams | Treatment Team, Care Team |
+| History | Medical, Surgical, Family, Substance & Sexual Activity, Socioeconomic, Social Documentation |
+| Flowsheets | Vitals, Shift Assessment, Intake/Output, LDA, Pain, Safety, ADLs, Education |
 | MAR | Scheduled, Continuous, PRN, Completed |
-| Orders | Orders, Cosign, Sign Orders, Order Review, Signed & Held |
-| Notes | All Notes, H&P, Progress, Consult, Procedures |
-| Synopsis | none |
-| Demographics | none |
-| Navigators | Admission, Rounding, Transfer, Discharge Navigator |
 | Sidebar | none; see below |
+
+Provider-only Epic tabs are left out on purpose: Summary's ICU, Endo, ID, Anticoag and similar specialty reports, Orders' TPN Reorder, and the Quick Procedure and Enhanced Documentation navigators.
 
 ## Sidebar
 
@@ -109,18 +112,21 @@ Each activity's page content is one component in `ehr/web/src/activities/`, pick
 
 | Activity | Shows |
 |---|---|
-| Summary | Latest vitals, active problems, medications due, 36 h results, 24 h I&O, active LDAs, 24 h event log, discharge checklist, care team |
-| Chart Review | A record list with a preview pane for each sub-tab (encounters, notes, lab panels, reports, meds, documents, orders, LDAs, episodes, bookmarks) |
-| Results Review | Lab grid (components × collection times), report lists for imaging and ECG, trend graphs for any lab or vital |
-| Flowsheets | Vitals grid, I&O by shift, shift assessments (exceptions to WDL highlighted), LDA cards |
+| Summary | Report toolbar (back, find, print, zoom, report name, refresh) above each report. Index: communication and chart check banners, pended orders, admission/daily/discharge checklists, then columns of report links (built reports open their sub-tab or activity). Overview: report cards. SBAR Kardex, history tables, Flowsheet Overview (labels on the right), event log, the I/O report, given medications |
+| Chart Review | Toolbar (Preview, Refresh, Select All, Review Selected, Route, Add to Bookmarks, Patient Sharing), per-tab filter checkboxes with Clear Filters and an On/Off switch, rows grouped Today / Recent / N Months Ago / N Years Ago with bookmark flags, and a preview pane |
+| Results | Lab flowsheet (oldest to newest, component names on the right, ▲/▼ flags) with the Lab Reports tree on the right; report lists for Micro, Imaging, Cardiology and Pathology; trend graphs |
+| Notes | Note toolbar, note count line, card list grouped by month (sort by date or type), note viewer with its own toolbar and author header |
+| Orders | Manage Orders: Sort by / Go to, category pill sections with Modify and Discontinue on each order, order entry panel on the right (search, pended order cart, Sign) |
+| Intake/Output | In/Out/Net table by shift for two days, with graph, cumulative and hourly I/O flowsheet views |
+| Navigators | Letter / Print AHS toolbar, a left menu of sections under small group headings, the sections stacked on the right. Discharge has every section from the reference build |
+| Teams | Treatment team with Add Me / Remove Me, past team, patient care team |
+| History | One history section per sub-tab with Mark as Reviewed |
+| Flowsheets | Group checklist on the left, documentation grid built from a row template per sub-tab (empty rows stay until documented) |
 | MAR | Scheduled doses by day and hour, infusion event history, PRN eligibility, completed meds |
-| Orders | Active orders by category, cosign queue, pended orders to sign, filterable order history, signed & held groups |
-| Notes | Note list filtered by type, with the full note in the preview pane |
-| Synopsis | Trend spotlights and one column per hospital day (vitals ranges, labs, I&O, doses) |
-| Demographics | Registration, contacts, coverage, providers, advance care planning |
-| Navigators | One guided workflow per sub-tab: section table of contents with review tracking |
 
-Shared pieces live in `activities/shared.tsx` (`RecordBrowser`, `TimeGrid`, detail panes, `StatusTag`) and `activities/TrendChart.tsx`. Two-column layouts stack below 760px of pane width (a container query on the activity panel), so the same views work in the compare pane. Signing, cosigning and releasing orders and marking navigator sections reviewed only change the screen; the discharge checklist is the one write the API saves.
+Epic-style pieces live in `activities/shared.tsx`: `EpicSection` (colored rule and pill heading), `EpicToolbar` / `ToolButton` / `ToolCheck`, `EpicLink`, `Fields`, and `TimeGrid` (with `labelsRight` and `keepEmpty`). Views get `onSubtab` and `onOpen` in `ViewProps` to follow report links.
+
+Other shared pieces: `RecordBrowser`, detail panes and `StatusTag` in `activities/shared.tsx`, and `activities/TrendChart.tsx`. Two-column layouts stack below 760px of pane width (a container query on the activity panel), so the same views work in the compare pane. Signing, cosigning, releasing and discontinuing orders, Add Me and Mark as Reviewed only change the screen; the discharge checklist is the one write the API saves.
 
 ## Adding a window
 
