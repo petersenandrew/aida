@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import type { Patient, PatientChart, Practitioner, Task } from '@app/contracts';
+import type { Patient, PatientChart, PatientList, Practitioner, Task } from '@app/contracts';
 import {
   administrationSchema, assessmentSchema, assignmentSchema, bookmarkSchema, conditionSchema, documentSchema, encounterSchema, episodeSchema,
-  intakeOutputSchema, ldaSchema, medicationSchema, noteSchema, observationSchema, orderSchema, patientSchema, practitionerSchema, reportSchema, taskSchema, worklistItemSchema,
+  intakeOutputSchema, ldaSchema, medicationSchema, noteSchema, observationSchema, orderSchema, patientListSchema, patientSchema, practitionerSchema, reportSchema, taskSchema, worklistItemSchema,
 } from '@app/contracts';
 import type { EhrRepo } from './repo';
 
@@ -30,6 +30,11 @@ export class SqliteEhrRepo implements EhrRepo {
       sex: row.sex, allergies: parseJson(row.allergies_json), codeStatus: row.code_status, profile: parseJson(row.profile_json),
       demographics: parseJson(row.demographics_json), history: parseJson(row.history_json),
     }));
+  }
+
+  async listPatientLists(): Promise<PatientList[]> {
+    const rows = this.db.prepare('SELECT * FROM patient_lists ORDER BY position').all() as Row[];
+    return rows.map((row) => patientListSchema.parse({ id: row.id, name: row.name, patientIds: parseJson(row.patient_ids_json) }));
   }
 
   async getPatientChart(patientId: string): Promise<PatientChart | null> {

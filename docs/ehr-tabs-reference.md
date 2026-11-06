@@ -64,8 +64,8 @@ The `64` is toolbar (32) + workspace tabs (32). It is repeated in `.workspace`, 
 
 | Tab | Contents |
 |---|---|
-| `☰` Patient Lists | Leftmost. Opens the patient list; looks selected while the list shows |
-| Patient tab | One per open chart. Name on the left, `×` on the right (shown only when selected or hovered). Square corners, min width 190 |
+| `☰` Patient Lists | Leftmost. Opens the patient list; looks selected while the list shows. The My Lists tree on the left has one list per discharge stage (Stage 1 · Admission … Stage 4 · Discharge execution); picking a list fills the table |
+| Patient tab | One per open chart. Name and a stage badge (`Stage 2`) on the left, `×` on the right (shown only when selected or hovered). Square corners, min width 190 |
 | `＋` | Opens the patient picker |
 | Sidebar launcher (logo only) | Right-aligned purple-to-blue button with an AI sparkle logo. Opens the Sidebar in the compare pane. Hidden on the patient list |
 

@@ -3,8 +3,14 @@ import { z } from 'zod';
 import { uiComponentSchema } from '@app/sidebar-catalog';
 import { nurseContextSchema } from './index';
 
-// Placeholder stages; the real discharge workflow model comes later.
-export const dischargeStageSchema = z.enum(['admitted', 'treating', 'planning', 'ready', 'discharged']);
+// Where an inpatient is in the discharge workflow, from arrival on the unit to leaving
+export const dischargeStageSchema = z.enum(['admission', 'treatment', 'planning', 'discharge']);
+export const dischargeStageLabels: Record<z.infer<typeof dischargeStageSchema>, string> = {
+  admission: 'Admission',
+  treatment: 'Treatment underway',
+  planning: 'Discharge planning',
+  discharge: 'Discharge day',
+};
 
 export const stageAssessmentSchema = z.object({
   stage: dischargeStageSchema,

@@ -254,6 +254,13 @@ export const worklistItemSchema = z.object({
   completedAt: z.string().nullable(),
 });
 
+// A named patient list (Epic "My Lists"). The demo has one per discharge stage.
+export const patientListSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  patientIds: z.array(z.string()),
+});
+
 export const checklistPatchSchema = z.object({
   completed: z.boolean(),
 });
@@ -321,6 +328,7 @@ export type Note = z.infer<typeof noteSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type WorklistItem = z.infer<typeof worklistItemSchema>;
 export type PatientChart = z.infer<typeof patientChartSchema>;
+export type PatientList = z.infer<typeof patientListSchema>;
 export type NurseContext = z.infer<typeof nurseContextSchema>;
 export type NurseContextMessage = z.infer<typeof nurseContextMessageSchema>;
 export type OpenSourceMessage = z.infer<typeof openSourceMessageSchema>;

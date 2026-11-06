@@ -23,7 +23,7 @@ export function chartSources(chart: PatientChart) {
   for (const item of chart.medications) {
     sources.set(item.id, { label: `${item.display} ${item.dose} ${item.frequency}`, location: item.kind === 'home' ? at('Chart Review', 'Meds') : at('MAR', marSubtab[item.kind] ?? null) });
   }
-  for (const item of chart.orders) sources.set(item.id, { label: `${item.display} (${item.status})`, location: at('Orders', item.status === 'signed-held' ? 'Signed & Held' : 'Active') });
+  for (const item of chart.orders) sources.set(item.id, { label: `${item.display} (${item.status})`, location: item.category === 'Referrals' ? at('Chart Review', 'Referrals') : at('Orders', item.status === 'signed-held' ? 'Signed & Held' : item.status === 'active' ? 'Active' : 'Order Review') });
   for (const item of chart.tasks) sources.set(item.id, { label: `${item.label} (${item.completed ? 'done' : 'open'})`, location: at('Navigators', 'Discharge') });
   for (const item of chart.notes) sources.set(item.id, { label: `${item.type} · ${shortTime(item.createdAt)}`, location: at('Notes', 'All Notes'), recordId: item.id });
   const medications = new Map(chart.medications.map((item) => [item.id, item]));
@@ -32,12 +32,22 @@ export function chartSources(chart: PatientChart) {
     sources.set(item.id, { label: `${medication?.display ?? 'Dose'} ${item.dose} · ${item.status} · ${shortTime(item.administeredAt ?? item.scheduledAt)}`, location: at('MAR', marSubtab[medication?.kind ?? ''] ?? null) });
   }
   for (const item of chart.intakeOutput) sources.set(item.id, { label: `${item.direction === 'intake' ? 'Intake' : 'Output'} ${item.type} ${item.volumeMl} mL · ${shortTime(item.recordedAt)}`, location: at('Flowsheets', 'Intake/Output') });
-  for (const item of chart.assessments) sources.set(item.id, { label: `${item.group}: ${item.finding}`, location: at('Flowsheets', 'Shift Assessment') });
+  for (const item of chart.assessments) sources.set(item.id, { label: `${item.group}: ${item.finding}`, location: at('Flowsheets', assessmentSubtab(item.group)) });
   for (const item of chart.ldas) sources.set(item.id, { label: `${item.type} · ${item.site}`, location: at('Flowsheets', 'LDA') });
   for (const item of chart.assignments) sources.set(item.id, { label: 'Care team assignment', location: at('Teams', 'Treatment Team') });
   for (const item of chart.reports) sources.set(item.id, { label: `${item.display} (${item.status})`, location: at('Chart Review', reportSubtab[item.category]) });
   for (const item of chart.worklist) sources.set(item.id, { label: item.label, location: worklistPlace[item.kind] });
   return sources;
+}
+
+// The flowsheet a documented row lives on
+function assessmentSubtab(group: string) {
+  if (/^education|teach-back|learner|learning/i.test(group)) return 'Education';
+  if (/^pain|sedation|rass/i.test(group)) return 'Pain';
+  if (/fall|braden|bed alarm|precautions|restraint/i.test(group)) return 'Safety';
+  if (/bathing|oral care|meal|ambulation|assistance level|assistive device|sleep|hours slept|linen|peri care/i.test(group)) return 'ADLs';
+  if (/o2 device/i.test(group)) return 'Vitals';
+  return 'Shift Assessment';
 }
 
 const reportSubtab: Record<PatientChart['reports'][number]['category'], string> = {

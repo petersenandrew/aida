@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, RefreshCw, Snowflake } from 'lucide-react';
 import type { NurseContext, OpenSourceMessage } from '@app/contracts';
+import { dischargeStageLabels } from '@app/contracts/sidebar';
 import { EmptyState, PickerDialog, SubTabs } from '@app/ui';
 import { DebugPanel } from './DebugPanel';
 import { logDebug, useDebugStream } from './debugLog';
@@ -71,7 +72,7 @@ export function SidebarApp() {
   return <main className="sidebar-app">
     <SubTabs label="Sidebar tabs" tabs={tabs} selected={tab} onChange={setTab} />
     {patientId && <div className="sidebar-toolbar">
-      {view && <span className={`stage-chip stage-${view.stage.stage}`} title={`${view.stage.rationale} (${Math.round(view.stage.confidence * 100)}% confidence)`}>{view.stage.stage}</span>}
+      {view && <span className={`stage-chip stage-${view.stage.stage}`} title={`${view.stage.rationale} (${Math.round(view.stage.confidence * 100)}% confidence)`}>{dischargeStageLabels[view.stage.stage]}</span>}
       <span className="toolbar-status" role="status">{loading ? `Loading ${tabLabel(viewContext)}…` : view && `Updated ${new Date(view.generatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}</span>
       <button className={frozen?.reason === 'manual' ? 'toolbar-button on' : 'toolbar-button'} onClick={toggleFreeze} aria-pressed={frozen?.reason === 'manual'} title={frozen?.reason === 'manual' ? 'Unfreeze: follow the EHR again' : 'Freeze: stop updating until you ask'}>
         <Snowflake size={13} /> {frozen?.reason === 'manual' ? 'Frozen' : 'Freeze'}

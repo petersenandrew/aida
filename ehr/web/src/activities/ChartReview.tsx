@@ -184,8 +184,13 @@ export function ChartReview({ chart, practitioners, subtab }: ViewProps) {
       detail={(row) => <DetailPane title={row.display} subtitle={row.type} status={row.status} meta={[['Date', formatDateTime(row.createdAt)], ['Signed by', row.signedBy ?? '—'], ['Detail', row.detail]]}>{row.kind === 'media' && <div className="media-preview"><FileImage size={36} /><span>{row.type}</span><small>Preview not available</small></div>}</DetailPane>} />;
   }
 
-  // Referrals and Letters have no records yet; the columns match Epic's lists
-  const emptyColumns: Record<string, string[]> = { Referrals: ['Date', 'Referral', 'Referred By', 'Referred To', 'Status'], Letters: ['Date', 'Letter', 'From', 'To', 'Status'] };
+  if (subtab === 'Referrals') return <ChartReviewList key={subtab} chart={chart} rows={chart.orders.filter((order) => order.category === 'Referrals')} date={(row) => row.orderedAt}
+    filters={[{ label: 'Open', kind: 'hide', test: (row) => row.status !== 'active' && row.status !== 'pended' }, { label: 'Home Health', kind: 'show', test: (row) => /home/i.test(row.display) }, { label: 'Follow-up', kind: 'show', test: (row) => /follow-up/i.test(row.display) }]}
+    columns={[{ label: 'Date', render: (row) => when(row.orderedAt) }, { label: 'Referral', render: (row) => row.display }, { label: 'Referred By', render: (row) => name(row.orderedById) }, { label: 'Status', render: (row) => row.detail }]}
+    detail={(row) => <OrderDetail order={row} practitioners={practitioners} />} />;
+
+  // Letters have no records yet; the columns match Epic's list
+  const emptyColumns: Record<string, string[]> = { Letters: ['Date', 'Letter', 'From', 'To', 'Status'] };
   return <ChartReviewList<{ id: string }> key={subtab} chart={chart} rows={[]} date={() => null} empty="No records found." columns={(emptyColumns[subtab] ?? ['Date', 'Description']).map((label) => ({ label, render: () => '' }))} />;
 }
 

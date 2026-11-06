@@ -8,7 +8,7 @@ import { EpicToolbar, NoteText, ToolButton } from './shared';
 // Which note types each sub-tab shows; Incomplete is unsigned notes of any type
 const noteFilters: Record<string, RegExp | null> = {
   'All Notes': null, 'H&P': /^H&P$/, Progress: /^Progress/, Nursing: /^(Nursing|Handoff)/, Procedures: /^(Procedure|Op) note/, Consults: /^Consult/,
-  'TRNS/DC Sum': /^(Discharge summary|Transfer)/, 'Allied Health': /^(Therapy|Pharmacy|Care coordination|Nutrition|Social work)/, 'ED Notes': /^ED /, 'Care Plan': /^Care plan/, ACP: /^(ACP|Advance care)/, Incomplete: null,
+  'TRNS/DC Sum': /^(Discharge summary|Transfer)/, 'Allied Health': /^(Therapy|Pharmacy|Care coordination|Nutrition|Social work|Wound care|Diabetes education)/, 'ED Notes': /^ED /, 'Care Plan': /^Care plan/, ACP: /^(ACP|Advance care)/, Incomplete: null,
 };
 const monthOf = (stamp: string) => new Date(stamp).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 const shortStamp = (stamp: string) => `${formatDay(stamp).slice(0, 6)}${stamp.slice(2, 4)} ${formatTime(stamp).replace(':', '')}`;

@@ -21,24 +21,26 @@ const meanPressure: RowSpec['cells'] = (chart) => Object.fromEntries(vitals(char
 }));
 const assessed = (pattern: RegExp): RowSpec['cells'] => (chart, practitioners) => Object.fromEntries(chart.assessments.filter((item) => pattern.test(item.group)).map((item) => [item.recordedAt, { text: item.finding, abnormal: item.abnormal, title: `${item.abnormal ? 'Exception to WDL' : 'WDL'} · ${nameOf(practitioners, item.performerId)}` }]));
 const intakeOutput = (direction: 'intake' | 'output', type: string): RowSpec['cells'] => (chart) => Object.fromEntries(chart.intakeOutput.filter((item) => item.direction === direction && item.type === type).map((item) => [item.recordedAt, { text: String(item.volumeMl) }]));
-const blank = (...labels: string[]): RowSpec[] => labels.map((label) => ({ label }));
+// Rows without their own source show documentation filed under the row's name (e.g. "O2 Device")
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const blank = (...labels: string[]): RowSpec[] => labels.map((label) => ({ label, cells: assessed(new RegExp(`^${escape(label)}$`, 'i')) }));
 
-// Rows per flowsheet, in Epic's group order. Rows without a data source stay empty until documented.
+// Rows per flowsheet, in Epic's group order. Rows nobody has documented stay empty.
 const templates: Record<string, Template> = {
   Vitals: () => [
-    { title: 'Vital Signs', rows: [{ label: 'Temp', detail: '°C', cells: vital('temperature') }, ...blank('Temp Source'), { label: 'Heart Rate', cells: vital('heart-rate') }, ...blank('Heart Rate Source'), { label: 'Resp', cells: vital('resp-rate') }, { label: 'BP', detail: 'mmHg', cells: bloodPressure }, { label: 'MAP', detail: 'mmHg', cells: meanPressure }, ...blank('BP Location', 'BP Method', 'Patient Position')] },
+    { title: 'Vital Signs', rows: [{ label: 'Temp', detail: '°F', cells: vital('temperature') }, ...blank('Temp Source'), { label: 'Heart Rate', cells: vital('heart-rate') }, ...blank('Heart Rate Source'), { label: 'Resp', cells: vital('resp-rate') }, { label: 'BP', detail: 'mmHg', cells: bloodPressure }, { label: 'MAP', detail: 'mmHg', cells: meanPressure }, ...blank('BP Location', 'BP Method', 'Patient Position')] },
     { title: 'Oxygen Therapy', rows: [{ label: 'SpO2', detail: '%', cells: vital('oxygen-sat') }, ...blank('O2 Device'), { label: 'O2 Flow Rate', detail: 'L/min', cells: vital('o2-flow') }, ...blank('FiO2 (%)')] },
     { title: 'Height and Weight', rows: [...blank('Height'), { label: 'Weight', detail: 'kg', cells: vital('weight') }, ...blank('Weight Method', 'BMI (Calculated)')] },
   ],
   'Shift Assessment': () => [
-    { title: 'Neurological', rows: [{ label: 'Neuro (WDL)', cells: assessed(/^neuro/i) }, ...blank('Level of Consciousness', 'Orientation', 'Speech', 'Pupils')] },
+    { title: 'Neurological', rows: [{ label: 'Neuro (WDL)', cells: assessed(/^neurological/i) }, ...blank('Level of Consciousness', 'Orientation', 'Delirium Screen (CAM)', 'Speech', 'Pupils')] },
     { title: 'Cardiovascular', rows: [{ label: 'Cardiac (WDL)', cells: assessed(/^cardiac/i) }, { label: 'Edema', cells: assessed(/^edema/i) }, ...blank('Heart Rhythm', 'Capillary Refill', 'Peripheral Pulses')] },
-    { title: 'Respiratory', rows: [{ label: 'Respiratory (WDL)', cells: assessed(/^respiratory/i) }, ...blank('Breath Sounds', 'Cough', 'Respiratory Effort')] },
+    { title: 'Respiratory', rows: [{ label: 'Respiratory (WDL)', cells: assessed(/^respiratory/i) }, ...blank('Breath Sounds', 'Cough', 'Respiratory Effort', 'Incentive Spirometer')] },
     { title: 'Gastrointestinal', rows: [{ label: 'GI (WDL)', cells: assessed(/^gastro/i) }, ...blank('Bowel Sounds', 'Abdomen', 'Last BM')] },
     { title: 'Genitourinary', rows: [{ label: 'GU (WDL)', cells: assessed(/^genito/i) }, ...blank('Urine Color', 'Voiding Pattern')] },
-    { title: 'Skin', rows: [{ label: 'Skin (WDL)', cells: assessed(/^skin$/i) }, { label: 'Incision', cells: assessed(/^incision/i) }, ...blank('Skin Color', 'Skin Temperature', 'Skin Integrity')] },
-    { title: 'Musculoskeletal', rows: [{ label: 'Mobility', cells: assessed(/^mobility/i) }, ...blank('Gait', 'Range of Motion')] },
-    { title: 'Psychosocial', rows: blank('Psychosocial (WDL)', 'Behavior', 'Mood/Affect', 'Coping') },
+    { title: 'Skin', rows: [{ label: 'Skin (WDL)', cells: assessed(/^skin$/i) }, { label: 'Incision', cells: assessed(/^incision/i) }, ...blank('Wound', 'Skin Color', 'Skin Temperature', 'Skin Integrity')] },
+    { title: 'Musculoskeletal', rows: [{ label: 'Mobility', cells: assessed(/^mobility/i) }, ...blank('Neurovascular Check', 'Hip Precautions', 'Offloading', 'Gait', 'Range of Motion')] },
+    { title: 'Psychosocial', rows: [{ label: 'Psychosocial (WDL)', cells: assessed(/^psychosocial/i) }, ...blank('Behavior', 'Mood/Affect', 'Coping')] },
   ],
   'Intake/Output': (chart) => {
     const types = (direction: 'intake' | 'output', defaults: string[]) => [...new Set([...defaults, ...chart.intakeOutput.filter((item) => item.direction === direction).map((item) => item.type)])];
@@ -49,15 +51,16 @@ const templates: Record<string, Template> = {
   },
   LDA: (chart) => chart.ldas.filter((lda) => !lda.removedAt).map((lda) => ({
     title: `${lda.type} — ${lda.site}`,
-    rows: [{ label: 'Assessment', cells: (_chart, practitioners) => Object.fromEntries(lda.assessments.map((item) => [item.recordedAt, { text: item.finding, title: nameOf(practitioners, item.performerId) }])) }, ...blank('Site Assessment', 'Dressing Status', 'Line Status', 'Interventions')],
+    rows: [{ label: 'Assessment', cells: (_chart, practitioners) => Object.fromEntries(lda.assessments.map((item) => [item.recordedAt, { text: item.finding, title: nameOf(practitioners, item.performerId) }])) }, ...blank(/PICC/i.test(lda.type) ? 'PICC Site' : 'Site Assessment', 'Dressing Status', 'Line Status', 'Interventions')],
   })),
   Pain: () => [
     { title: 'Pain Assessment', rows: [{ label: '0-10 Pain Score', cells: vital('pain') }, { label: 'Pain Assessment', cells: assessed(/^pain/i) }, ...blank('Pain Location', 'Pain Quality', 'Pain Frequency', 'Pain Intervention(s)', 'Response to Interventions')] },
     { title: 'Sedation', rows: [{ label: 'POSS', cells: assessed(/sedation|poss/i) }, ...blank('RASS')] },
   ],
   Safety: () => [
-    { title: 'Fall Risk', rows: [{ label: 'Morse Fall Score', cells: assessed(/fall/i) }, ...blank('Fall Precautions', 'Bed Alarm', 'Non-skid Footwear')] },
+    { title: 'Fall Risk', rows: [{ label: 'Morse Fall Score', cells: assessed(/^fall risk/i) }, ...blank('Fall Precautions', 'Bed Alarm', 'Non-skid Footwear')] },
     { title: 'Skin Risk', rows: [{ label: 'Braden Score', cells: assessed(/braden/i) }, ...blank('Pressure Injury Prevention', 'Turned/Repositioned')] },
+    { title: 'Isolation', rows: blank('Contact Precautions') },
     { title: 'Restraints', rows: blank('Restraint Type', 'Order Verified', 'Circulation/Skin Check', 'Release/ROM') },
     { title: 'Safety Checks', rows: blank('Bed Low and Locked', 'Call Light Within Reach', 'Side Rails', 'Hourly Rounding') },
   ],
@@ -69,7 +72,7 @@ const templates: Record<string, Template> = {
   ],
   Education: () => [
     { title: 'Learning Assessment', rows: blank('Primary Learner', 'Readiness to Learn', 'Barriers to Learning', 'Preferred Learning Method') },
-    { title: 'Education', rows: [{ label: 'Topic / Content', cells: assessed(/education/i) }, ...blank('Method', 'Learner Response', 'Teach-back')] },
+    { title: 'Education', rows: [{ label: 'Topic / Content', cells: assessed(/^education$/i) }, ...blank('Method', 'Learner Response', 'Teach-back')] },
   ],
 };
 

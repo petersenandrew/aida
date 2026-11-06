@@ -14,7 +14,7 @@ ehr/
   server/           @app/ehr-server  EHR API on :3001, backed by SQLite
     src/                             Express routes and the database repo
     db/                              schema.sql and the seed script
-    data/seed/                       Fictional patients and practitioners (JSON)
+    data/seed/                       Fictional patients (one timeline per patient) and practitioners
   web/              @app/ehr-web     EHR screens on :5173 (patient list, chart, compare pane)
 sidebar/
   server/           @app/sidebar-server  Sidebar API on :3002, where AI model calls go
@@ -116,7 +116,7 @@ npm run dev
 Then open <http://localhost:5173>, open a patient, and click the `‹` tab on
 the right edge to show the compare pane with the Sidebar.
 
-`npm run seed` creates `ehr/server/data/ehr.db` from the committed seed files.
+`npm run seed` creates `ehr/server/data/ehr.db` from the committed seed files. Each patient's stay is written once as a timeline (`ehr/server/data/seed/patients/*.ts`) and seeded at each of the four discharge stages, as `anne-1` … `anne-4` and `carl-1` … `carl-4`, with one patient list per stage. To change a patient, edit the timeline: records carry the times they were ordered, charted, resulted or completed, and `ehr/server/db/timeline.ts` works out what each stage shows.
 The database is a generated local file. Don't commit it.
 
 ### Configure `.env`
@@ -175,10 +175,10 @@ model with Claude for composing.
 The `sidebar-api` output in the `npm run dev` terminal prints one line per pipeline step:
 
 ```
-[pt-001 MAR / Scheduled] discharge-stage · ollama:qwen2.5:3b-8k · 1518 ms · 4156→155 tokens
-[pt-001 MAR / Scheduled] compose-view · ollama:qwen2.5:7b-8k · 937 ms · 1574→44 tokens
-[pt-001 MAR / Scheduled] module:page-brief · ollama:qwen2.5:7b-8k · 1084 ms · 446→72 tokens
-[pt-001 Notes / All Notes] discharge-stage · ollama:qwen2.5:3b-8k · cached
+[anne-1 MAR / Scheduled] discharge-stage · ollama:qwen2.5:3b-8k · 1518 ms · 4156→155 tokens
+[anne-1 MAR / Scheduled] compose-view · ollama:qwen2.5:7b-8k · 937 ms · 1574→44 tokens
+[anne-1 MAR / Scheduled] module:page-brief · ollama:qwen2.5:7b-8k · 1084 ms · 446→72 tokens
+[anne-1 Notes / All Notes] discharge-stage · ollama:qwen2.5:3b-8k · cached
 ```
 
 Failed steps are printed with the error and, when the model's output didn't match the schema,
@@ -325,12 +325,12 @@ While `npm run dev` is running, these should respond:
 ```cmd
 curl http://localhost:3001/api/ehr/health
 curl http://localhost:3002/api/sidebar/health
-curl http://localhost:5174/api/sidebar/patients/pt-001/context
-curl -X POST http://localhost:5174/api/sidebar/patients/pt-001/view -H "content-type: application/json" -d "{\"activity\":\"MAR\",\"subtab\":\"Scheduled\"}"
+curl http://localhost:5174/api/sidebar/patients/anne-1/context
+curl -X POST http://localhost:5174/api/sidebar/patients/anne-1/view -H "content-type: application/json" -d "{\"activity\":\"MAR\",\"subtab\":\"Scheduled\"}"
 ```
 
 The first two return `{"side":"ehr","ok":true}` and
-`{"side":"sidebar","ok":true}`. The third returns pt-001's chart, which proves
+`{"side":"sidebar","ok":true}`. The third returns anne-1's chart, which proves
 the sidebar can read the EHR. The fourth returns the generated sidebar view
 (discharge stage plus components) for a nurse on the MAR.
 

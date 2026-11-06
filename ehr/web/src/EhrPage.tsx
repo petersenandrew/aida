@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardCheck, ClipboardList, Clock, FlaskConical, LayoutGrid, List, LogOut, Pill, Plus, RefreshCw, Search, Sparkles, User, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import type { NurseContext, Patient, PatientChart, Practitioner, Task, WorklistItem } from '@app/contracts';
+import type { NurseContext, Patient, PatientChart, PatientList as PatientListData, Practitioner, Task, WorklistItem } from '@app/contracts';
 import { EmptyState, Panel, TabbedPanel, Toast } from '@app/ui';
 import { ActivityPage, ActivitySubTabs, ActivityTabButton, TabStrip, WindowPicker } from './activityChrome';
 import { activitySubTabs, allActivities, defaultActivities, defaultCompareActivities, type Activity, type ActivityTabLocation } from './activityTabs';
@@ -53,7 +53,10 @@ const insertAt = (list: Activity[], tab: Activity, index?: number) => {
 type StoryboardState = { open: boolean };
 export function EhrPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
-  const [selectedId, setSelectedId] = useState('pt-001');
+  const [selectedId, setSelectedId] = useState('');
+  // Epic "My Lists": the demo has one list per discharge stage
+  const [lists, setLists] = useState<PatientListData[]>([]);
+  const [listId, setListId] = useState('');
   const [openPatientIds, setOpenPatientIds] = useState<string[]>([]);
   const [chart, setChart] = useState<PatientChart | null>(null);
   const [practitioners, setPractitioners] = useState<Map<string, string>>(new Map());
@@ -88,13 +91,22 @@ export function EhrPage() {
     void fetchJson<Patient[]>('/api/ehr/patients', { headers: ehrFetchHeaders() })
       .then(setPatients)
       .catch((error: Error) => setNotice(`Unable to load patients: ${error.message}`));
+    void fetchJson<PatientListData[]>('/api/ehr/patient-lists', { headers: ehrFetchHeaders() })
+      .then((items) => {
+        setLists(items);
+        setListId((current) => current || items[0]?.id || '');
+      })
+      .catch((error: Error) => setNotice(`Unable to load patient lists: ${error.message}`));
   }, []);
   useEffect(() => {
+    if (!selectedId) return;
     void fetchJson<PatientChart>(`/api/ehr/patients/${selectedId}`, { headers: ehrFetchHeaders() })
       .then(setChart)
       .catch((error: Error) => setNotice(`Unable to load chart: ${error.message}`));
   }, [selectedId]);
   const compare = compareByPatient[selectedId] ?? defaultCompare();
+  const currentList = lists.find((item) => item.id === listId);
+  const listPatients = currentList ? currentList.patientIds.flatMap((id) => patients.filter((patient) => patient.id === id)) : patients;
   const storyboard = storyboardByPatient[selectedId] ?? { open: true };
   const toggleTask = async (task: Task) => {
     const response = await fetch(`/api/ehr/patients/${selectedId}/tasks/${task.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json', ...ehrFetchHeaders() }, body: JSON.stringify({ completed: !task.completed }) });
@@ -251,9 +263,9 @@ export function EhrPage() {
 
   return <div className="hyperspace">
     <nav className="global-toolbar"><button className="ehr-menu-button" onClick={() => announce('AiDA menu opened')}>AiDA <ChevronDown size={14} /></button><span className="toolbar-spacer" /><button onClick={() => announce('Demo logout is disabled')}><LogOut size={14} /> Log Out</button></nav>
-    <div className="workspace-tabs"><button className={showPatientList ? 'icon-tab list-tab selected-workspace' : 'icon-tab list-tab'} onClick={() => setShowPatientList(true)} aria-label="Patient Lists" title="Patient Lists"><List size={16} /></button>{openPatientIds.map((id) => { const patient = patients.find((item) => item.id === id); return patient ? <button key={id} className={id === selectedId && !showPatientList ? 'patient-tab selected-workspace' : 'patient-tab'} onClick={() => openChart(id)}>{patientName(patient)} <span className="workspace-tab-close" onClick={(event) => { event.stopPropagation(); closePatient(id); }}><X size={12} /></span></button> : null; })}{chart && !showPatientList && <button className="icon-tab sidebar-launch" onClick={() => (activities.includes('Sidebar') ? setActivity('Sidebar') : addCompareTab('Sidebar'))} aria-label="Open sidebar" title="Sidebar"><Sparkles size={16} /></button>}</div>
+    <div className="workspace-tabs"><button className={showPatientList ? 'icon-tab list-tab selected-workspace' : 'icon-tab list-tab'} onClick={() => setShowPatientList(true)} aria-label="Patient Lists" title="Patient Lists"><List size={16} /></button>{openPatientIds.map((id) => { const patient = patients.find((item) => item.id === id); const list = lists.find((item) => item.patientIds.includes(id)); return patient ? <button key={id} className={id === selectedId && !showPatientList ? 'patient-tab selected-workspace' : 'patient-tab'} onClick={() => openChart(id)} title={list?.name}><span>{patientName(patient)}{list && <span className="tab-stage">{list.name.split(' · ')[0]}</span>}</span> <span className="workspace-tab-close" onClick={(event) => { event.stopPropagation(); closePatient(id); }}><X size={12} /></span></button> : null; })}{chart && !showPatientList && <button className="icon-tab sidebar-launch" onClick={() => (activities.includes('Sidebar') ? setActivity('Sidebar') : addCompareTab('Sidebar'))} aria-label="Open sidebar" title="Sidebar"><Sparkles size={16} /></button>}</div>
     {notice && <Toast message={notice} />}
-    <main className="workspace">{showPatientList ? <>{listStoryboardOpen && <MyListsStoryboard patients={patients} selectedId={selectedId} onSelect={openChart} />}<PatientList patients={patients} selectedId={selectedId} onSelect={openChart} onAction={announce} /></> : chart ? <>{storyboard.open ? <Storyboard chart={chart} practitioners={practitioners} /> : <div className="storyboard-placeholder" />}<section className="patient-content" ref={centerRef}>
+    <main className="workspace">{showPatientList ? <>{listStoryboardOpen && <MyListsStoryboard lists={lists} patients={patients} listId={listId} selectedId={selectedId} onList={setListId} onSelect={openChart} />}<PatientList title={lists.find((item) => item.id === listId)?.name ?? 'My Patients'} patients={listPatients} selectedId={selectedId} onSelect={openChart} onAction={announce} /></> : chart ? <>{storyboard.open ? <Storyboard chart={chart} practitioners={practitioners} /> : <div className="storyboard-placeholder" />}<section className="patient-content" ref={centerRef}>
       <div className="activity-tabs" ref={centerTabsRef}><TabStrip dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('center', index)}>{activities.map((item) => <ActivityTabButton key={item} activity={item} location="center" selected={activity === item} onDragStart={() => startDockDrag(item, 'center')} onSelect={() => setActivity(item)} onContextMenu={(event) => { event.preventDefault(); moveTab(item, 'center', 'compare'); }} />)}</TabStrip><button className="tab-add-button" onClick={() => setPickerLocation('center')} aria-label="Add center window"><Plus size={18} /></button></div>
       {activities.length === 0 ? <EmptyState icon={<Plus size={28} />} title="No windows open" detail="Use the plus button to add one, or drag a tab here." /> : <ChartActivity key={sourceJump?.activity === activity ? `source-${sourceJump.count}` : 'center'} activity={activity} initialSubtab={sourceJump?.activity === activity ? sourceJump.subtab : undefined} initialRecordId={sourceJump?.activity === activity ? sourceJump.recordId : undefined} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCenterTab(activity)} nurseContext={nurseContext} onOpenSource={openSource} onSubtabChange={setCenterSubtab} onSubtabDragStart={(subtab) => startDockDrag(activity, 'center', subtab)} />}
     </section>{showCompare && <aside className="compare-pane" style={{ width: compare.width }}><div className="compare-resize-handle" onPointerDown={resizeCompare} role="separator" aria-label="Resize compare pane" /><div className="compare-tabs"><TabStrip dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('compare', index)}>{compare.activities.map((item) => <ActivityTabButton key={item} activity={item} location="compare" selected={compare.active === item} onDragStart={() => startDockDrag(item, 'compare')} onSelect={() => setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, active: item } }))} />)}</TabStrip></div><div className="compare-content" ref={compareContentRef}>{chart && compare.active ? <ChartActivity activity={compare.active} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCompareTab(compare.active as Activity)} initialSubtab={compare.activeSubtabs[compare.active]} compact nurseContext={nurseContext} onOpenSource={openSource} onSubtabDragStart={(subtab) => startDockDrag(compare.active as Activity, 'compare', subtab)} /> : <EmptyState icon={<Plus size={28} />} title="Empty compare pane" detail="Use the plus button to add a tab." />}</div></aside>}</> : null}</main>
@@ -265,9 +277,17 @@ export function EhrPage() {
   </div>;
 }
 
-function MyListsStoryboard({ patients, selectedId, onSelect }: { patients: Patient[]; selectedId: string; onSelect: (id: string) => void }) {
-  const [expanded, setExpanded] = useState(true);
-  return <aside className="storyboard list-storyboard"><h2>My Lists</h2><button className="list-tree-item" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>{expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}<List size={14} /> My Patients</button>{expanded && patients.map((patient) => <button key={patient.id} className={`list-tree-item list-tree-patient ${selectedId === patient.id ? 'list-tree-selected' : ''}`} onClick={() => onSelect(patient.id)}><User size={14} /> {patientName(patient)}</button>)}</aside>;
+// My Lists: one folder per patient list; picking a list fills the table, picking a patient opens the chart
+function MyListsStoryboard({ lists, patients, listId, selectedId, onList, onSelect }: { lists: PatientListData[]; patients: Patient[]; listId: string; selectedId: string; onList: (id: string) => void; onSelect: (id: string) => void }) {
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const toggle = (id: string) => setCollapsed((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  return <aside className="storyboard list-storyboard"><h2>My Lists</h2>{lists.map((list) => {
+    const open = !collapsed.includes(list.id);
+    return <div key={list.id}>
+      <button className={`list-tree-item ${listId === list.id ? 'list-tree-current' : ''}`} onClick={() => { onList(list.id); if (!open || listId === list.id) toggle(list.id); }} aria-expanded={open}>{open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}<List size={14} /> {list.name}</button>
+      {open && list.patientIds.flatMap((id) => patients.filter((patient) => patient.id === id)).map((patient) => <button key={patient.id} className={`list-tree-item list-tree-patient ${selectedId === patient.id ? 'list-tree-selected' : ''}`} onClick={() => onSelect(patient.id)}><User size={14} /> {patientName(patient)}</button>)}
+    </div>;
+  })}</aside>;
 }
 
 const encounterHours = (chart: PatientChart) => chart.encounter ? Math.floor((chartNow(chart) - new Date(chart.encounter.startedAt).getTime()) / 3_600_000) : -1;
@@ -315,7 +335,7 @@ const listColumns: { label: string; width: number; value: (chart: PatientChart, 
   { label: 'Attend Prov', width: 96, value: ({ patient }, practitioners) => practitioners.get(patient.profile.attendingId)?.name ?? '—' },
 ];
 
-function PatientList({ patients, selectedId, onSelect, onAction }: { patients: Patient[]; selectedId: string; onSelect: (id: string) => void; onAction: (message: string) => void }) {
+function PatientList({ title, patients, selectedId, onSelect, onAction }: { title: string; patients: Patient[]; selectedId: string; onSelect: (id: string) => void; onAction: (message: string) => void }) {
   const [filter, setFilter] = useState('');
   const [charts, setCharts] = useState<PatientChart[]>([]);
   const [practitioners, setPractitioners] = useState<Map<string, Practitioner>>(new Map());
@@ -354,7 +374,7 @@ function PatientList({ patients, selectedId, onSelect, onAction }: { patients: P
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', stop);
   };
-  return <section className="patient-list"><div className="list-header"><h1>My Patients</h1><span className="list-count">{patients.length} {patients.length === 1 ? 'Patient' : 'Patients'}</span><span className="toolbar-spacer" /><span className="list-refreshed">Refreshed just now</span><button className="list-refresh" onClick={() => setRefreshCount(refreshCount + 1)} aria-label="Refresh patient list" title="Refresh"><RefreshCw size={14} /></button><input placeholder="Search patients" value={filter} onChange={(event) => setFilter(event.target.value)} /></div><div className="list-table"><table style={{ minWidth: Object.values(widths).reduce((total, width) => total + width, 0) }}><colgroup>{listColumns.map((column) => <col key={column.label} style={{ width: widths[column.label] }} />)}<col /></colgroup><thead><tr>{listColumns.map((column) => <th key={column.label} aria-sort={sort.label === column.label ? (sort.ascending ? 'ascending' : 'descending') : 'none'}><button className="list-sort" onClick={() => toggleSort(column.label)}>{sort.label === column.label && (sort.ascending ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}{column.label}</button><span className="list-resize-handle" onPointerDown={(event) => resizeColumn(event, column.label)} role="separator" aria-label={`Resize ${column.label} column`} /></th>)}<th /></tr></thead><tbody>{visibleCharts.map((chart) => <tr key={chart.patient.id} className={selectedId === chart.patient.id ? 'row-selected' : ''} tabIndex={0} onClick={() => onSelect(chart.patient.id)} onKeyDown={(event) => { if (event.key === 'Enter') onSelect(chart.patient.id); }}>{listColumns.map((column) => <td key={column.label}>{column.value(chart, practitioners)}</td>)}<td /></tr>)}</tbody></table></div></section>;
+  return <section className="patient-list"><div className="list-header"><h1>{title}</h1><span className="list-count">{patients.length} {patients.length === 1 ? 'Patient' : 'Patients'}</span><span className="toolbar-spacer" /><span className="list-refreshed">Refreshed just now</span><button className="list-refresh" onClick={() => setRefreshCount(refreshCount + 1)} aria-label="Refresh patient list" title="Refresh"><RefreshCw size={14} /></button><input placeholder="Search patients" value={filter} onChange={(event) => setFilter(event.target.value)} /></div><div className="list-table"><table style={{ minWidth: Object.values(widths).reduce((total, width) => total + width, 0) }}><colgroup>{listColumns.map((column) => <col key={column.label} style={{ width: widths[column.label] }} />)}<col /></colgroup><thead><tr>{listColumns.map((column) => <th key={column.label} aria-sort={sort.label === column.label ? (sort.ascending ? 'ascending' : 'descending') : 'none'}><button className="list-sort" onClick={() => toggleSort(column.label)}>{sort.label === column.label && (sort.ascending ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}{column.label}</button><span className="list-resize-handle" onPointerDown={(event) => resizeColumn(event, column.label)} role="separator" aria-label={`Resize ${column.label} column`} /></th>)}<th /></tr></thead><tbody>{visibleCharts.map((chart) => <tr key={chart.patient.id} className={selectedId === chart.patient.id ? 'row-selected' : ''} tabIndex={0} onClick={() => onSelect(chart.patient.id)} onKeyDown={(event) => { if (event.key === 'Enter') onSelect(chart.patient.id); }}>{listColumns.map((column) => <td key={column.label}>{column.value(chart, practitioners)}</td>)}<td /></tr>)}</tbody></table></div></section>;
 }
 
 function Storyboard({ chart, practitioners }: { chart: PatientChart; practitioners: Map<string, string> }) {
@@ -363,7 +383,8 @@ function Storyboard({ chart, practitioners }: { chart: PatientChart; practitione
   const age = ageOf(patient);
   const sexLabel = { F: 'Female', M: 'Male', X: 'Other' }[patient.sex];
   const shortDate = (value: string) => new Date(value).toLocaleDateString();
-  const admittedDays = encounter ? Math.floor((Date.now() - new Date(encounter.startedAt).getTime()) / 86_400_000) + 1 : 0;
+  // Days since admission, counted to the chart's "now" so the demo stages read right on any day
+  const admittedDays = encounter ? Math.floor((chartNow(chart) - new Date(encounter.startedAt).getTime()) / 86_400_000) + 1 : 0;
   const weightKg = observations.find((item) => item.code.code === 'weight')?.value;
   const heightIn = profile.heightCm / 2.54;
   const bmi = weightKg ? weightKg / (profile.heightCm / 100) ** 2 : null;

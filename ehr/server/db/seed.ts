@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, rmSync, mkdirSync } from 'node:fs';
+import { readFileSync, rmSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { SQLInputValue } from 'node:sqlite';
@@ -8,6 +8,9 @@ import {
   intakeOutputSchema, ldaSchema, medicationSchema, noteSchema, observationSchema, orderSchema, patientSchema, practitionerSchema, reportSchema, taskSchema, worklistItemSchema,
 } from '@app/contracts';
 import { initializeDatabase } from '../src/repo.sqlite';
+import { anneBrooks } from '../data/seed/patients/anne-brooks';
+import { carlDavis } from '../data/seed/patients/carl-davis';
+import { sliceAt } from './timeline';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const serverDir = path.resolve(here, '..');
@@ -16,6 +19,8 @@ mkdirSync(path.dirname(dbPath), { recursive: true });
 rmSync(dbPath, { force: true });
 const db = new DatabaseSync(dbPath);
 initializeDatabase(db);
+// One transaction for the whole seed: per-row commits each sync to disk and take minutes
+db.exec('BEGIN');
 const insert = (table: string, columns: string[], values: SQLInputValue[]) => {
   db.prepare(`INSERT INTO ${table} (${columns.map((column) => `"${column}"`).join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`).run(...values);
 };
@@ -24,9 +29,16 @@ for (const item of JSON.parse(readFileSync(path.resolve(serverDir, 'data/seed/pr
   const practitioner = practitionerSchema.parse(item);
   insert('practitioners', practitionerColumns, [practitioner.id, practitioner.name, practitioner.role, practitioner.department]);
 }
-const patientDir = path.resolve(serverDir, 'data/seed/patients');
-for (const file of readdirSync(patientDir).filter((name) => name.endsWith('.json'))) {
-  const data = JSON.parse(readFileSync(path.join(patientDir, file), 'utf8'));
+// Each demo patient's stay is one timeline (data/seed/patients/*.ts), seeded as one patient per
+// discharge stage: anne-1 … anne-4, carl-1 … carl-4. Each stage gets a patient list.
+const timelines = [anneBrooks, carlDavis];
+const stageCount = timelines[0].stages.length;
+const charts = timelines.flatMap((timeline) => timeline.stages.map((_, index) => sliceAt(timeline, index)));
+for (let index = 0; index < stageCount; index++) {
+  const name = `Stage ${index + 1} · ${timelines[0].stages[index].name}`;
+  insert('patient_lists', ['id', 'name', 'position', 'patient_ids_json'], [`stage-${index + 1}`, name, index, JSON.stringify(timelines.map((timeline) => `${timeline.key}-${index + 1}`))]);
+}
+for (const data of charts) {
   const patient = patientSchema.parse(data.patient);
   insert('patients', ['id', 'mrn', 'name_json', 'birth_date', 'sex', 'allergies_json', 'code_status', 'profile_json', 'demographics_json', 'history_json'],
     [patient.id, patient.mrn, JSON.stringify(patient.name), patient.birthDate, patient.sex, JSON.stringify(patient.allergies), patient.codeStatus, JSON.stringify(patient.profile), JSON.stringify(patient.demographics), JSON.stringify(patient.history)]);
@@ -48,5 +60,6 @@ for (const file of readdirSync(patientDir).filter((name) => name.endsWith('.json
   for (const item of data.tasks) { const value = taskSchema.parse(item); insert('tasks', ['id', 'patient_id', 'label', 'completed', 'completed_by', 'completed_at'], [value.id, value.patientId, value.label, value.completed ? 1 : 0, value.completedBy, value.completedAt]); }
   for (const item of data.worklist) { const value = worklistItemSchema.parse(item); insert('worklist_items', ['id', 'patient_id', 'kind', 'label', 'due_at', 'completed_at'], [value.id, value.patientId, value.kind, value.label, value.dueAt, value.completedAt]); }
 }
+db.exec('COMMIT');
 db.close();
-console.log(`Seeded ${dbPath}`);
+console.log(`Seeded ${dbPath}: ${charts.length} stage patients from ${timelines.length} timelines`);
