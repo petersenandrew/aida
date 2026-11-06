@@ -329,3 +329,12 @@ button:disabled { opacity: .5; cursor: default; }
   .activity-tabs { height: 49px; }
   .global-toolbar button:nth-of-type(n+5) { display: none; }
 }
+
+/* Docking: while a tab is dragged, targets cover the panes (above the sidebar iframe) and a preview shows where it will land */
+.dock-target { position: fixed; z-index: 30; }
+.dock-preview { position: fixed; z-index: 31; pointer-events: none; border: 2px solid var(--color-primary); background: color-mix(in srgb, var(--color-primary) 14%, transparent); transition: left 120ms, width 120ms; }
+.tab-scroll { position: relative; }
+.tab-insert-marker { position: absolute; z-index: 5; top: 4px; bottom: 2px; width: 2px; margin-left: -2px; background: var(--color-primary); pointer-events: none; }
+body.dock-resizing { cursor: col-resize; user-select: none; }
+body.dock-resizing iframe { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .dock-preview { transition: none; } }
