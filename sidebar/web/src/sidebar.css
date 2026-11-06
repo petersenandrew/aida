@@ -8,7 +8,9 @@
 .toolbar-button:disabled { color: var(--color-text-muted); cursor: default; }
 .toolbar-button.on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-text-on-accent); }
 .stage-chip { flex: none; padding: 2px 8px; border-radius: 10px; background: var(--color-hover); color: var(--color-primary); font-size: 11px; font-weight: 600; text-transform: capitalize; cursor: help; }
-.stage-chip.stage-admitted, .stage-chip.stage-treating { background: var(--color-danger-tint); color: var(--color-danger); }
+.stage-chip.stage-admission { background: var(--color-danger-tint); color: var(--color-danger); }
+.stage-chip.stage-planning { background: #fdf3e2; color: #8a5a0c; }
+.stage-chip.stage-discharge { background: #e8f4ee; color: #22603f; }
 .spinning { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 /* Always takes its 3px so the layout doesn't jump when loading starts */

@@ -86,6 +86,13 @@ export function toSnapshot(chart: PatientChart, practitioners: Practitioner[]) {
         ...chart.orders.filter((item) => ['Labs', 'Imaging', 'Cardiology'].includes(item.category) && item.status === 'active').map((item) => ({ id: item.id, display: item.display, status: 'ordered', category: item.category })),
         ...chart.reports.filter((item) => item.status !== 'final').map((item) => ({ id: item.id, display: item.display, status: item.status as string, category: item.category as string })),
       ],
+      // Booked visits plus referral and equipment orders: what has to be lined up before the patient leaves
+      followUps: [
+        ...chart.encounters.filter((item) => item.status === 'planned').map((item) => ({ id: item.id, label: `${item.department} visit`, detail: `Booked ${item.startedAt.slice(5, 10).replace('-', '/')} ${item.startedAt.slice(11, 16)} · ${item.reason}` })),
+        ...chart.orders.filter((item) => ['Referrals', 'Equipment'].includes(item.category) && item.status !== 'discontinued').map((item) => ({ id: item.id, label: item.display, detail: item.status === 'pended' ? `Pended · ${item.detail}` : item.detail })),
+      ],
+      // Teaching documented for the patient and family, newest first; "abnormal" means not yet mastered
+      education: chart.assessments.filter((item) => item.group === 'Education').sort((a, b) => b.recordedAt.localeCompare(a.recordedAt)).map((item) => ({ id: item.id, at: item.recordedAt, finding: item.finding, open: item.abnormal })),
       // Whole notes, newest first, for the note highlights module
       notes: [...chart.notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((item) => ({ id: item.id, type: item.type, author: names.get(item.authorId) ?? item.authorId, createdAt: item.createdAt, status: item.status, text: item.text })),
     },

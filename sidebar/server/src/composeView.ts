@@ -6,11 +6,19 @@ import { isPrimary, listedFor, renderModule, sidebarModules, type ModuleContext,
 
 // What the nurse most needs at each stage, so the view shifts as the patient moves toward discharge.
 const stageFocus: Record<DischargeStage, string> = {
-  admitted: 'Admission safety and workup: out-of-range vitals and labs, running infusions and IV medications, allergies, code status, isolation, and results still pending.',
-  treating: 'Response to treatment: vital and lab trends, active medications, open orders.',
-  planning: 'Discharge preparation alongside ongoing care: open checklist items, the expected discharge date, teaching and follow-up still needed.',
-  ready: 'Getting the patient out the door: the remaining checklist items, held discharge orders and prescriptions, follow-up appointments.',
-  discharged: 'A short summary of the stay.',
+  admission: 'Admission safety and workup: allergies, code status and isolation, out-of-range vitals and labs, first doses and IV antibiotics due, results still pending, admission paperwork still open.',
+  treatment: 'Response to treatment: vital and lab trends, pain and PRN use, new findings in assessments and notes (delirium, wound, bowels), doses due, results that came back.',
+  planning: 'Discharge preparation alongside ongoing care: open checklist items, services and equipment still unconfirmed, teaching still to finish, medication changes, the target date.',
+  discharge: 'Getting the patient out the door today: checklist items still open, teach-back and return demonstrations, prescriptions, follow-up and home services not yet confirmed, lines to remove, last doses.',
+};
+
+// The same priorities as module ids, for the rule-based view: on Summary they set the order of
+// everything, elsewhere they rank the page's modules and pick up to two from other pages.
+export const stageModules: Record<DischargeStage, string[]> = {
+  admission: ['safety-alerts', 'allergies-code', 'latest-vitals', 'pending-results', 'meds-due', 'worklist', 'abnormal-labs', 'lines-drains', 'problems'],
+  treatment: ['vital-trends', 'lab-trends', 'abnormal-labs', 'meds-due', 'prn-medications', 'note-highlights', 'assessments', 'pending-results', 'open-orders', 'intake-output'],
+  planning: ['discharge-checklist', 'follow-ups', 'education', 'discharge-readiness', 'note-highlights', 'pending-results', 'meds-due', 'home-medications'],
+  discharge: ['discharge-checklist', 'follow-ups', 'education', 'lines-drains', 'meds-due', 'discharge-readiness', 'held-orders'],
 };
 
 const maxModules = 6;
@@ -92,20 +100,25 @@ export async function composeModule(model: ModelClient, ctx: ModuleContext, modu
   }
 }
 
-// The page's own modules in library order, the ones listing it explicitly first (on Summary, the
-// ones meant for Summary), then the rest
+// Modules in the order the stage puts them, then the ones listing the open page explicitly (on
+// Summary, the ones meant for Summary), then library order
 function fallbackOrder(ctx: ModuleContext, candidates: SidebarModule[]) {
+  const priority = stageModules[ctx.stage.stage];
+  const rank = (module: SidebarModule) => (priority.includes(module.id) ? priority.indexOf(module.id) : priority.length);
   const explicit = (module: SidebarModule) => listedFor(module, ctx.context);
-  return [...candidates.filter(explicit), ...candidates.filter((module) => !explicit(module))];
+  return [...candidates].sort((a, b) => rank(a) - rank(b) || Number(explicit(b)) - Number(explicit(a)));
 }
 
-// Without the model: the page brief, the page's own modules, and safety alerts when something is severe
+// Without the model: the page brief, the page's own modules in stage order, up to two modules the
+// stage puts first from other pages, and safety alerts when something is severe
 function fallbackPicks(ctx: ModuleContext, candidates: SidebarModule[]) {
   const ids = candidates.some((module) => module.id === 'page-brief') ? ['page-brief'] : [];
   for (const module of fallbackOrder(ctx, candidates)) {
     if (ids.length >= 5) break;
     if (module.id !== 'page-brief' && isPrimary(module, ctx.context) && (ctx.context.activity !== 'Summary' || module.pages !== 'all')) ids.push(module.id);
   }
+  const supplements = stageModules[ctx.stage.stage].slice(0, 3).flatMap((id) => candidates.filter((module) => module.id === id && !ids.includes(id) && !isPrimary(module, ctx.context)));
+  ids.push(...supplements.slice(0, maxSupplements).map((module) => module.id));
   const safety = candidates.find((module) => module.id === 'safety-alerts');
   const severe = safety?.build(ctx);
   if (safety && !ids.includes(safety.id) && severe && 'items' in severe && (severe.items as { severity?: string }[]).some((item) => item.severity === 'high')) ids.push(safety.id);

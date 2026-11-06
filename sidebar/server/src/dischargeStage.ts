@@ -11,18 +11,28 @@ type Indicator = {
 
 // What each stage means, sent to the model so it classifies against fixed definitions.
 export const stageDefinitions: Record<DischargeStage, string> = {
-  admitted: 'First day of the stay: initial workup and stabilization, results and admission tasks pending, discharge not yet in view.',
-  treating: 'Past the first day and under active treatment; discharge not yet being prepared.',
-  planning: 'Discharge is being prepared: the expected date is near or discharge orders are in, but several checklist items remain.',
-  ready: 'Discharge order is in and the checklist is done, or only the final bedside steps remain (such as reviewing the AVS or removing the IV).',
-  discharged: 'The patient has left and the encounter is finished.',
+  admission: 'Admission: the first day on the unit. Admission assessment and paperwork still open, first doses and workup under way, results still coming in. Discharge not yet discussed.',
+  treatment: 'Treatment underway: past the first day and responding to treatment (procedures done, therapy progressing, results returning). No target discharge date or discharge checklist yet.',
+  planning: 'Early discharge planning: a target discharge date or a discharge checklist exists. Services, equipment, teaching and follow-up are being arranged while care continues. No discharge order yet.',
+  discharge: 'Discharge execution: the discharge order is signed. What remains is finishing teach-back, prescriptions, handoffs and getting the patient out the door today.',
 };
 
-// Rule-based checks, ordered from early-stay signals to discharge signals. Placeholder list; replace with the real one later.
+const dateIn = (text: string) => text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+const dischargeOrder = (snapshot: PatientSnapshot) => snapshot.openOrders.find((item) => /discharge patient/i.test(item.display) && item.status === 'active');
+
+// Rule-based checks, ordered from early-stay signals to discharge signals
 export const dischargeIndicators: Indicator[] = [
   {
-    id: 'recently-admitted',
-    label: 'Admitted within the last 24 hours',
+    id: 'admission-docs-open',
+    label: 'Admission documentation still open',
+    check: ({ detail }) => {
+      const open = detail.openWorklist.filter((item) => item.kind === 'admission-documentation');
+      return { met: open.length > 0, evidence: open.length ? open.map((item) => item.label).join('; ') : 'Admission documentation complete' };
+    },
+  },
+  {
+    id: 'first-day',
+    label: 'Within 24 hours of admission',
     check: ({ encounter }) => {
       if (!encounter) return { met: false, evidence: 'No current encounter' };
       return { met: encounter.hoursSinceAdmission < 24, evidence: `Admitted ${encounter.hoursSinceAdmission} h ago` };
@@ -46,22 +56,21 @@ export const dischargeIndicators: Indicator[] = [
     },
   },
   {
-    id: 'discharge-order',
-    label: 'Discharge order entered',
-    check: ({ openOrders }) => {
-      const order = openOrders.find((item) => /discharge patient/i.test(item.display));
-      return { met: Boolean(order), evidence: order ? `${order.display} (${order.status})` : 'No discharge order' };
-    },
+    id: 'discharge-date-set',
+    label: 'Target discharge date set',
+    check: ({ patient }) => ({ met: Boolean(dateIn(patient.expectedDischarge)), evidence: patient.expectedDischarge || 'No expected discharge date' }),
   },
   {
-    id: 'expected-discharge-soon',
-    label: 'Expected discharge within 24 hours',
-    check: ({ patient, asOf }) => {
-      const match = patient.expectedDischarge.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-      if (!match || !asOf) return { met: false, evidence: patient.expectedDischarge || 'No expected discharge date' };
-      const expected = new Date(Number(match[3]), Number(match[1]) - 1, Number(match[2]));
-      const hoursAway = (expected.getTime() - new Date(asOf).getTime()) / 36e5;
-      return { met: hoursAway <= 24, evidence: patient.expectedDischarge };
+    id: 'checklist-started',
+    label: 'Discharge checklist started',
+    check: ({ tasks }) => ({ met: tasks.length > 0, evidence: tasks.length ? `${tasks.length} discharge tasks on the checklist` : 'No discharge checklist yet' }),
+  },
+  {
+    id: 'discharge-order',
+    label: 'Discharge order signed',
+    check: (snapshot) => {
+      const order = dischargeOrder(snapshot);
+      return { met: Boolean(order), evidence: order ? `${order.display} (${order.status})` : 'No discharge order' };
     },
   },
   {
@@ -69,7 +78,7 @@ export const dischargeIndicators: Indicator[] = [
     label: 'Discharge checklist complete',
     check: ({ tasks }) => {
       const remaining = tasks.filter((item) => !item.completed);
-      const evidence = `${tasks.length - remaining.length} of ${tasks.length} tasks complete${remaining.length ? `; remaining: ${remaining.map((item) => item.label).join(', ')}` : ''}`;
+      const evidence = tasks.length ? `${tasks.length - remaining.length} of ${tasks.length} tasks complete${remaining.length ? `; remaining: ${remaining.map((item) => item.label).join(', ')}` : ''}` : 'No discharge checklist yet';
       return { met: tasks.length > 0 && remaining.length === 0, evidence };
     },
   },
@@ -103,19 +112,14 @@ export async function assessDischargeStage(model: ModelClient, snapshot: Patient
   return stageAssessmentSchema.parse({ stage: result.stage, confidence: result.confidencePercent / 100, rationale: result.rationale, indicators });
 }
 
-// With the discharge order in, this many open checklist items still counts as ready: they're
-// usually the bedside steps done as the patient leaves, such as the AVS and IV removal.
-const finalStepsLeft = 2;
-
+// The latest signal wins: a signed discharge order, then discharge planning, then first-day work
 function fallbackStage(snapshot: PatientSnapshot, indicators: StageAssessment['indicators']): StageAssessment {
   const met = (id: string) => indicators.some((item) => item.id === id && item.met);
-  const remaining = snapshot.tasks.filter((item) => !item.completed).map((item) => item.label);
+  const remaining = snapshot.tasks.filter((item) => !item.completed);
   const [stage, rationale]: [DischargeStage, string] =
-    snapshot.encounter?.status === 'finished' ? ['discharged', 'Encounter is finished.']
-    : met('discharge-order') && remaining.length <= finalStepsLeft
-      ? ['ready', remaining.length ? `Discharge order is in; only final steps remain: ${remaining.join(', ')}.` : 'Discharge order is in and the checklist is complete.']
-    : met('discharge-order') || met('expected-discharge-soon') ? ['planning', `Discharge is ordered or expected soon; ${remaining.length} checklist items remain.`]
-    : met('recently-admitted') ? ['admitted', `Admitted within the last 24 hours${met('vitals-stable') ? '' : ' with vitals still out of range'}.`]
-    : ['treating', 'No discharge indicators met yet.'];
+    met('discharge-order') ? ['discharge', `Discharge order is signed; ${remaining.length} of ${snapshot.tasks.length} checklist items still open.`]
+    : met('checklist-started') || met('discharge-date-set') ? ['planning', `Discharge is being planned (${snapshot.patient.expectedDischarge}); ${remaining.length} checklist items open and no discharge order yet.`]
+    : met('admission-docs-open') || met('first-day') ? ['admission', `Admitted ${snapshot.encounter?.hoursSinceAdmission ?? '?'} h ago${met('admission-docs-open') ? ' with admission documentation still open' : ''}.`]
+    : ['treatment', 'Past the first day under active treatment; no target discharge date or discharge checklist yet.'];
   return { stage, confidence: 0.5, rationale, indicators };
 }

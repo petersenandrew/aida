@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { NurseContext } from '@app/contracts';
-import type { ModuleInfo, StageAssessment } from '@app/contracts/sidebar';
+import { dischargeStageLabels, type ModuleInfo, type StageAssessment } from '@app/contracts/sidebar';
 import type { UiComponent } from '@app/sidebar-catalog';
 import type { PatientSnapshot } from './snapshot';
 
@@ -93,7 +93,11 @@ function indicatorSources(ctx: ModuleContext, id: string): string[] {
   const { snapshot } = ctx;
   const encounter = snapshot.encounter ? [snapshot.encounter.id] : [];
   switch (id) {
-    case 'recently-admitted': return encounter;
+    case 'admission-docs-open': {
+      const open = snapshot.detail.openWorklist.filter((item) => item.kind === 'admission-documentation');
+      return open.length ? open.map((item) => item.id) : encounter;
+    }
+    case 'first-day': return encounter;
     case 'vitals-stable': {
       const abnormal = snapshot.latestVitals.filter((item) => item.abnormal);
       return (abnormal.length ? abnormal : snapshot.latestVitals).map((item) => item.id);
@@ -106,7 +110,8 @@ function indicatorSources(ctx: ModuleContext, id: string): string[] {
       const order = snapshot.openOrders.find((item) => /discharge patient/i.test(item.display));
       return order ? [order.id] : encounter;
     }
-    case 'expected-discharge-soon': return [snapshot.patient.id];
+    case 'discharge-date-set': return [snapshot.patient.id];
+    case 'checklist-started':
     case 'checklist-complete': return snapshot.tasks.map((item) => item.id);
     default: return [];
   }
@@ -142,10 +147,11 @@ export const sidebarModules: SidebarModule[] = [
       instructions: 'One or two sentences, under 45 words, on what the nurse should notice or do on this page, using only "facts". Tone "warning" only for something to act on now. Put the record ids you used in "sources", never in "body".',
       input: (ctx) => ({ facts: pageFacts(ctx).map(({ module, component }) => ({ module: module.title, ...stripModule(component) })) }),
       output: z.object({ body: z.string(), tone: z.enum(['info', 'warning']), sources: z.array(z.string()) }),
-      // Small models sometimes spill JSON into the text; the rule-built brief is better than that
+      // Small models sometimes spill JSON, a "Sources:" list or record ids ("carl-1-mar-090") into the
+      // text; the rule-built brief is better than that
       toComponent: (output, ctx) => {
-        if (/[{}]|"sources"/.test(output.body)) {
-          ctx.warnings.push('page-brief: model text held stray JSON; used the rule-built brief');
+        if (/[{}]|"sources"|\bsources?\s*:/i.test(output.body) || /\b[a-z]+-\d+-[a-z]+-[a-z0-9]+\b/i.test(output.body)) {
+          ctx.warnings.push('page-brief: model text held stray JSON or record ids; used the rule-built brief');
           return null;
         }
         return { type: 'note', module: '', title: 'What matters here', ...output };
@@ -406,7 +412,26 @@ export const sidebarModules: SidebarModule[] = [
     description: 'The discharge stage and each readiness indicator, met or not, with its evidence.',
     pages: [{ activity: 'Navigators', subtab: 'Discharge' }],
     summary: ({ stage }) => `Stage ${stage.stage}: ${stage.indicators.filter((item) => item.met).length} of ${stage.indicators.length} indicators met`,
-    build: (ctx) => list('checklist', `Discharge readiness · ${ctx.stage.stage}`, ctx.stage.indicators.map((item) => ({ label: item.label, done: item.met, detail: item.evidence, sources: indicatorSources(ctx, item.id) }))),
+    build: (ctx) => list('checklist', `Discharge readiness · ${dischargeStageLabels[ctx.stage.stage]}`, ctx.stage.indicators.map((item) => ({ label: item.label, done: item.met, detail: item.evidence, sources: indicatorSources(ctx, item.id) }))),
+  },
+  {
+    id: 'follow-ups',
+    title: 'Follow-up & services',
+    description: 'Booked appointments and the referrals, home services and equipment being arranged, with their status.',
+    pages: [{ activity: 'Navigators', subtab: 'Discharge' }, { activity: 'Chart Review', subtab: 'Referrals' }, { activity: 'Teams', subtab: 'Care Team' }],
+    summary: ({ snapshot }) => (snapshot.detail.followUps.length ? `${count(snapshot.detail.followUps.length, 'follow-up or service')}: ${snapshot.detail.followUps.slice(0, 3).map((item) => item.label).join(', ')}` : ''),
+    build: ({ snapshot }) => list('fields', 'Follow-up & services', snapshot.detail.followUps.map((item) => ({ label: item.label, value: item.detail, sources: [item.id] }))),
+  },
+  {
+    id: 'education',
+    title: 'Teaching & teach-back',
+    description: 'Teaching documented for the patient and family, newest first; open items still need a return demonstration or teach-back.',
+    pages: [{ activity: 'Flowsheets', subtab: 'Education' }, { activity: 'Navigators', subtab: 'Discharge' }],
+    summary: ({ snapshot }) => {
+      const open = snapshot.detail.education.filter((item) => item.open).length;
+      return snapshot.detail.education.length ? `${count(snapshot.detail.education.length, 'teaching record')}${open ? `, ${open} not yet mastered` : ''}` : '';
+    },
+    build: ({ snapshot }) => list('timeline', 'Teaching & teach-back', snapshot.detail.education.slice(0, 6).map((item) => ({ at: item.at, text: item.finding, status: item.open ? 'due' as const : 'done' as const, sources: [item.id] }))),
   },
   {
     id: 'allergies-code',
