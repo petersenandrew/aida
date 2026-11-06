@@ -19,53 +19,41 @@ const maxSupplements = 2;
 
 const isAbort = (error: unknown) => error instanceof Error && error.name === 'AbortError';
 
-// Picks the modules for the page the nurse has open, mostly ones about that page, and has the model
-// write the ones that need judgment. Everything else is built by rules (see modules.ts).
+// Picks the modules for the page the nurse has open, mostly ones about that page, then has the model
+// write the ones that need judgment, one call each. Everything else is built by rules (see modules.ts).
+// Picking and writing are separate calls because small local models skip optional fields: asked
+// for both at once, they list ids and write nothing.
 export async function composeView(model: ModelClient, ctx: ModuleContext, hidden: string[]): Promise<UiComponent[]> {
   const summaries = new Map(sidebarModules.map((module) => [module.id, module.summary(ctx)]));
-  // Model-written modules from other pages are left out: their input would crowd the prompt. They can still be added by hand.
-  const candidates = sidebarModules.filter((module) => !hidden.includes(module.id) && summaries.get(module.id) && (!module.ai || isPrimary(module, ctx.context) || module.id === 'safety-alerts'));
+  const candidates = sidebarModules.filter((module) => !hidden.includes(module.id) && summaries.get(module.id));
   if (candidates.length === 0) return [];
   const primary = (module: SidebarModule) => isPrimary(module, ctx.context);
-  const writers = candidates.filter((module) => module.ai);
-  const schema = z.object({
-    modules: z.array(z.enum(candidates.map((module) => module.id) as [string, ...string[]])).describe('Ids of the modules to show, most important first.'),
-    ...Object.fromEntries(writers.map((module) => [module.id, module.ai!.output.optional().describe(`Content for "${module.id}", only if it is in "modules".`)])),
-  });
-  let result: { modules: string[] } & Record<string, unknown>;
+  const schema = z.object({ modules: z.array(z.enum(candidates.map((module) => module.id) as [string, ...string[]])).describe('Ids of the modules to show, most important first.') });
+  let ids: string[];
   try {
-    ({ object: result } = await model.generateObject({
+    ({ object: { modules: ids } } = await model.generateObject({
       task: 'compose-view',
       system: [
         'You arrange a nurse-facing sidebar for an inpatient EHR. It is made of modules: pick 3 to 6 from "modules", most important first.',
         `The sidebar is about the page the nurse has open, so most picks must be modules with "primary": true. Add at most ${maxSupplements} others, only when the discharge-stage focus makes them urgent.`,
-        'Modules with "write" need content from you: for each one you pick, fill the field named by its id as "write" says, using only its "input". Every "sources" list holds the "id" values of the records that directly state the fact.',
-        'Modules without "write" are filled from the chart automatically; just list their ids.',
-        'Answer with JSON matching the schema.',
+        'Use "now" to judge what each module would show. Answer with JSON matching the schema.',
       ].join(' '),
       prompt: JSON.stringify({
         page: ctx.context,
         stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale },
         focus: stageFocus[ctx.stage.stage],
-        modules: candidates.map((module) => ({
-          id: module.id,
-          title: module.title,
-          about: module.description,
-          primary: primary(module),
-          now: summaries.get(module.id),
-          ...(module.ai ? { write: module.ai.instructions, input: module.ai.input(ctx) } : {}),
-        })),
+        modules: candidates.map((module) => ({ id: module.id, title: module.title, about: module.description, primary: primary(module), now: summaries.get(module.id) })),
       }),
       schema,
       fallback: () => ({ modules: fallbackPicks(ctx, candidates) }),
-    }) as { object: typeof result });
+    }));
   } catch (error) {
     if (isAbort(error)) throw error;
     ctx.warnings.push(`compose-view failed (${error instanceof Error ? error.message : String(error)}); showing rule-based modules`);
-    result = { modules: fallbackPicks(ctx, candidates) };
+    ids = fallbackPicks(ctx, candidates);
   }
 
-  const picked = [...new Set(result.modules)].flatMap((id) => candidates.filter((module) => module.id === id));
+  const picked = [...new Set(ids)].flatMap((id) => candidates.filter((module) => module.id === id));
   let supplements = 0;
   const picks = picked.filter((module) => primary(module) || ++supplements <= maxSupplements);
   // However the model chose, the open page leads: top up with its own modules
@@ -74,10 +62,10 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, hidden
     if (picks.filter(primary).length >= wanted) break;
     if (primary(module) && !picks.includes(module)) picks.push(module);
   }
-  return picks.slice(0, maxModules).flatMap((module) => {
-    const component = renderModule(module, ctx, result[module.id]);
-    return component ? [component] : [];
-  });
+  // The page's own modules first, in the model's order; supplements after them
+  const ordered = [...picks.filter(primary), ...picks.filter((module) => !primary(module))];
+  const components = await Promise.all(ordered.slice(0, maxModules).map((module) => composeModule(model, ctx, module)));
+  return components.filter((component): component is UiComponent => component !== null);
 }
 
 // Writes one module on its own, for "Add module" and for refreshing a pinned or locked one.
@@ -91,7 +79,9 @@ export async function composeModule(model: ModelClient, ctx: ModuleContext, modu
         'Every "sources" list holds the "id" values of the records that directly state the fact. Answer with JSON matching the schema.',
       ].join(' '),
       prompt: JSON.stringify({ page: ctx.context, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale }, write: module.ai.instructions, input: module.ai.input(ctx) }),
-      schema: module.ai.output.nullable(),
+      // Required, so the model has to write it. The offline stub answers with the fallback unchecked,
+      // and null there means "use the rule-built version".
+      schema: module.ai.output,
       fallback: () => null,
     });
     return renderModule(module, ctx, object);

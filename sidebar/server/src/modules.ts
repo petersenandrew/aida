@@ -139,10 +139,17 @@ export const sidebarModules: SidebarModule[] = [
       return { type: 'note', module: '', title: 'What matters here', body: `${lines.join('. ')}.`, tone: 'info', sources: facts.slice(0, 2).flatMap(({ component }) => citedIds(component).slice(0, 2)) };
     },
     ai: writes({
-      instructions: 'One or two sentences, under 45 words, on what the nurse should notice or do on this page, using only "facts". Tone "warning" only for something to act on now. In "sources", list the record ids you used.',
+      instructions: 'One or two sentences, under 45 words, on what the nurse should notice or do on this page, using only "facts". Tone "warning" only for something to act on now. Put the record ids you used in "sources", never in "body".',
       input: (ctx) => ({ facts: pageFacts(ctx).map(({ module, component }) => ({ module: module.title, ...stripModule(component) })) }),
       output: z.object({ body: z.string(), tone: z.enum(['info', 'warning']), sources: z.array(z.string()) }),
-      toComponent: (output) => ({ type: 'note', module: '', title: 'What matters here', ...output }),
+      // Small models sometimes spill JSON into the text; the rule-built brief is better than that
+      toComponent: (output, ctx) => {
+        if (/[{}]|"sources"/.test(output.body)) {
+          ctx.warnings.push('page-brief: model text held stray JSON; used the rule-built brief');
+          return null;
+        }
+        return { type: 'note', module: '', title: 'What matters here', ...output };
+      },
     }),
   },
   {
@@ -156,10 +163,14 @@ export const sidebarModules: SidebarModule[] = [
     },
     build: (ctx) => list('alerts', 'Safety alerts', safetyConcerns(ctx).slice(0, 6)),
     ai: writes({
-      instructions: 'Rank the "concerns" that matter most for this patient now, at most 5, most severe first. Rewrite each as a short phrase if it helps, and keep the "sources" of the concern it came from. Drop any that are not a safety issue.',
-      input: (ctx) => ({ concerns: safetyConcerns(ctx), problems: ctx.snapshot.conditions.map((item) => item.display) }),
-      output: z.object({ items: z.array(z.object({ text: z.string(), severity: z.enum(['high', 'medium', 'low']), sources: z.array(z.string()) })).max(5) }),
-      toComponent: (output) => list('alerts', 'Safety alerts', output.items),
+      // The model only chooses and orders; the wording stays the rules', so it can't invent a finding
+      instructions: 'Choose the "concerns" that matter most for this patient now, at most 5, most urgent first, and answer with their "n" numbers.',
+      input: (ctx) => ({ concerns: safetyConcerns(ctx).map(({ text, severity }, n) => ({ n, text, severity })), problems: ctx.snapshot.conditions.map((item) => item.display) }),
+      output: z.object({ picks: z.array(z.number().int()).max(5) }),
+      toComponent: (output, ctx) => {
+        const concerns = safetyConcerns(ctx);
+        return list('alerts', 'Safety alerts', [...new Set(output.picks)].flatMap((n) => (concerns[n] ? [concerns[n]] : [])));
+      },
     }),
   },
   {
