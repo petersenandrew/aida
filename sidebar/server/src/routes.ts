@@ -10,7 +10,7 @@ import { EhrNotFoundError, ehrClient } from './ehrClient';
 import type { SidebarModels } from './model';
 import type { ModuleContext } from './modules';
 import { toSnapshot } from './snapshot';
-import { chartSources, resolveSources } from './sources';
+import { chartSources, markNew, recordTimes, resolveSources } from './sources';
 
 type Built = { key: string; stage: StageAssessment; components: UiComponent[]; sources: Record<string, ChartSource>; generatedAt: string };
 
@@ -54,8 +54,10 @@ export function createSidebarRouter(models: SidebarModels) {
   let requestCount = 0;
 
   // The work both routes share: the request's bookkeeping, the chart, and the discharge stage.
-  // run() answers the request with its result, or with the error the way the sidebar expects.
-  function handle(res: Response, patientId: string, what: string, refresh: boolean, run: (job: Job) => Promise<object>) {
+  // run() answers the request with its result, or with the error the way the sidebar expects. When
+  // streaming, the answer is one JSON line per event (see viewStreamEventSchema) and job.send adds
+  // lines before the result.
+  function handle(res: Response, patientId: string, what: string, refresh: boolean, run: (job: Job) => Promise<object>, stream = false) {
     const steps: DebugStep[] = [];
     const label = `${patientId} ${what}`;
     const requestId = `r${++requestCount}`;
@@ -65,7 +67,17 @@ export function createSidebarRouter(models: SidebarModels) {
     res.on('close', () => {
       if (!res.writableFinished) cancel.abort();
     });
-    const job: Job = { steps, label, refresh, load: async (context) => {
+    if (stream) {
+      res.set({ 'content-type': 'application/x-ndjson', 'cache-control': 'no-cache' });
+      res.flushHeaders();
+    }
+    const send = (event: object) => res.write(`${JSON.stringify(event)}\n`);
+    // A failure the way the sidebar expects it: an error line when streaming, otherwise a status
+    const fail = (status: number, error: string, debug?: DebugStep[]) => {
+      if (stream) res.end(`${JSON.stringify({ event: 'error', error, debug })}\n`);
+      else res.status(status).json({ error, debug });
+    };
+    const job: Job = { steps, label, refresh, send: stream ? send : undefined, load: async (context) => {
       emit({ patientId, kind: 'start', step: `${requestId}:chart`, message: 'Fetching chart from EHR' });
       const [chart, practitioners] = await Promise.all([ehrClient.getPatientChart(patientId), ehrClient.getPractitioners()]);
       const snapshot = toSnapshot(chart, practitioners);
@@ -86,11 +98,13 @@ export function createSidebarRouter(models: SidebarModels) {
     } };
     emit({ patientId, kind: 'info', message: `Request ${requestId} for ${what}${refresh ? ' (refresh)' : ''}` });
     run(job).then((body) => {
-      res.json({ ...body, debug: debugEnabled ? steps : undefined });
+      const full = { ...body, debug: debugEnabled ? steps : undefined };
+      if (stream) res.end(`${JSON.stringify({ event: 'view', view: full })}\n`);
+      else res.json(full);
       emit({ patientId, kind: 'info', message: `Sent ${what} · ${Math.round(performance.now() - started)} ms total` });
     }).catch((error) => {
       if (error instanceof EhrNotFoundError) {
-        res.status(404).json({ error: 'Patient not found' });
+        fail(404, 'Patient not found');
         return;
       }
       if (cancel.signal.aborted) {
@@ -102,7 +116,7 @@ export function createSidebarRouter(models: SidebarModels) {
       const message = error instanceof Error ? error.message : 'Sidebar request failed';
       // Uses the chart step so it also ends that spinner when the EHR fetch is what failed
       emit({ patientId, kind: 'error', step: `${requestId}:chart`, message: `Request failed: ${message}` });
-      res.status(502).json({ error: message, debug: debugEnabled ? steps : undefined });
+      fail(502, message, debugEnabled ? steps : undefined);
     });
   }
 
@@ -124,10 +138,12 @@ export function createSidebarRouter(models: SidebarModels) {
       return;
     }
     const { patientId } = req.params;
-    const { context, hidden, kept } = parsed.data;
-    // ?refresh=true is the sidebar's refresh button: skip the caches and ask the models again
+    const { context, hidden, kept, seenThrough } = parsed.data;
+    // ?refresh=true is the sidebar's refresh button: skip the caches and ask the models again.
+    // ?stream=1 sends each module as soon as it's written, then the finished view.
     handle(res, patientId, placeOf(context), req.query.refresh === 'true', async (job) => {
       const { chart, key, chartVersion, stage, ctx, model } = await job.load(context);
+      const times = recordTimes(chart);
       const viewKey = JSON.stringify([patientId, context.activity, context.subtab, [...hidden].sort(), kept]);
       const cached = views.get(viewKey);
       // A view built from an older stage (e.g. after a refresh on another tab) is stale even if the chart isn't
@@ -137,11 +153,18 @@ export function createSidebarRouter(models: SidebarModels) {
         record(job.steps, job.label, { task: 'compose-view', model: model.id, cached: true, ms: 0, output: { components: view.components } });
         emit({ patientId, kind: 'info', message: 'compose-view reused from cache (chart and stage unchanged)' });
       } else {
-        view = { key, stage, ...finish(job, patientId, ctx, chart, await composeView(model, ctx, hidden, kept)) };
+        const index = chartSources(chart);
+        const onModule = job.send && ((component: UiComponent) => {
+          const { components: [resolved], sources } = resolveSources([component], index);
+          job.send!({ event: 'module', component: markNew([resolved], times, seenThrough)[0], sources });
+        });
+        view = { key, stage, ...finish(job, patientId, ctx, chart, await composeView(model, ctx, hidden, kept, onModule)) };
         views.set(viewKey, view);
       }
-      return sidebarViewSchema.parse({ patientId, context, stage, components: view.components, sources: view.sources, chartVersion, generatedAt: view.generatedAt });
-    });
+      // Marked after the cache: what is new depends on the nurse, not just the chart
+      const components = markNew(view.components, times, seenThrough);
+      return sidebarViewSchema.parse({ patientId, context, stage, components, sources: view.sources, chartVersion, asOf: ctx.snapshot.asOf, generatedAt: view.generatedAt });
+    }, req.query.stream === '1');
   });
 
   // One module the nurse asked for in their own words. Not cached: each ask is its own question.
@@ -152,12 +175,13 @@ export function createSidebarRouter(models: SidebarModels) {
       return;
     }
     const { patientId } = req.params;
-    const { context, request } = parsed.data;
+    const { context, request, seenThrough } = parsed.data;
     handle(res, patientId, `module "${request.slice(0, 40)}"`, false, async (job) => {
       const { chart, chartVersion, ctx, model } = await job.load(context);
       const component = await composeModule(model, ctx, request);
       const built = finish(job, patientId, ctx, chart, component ? [component] : []);
-      return moduleResponseSchema.parse({ patientId, component: built.components[0] ?? null, sources: built.sources, chartVersion, generatedAt: built.generatedAt });
+      const [marked] = markNew(built.components, recordTimes(chart), seenThrough);
+      return moduleResponseSchema.parse({ patientId, component: marked ?? null, sources: built.sources, chartVersion, generatedAt: built.generatedAt });
     });
   });
 
@@ -168,5 +192,7 @@ type Job = {
   steps: DebugStep[];
   label: string;
   refresh: boolean;
+  // Adds a line to a streamed answer; undefined when the request isn't streamed
+  send?: (event: object) => void;
   load: (context: NurseContext) => Promise<{ chart: PatientChart; key: string; chartVersion: string; stage: StageAssessment; ctx: ModuleContext; model: ReturnType<typeof traced> }>;
 };

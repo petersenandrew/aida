@@ -27,6 +27,24 @@ type Frozen = { reason: 'manual'; context: NurseContext } | { reason: 'source'; 
 // A module the nurse asked for, shown until the next view regenerates it
 type Asked = { component: UiComponent; sources: Record<string, ChartSource> };
 
+// The chart time the nurse had seen when they last had this patient open. Facts charted after it are
+// marked new. Kept in this browser only; without storage, nothing is new until the chart changes.
+const seenKey = (id: string | null) => `aida-sidebar-seen:${id}`;
+function readSeen(id: string | null) {
+  try {
+    return id ? localStorage.getItem(seenKey(id)) : null;
+  } catch {
+    return null;
+  }
+}
+function writeSeen(id: string | null, asOf: string) {
+  try {
+    if (id) localStorage.setItem(seenKey(id), asOf);
+  } catch {
+    // Storage is blocked; the baseline lasts until the sidebar reloads
+  }
+}
+
 export function SidebarApp() {
   const [tab, setTab] = useState(tabs[0]);
   const context = useNurseContext();
@@ -41,7 +59,15 @@ export function SidebarApp() {
   const { locked, collapsed } = modules.layout;
   // Locked first, then this page's pinned ones; the model regenerates each with every view
   const kept = [...locked, ...pinned.filter((item) => !locked.some((lock) => lock.id === item.id))];
-  const { view, loading, error, debug, refresh } = useSidebarView(patientId, viewContext, hidden, kept);
+  const [seenThrough, setSeenThrough] = useState(() => readSeen(patientId));
+  const { view, partial, loading, error, debug, refresh } = useSidebarView(patientId, viewContext, hidden, kept, seenThrough);
+  // The first time the nurse opens this patient, what loads is the baseline; the chart time is saved
+  // for next time, so their next session shows what was charted since
+  useEffect(() => {
+    if (!view) return;
+    setSeenThrough((current) => current ?? view.asOf);
+    writeSeen(patientId, view.asOf);
+  }, [view]);
   const debugEnabled = useDebugStream(patientId);
   const [undo, setUndo] = useState<{ title: string; layout: ModuleLayout } | null>(null);
   const undoTimer = useRef<number | undefined>(undefined);
@@ -66,13 +92,16 @@ export function SidebarApp() {
     undoTimer.current = window.setTimeout(() => setUndo(null), 6000);
   };
 
+  // Modules stream in: once the first arrives, the new tab's modules replace the previous tab's
+  const streaming = Boolean(loading && partial?.components.length);
+  const live = streaming ? partial : view;
   // Kept modules in the nurse's order, then the view's own picks; a module appears once
-  const viewIds = view?.components.map((component) => component.module) ?? [];
+  const viewIds = live?.components.map((component) => component.module) ?? [];
   const order = [...new Set([...kept.map((item) => item.id), ...viewIds])].filter((id) => !hidden.includes(id) || locked.some((item) => item.id === id));
   const contentOf = (id: string): Asked | null => {
-    const fromView = view?.components.find((component) => component.module === id);
-    if (fromView && view) return { component: fromView, sources: view.sources };
-    return asked[id] ?? null;
+    const fromView = live?.components.find((component) => component.module === id);
+    if (fromView && live) return { component: fromView, sources: live.sources };
+    return streaming ? null : asked[id] ?? null;
   };
 
   return <main className="sidebar-app">
@@ -101,10 +130,11 @@ export function SidebarApp() {
     </div>}
     {!patientId ? <EmptyState icon="?" title="No patient selected" detail="Open the sidebar from a patient chart." />
       : error && !view ? <EmptyState icon="!" title="Unable to load the sidebar" detail={error} />
-      // While the next tab loads, the previous tab's cards stay visible but faded so they don't read as current
-      : view ? <>
+      // While the next tab loads, the previous tab's cards stay visible but faded so they don't read as
+      // current, until the new tab's first module arrives
+      : view || streaming ? <>
         {error && <p className="module-status error">Couldn't update: {error}</p>}
-        <div className={loading ? 'module-grid stale-view' : 'module-grid'} aria-busy={loading}>
+        <div className={loading && !streaming ? 'module-grid stale-view' : 'module-grid'} aria-busy={loading}>
           {order.map((id) => {
             const content = contentOf(id);
             const intent = content ? intentOf(content.component) : kept.find((item) => item.id === id)!;
@@ -116,8 +146,9 @@ export function SidebarApp() {
               {content && <ModuleBody component={content.component} sources={content.sources} onOpenSource={openSource} />}
             </ModuleCard>;
           })}
+          {streaming && <div className="module-writing" role="status">Writing the next module…</div>}
         </div>
-        <AskModule context={viewContext} onModule={(component, sources) => {
+        <AskModule context={viewContext} seenThrough={seenThrough} onModule={(component, sources) => {
           setAsked((current) => ({ ...current, [component.module]: { component, sources } }));
           modules.keep(page, intentOf(component));
         }} />
@@ -133,7 +164,7 @@ export function SidebarApp() {
 
 // Asks the model for one more module in the nurse's own words. It's pinned to this page, so later
 // views regenerate it from the current chart.
-function AskModule({ context, onModule }: { context: NurseContext; onModule: (component: UiComponent, sources: Record<string, ChartSource>) => void }) {
+function AskModule({ context, seenThrough, onModule }: { context: NurseContext; seenThrough: string | null; onModule: (component: UiComponent, sources: Record<string, ChartSource>) => void }) {
   const [request, setRequest] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -148,7 +179,7 @@ function AskModule({ context, onModule }: { context: NurseContext; onModule: (co
       const response = await fetch(`/api/sidebar/patients/${encodeURIComponent(patientId)}/modules`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ context, request: request.trim() }),
+        body: JSON.stringify({ context, request: request.trim(), seenThrough }),
       });
       const body = await response.json().catch(() => null);
       if (!response.ok) throw new Error(sidebarErrorSchema.safeParse(body).data?.error ?? `${response.status} ${response.statusText}`);

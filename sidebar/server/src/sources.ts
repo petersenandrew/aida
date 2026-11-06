@@ -61,6 +61,43 @@ const worklistPlace: Record<PatientChart['worklist'][number]['kind'], NurseConte
   'admission-documentation': at('Navigators', 'Admission'),
 };
 
+// When each chart record was last charted (written, given, resulted, completed or ended), by id
+export function recordTimes(chart: PatientChart) {
+  const times = new Map<string, string>();
+  const set = (id: string, ...stamps: (string | null | undefined)[]) => {
+    const latest = stamps.filter((stamp): stamp is string => Boolean(stamp)).sort().at(-1);
+    if (latest) times.set(id, latest);
+  };
+  for (const item of chart.conditions) set(item.id, item.notedAt);
+  for (const item of chart.observations) set(item.id, item.effectiveAt);
+  for (const item of chart.medications) set(item.id, item.startedAt, item.endedAt);
+  for (const item of chart.administrations) set(item.id, item.administeredAt);
+  for (const item of chart.orders) set(item.id, item.orderedAt, item.endedAt);
+  for (const item of chart.tasks) set(item.id, item.completedAt);
+  for (const item of chart.notes) set(item.id, item.createdAt);
+  for (const item of chart.reports) set(item.id, item.performedAt);
+  for (const item of chart.assessments) set(item.id, item.recordedAt);
+  for (const item of chart.intakeOutput) set(item.id, item.recordedAt);
+  for (const item of chart.ldas) set(item.id, item.placedAt, item.removedAt);
+  for (const item of chart.worklist) set(item.id, item.completedAt);
+  return times;
+}
+
+// Marks a fact new when a record it cites was charted after the chart time the nurse had already
+// seen. The server decides this, not the model, so "new" means new to this nurse: nothing is new
+// the first time they open the patient (seenThrough is null), and a result that comes back while
+// they work is.
+export function markNew(components: UiComponent[], times: Map<string, string>, seenThrough: string | null): UiComponent[] {
+  const fresh = (refs: string[]) => (seenThrough && refs.some((ref) => (times.get(ref) ?? '') > seenThrough) ? true : undefined);
+  return components.map((component) => {
+    if (component.type === 'stat') return { ...component, changed: fresh(component.sources) };
+    if (component.type === 'fields' || component.type === 'checklist' || component.type === 'timeline' || component.type === 'bullets') {
+      return { ...component, items: component.items.map((item) => ({ ...item, changed: fresh(item.sources) })) } as UiComponent;
+    }
+    return component;
+  });
+}
+
 // Checks every citation against the chart. Ids that match no record are removed, which leaves the
 // item flagged as unsourced in the sidebar rather than linking somewhere wrong.
 export function resolveSources(components: UiComponent[], index: Map<string, ChartSource>) {

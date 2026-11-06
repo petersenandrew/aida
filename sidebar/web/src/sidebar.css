@@ -41,6 +41,10 @@
 .module-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 8px; padding: 8px 8px 0; }
 .module-grid > .module-card { grid-column: 1 / -1; }
 .module-grid > .module-card.tile { grid-column: auto; }
+/* Shown at the end of the grid while the rest of a view streams in */
+.module-writing { grid-column: 1 / -1; padding: 10px; border: 1px dashed var(--color-border); border-radius: 6px; color: var(--color-text-muted); font-size: 12px; animation: writing-pulse 1.4s ease-in-out infinite; }
+@keyframes writing-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .module-writing { animation: none; } }
 .module-card { position: relative; overflow: hidden; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); box-shadow: 0 1px 2px #17202b0d; }
 .module-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: transparent; }
 .module-card.pinned::before, .module-card.locked::before { background: var(--color-primary); }
@@ -78,10 +82,9 @@
 .stat-tile.good .stat-value { color: var(--color-good); }
 .stat-tile.warning .stat-value { color: var(--color-warning); }
 .stat-tile.critical .stat-value { color: var(--color-danger); }
-.module-card.tile:has(.stat-tile.changed) { background: var(--color-changed-tint); }
 /* Changed in the last 24 hours, and the "new" tag */
 .new-tag { flex: none; padding: 0 4px; border-radius: 3px; background: var(--color-changed); color: #5c4400; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
-.sourced-row.changed, .generated-checklist li.changed, .generated-bullets li.changed, .generated-timeline li.changed { background: var(--color-changed-tint); }
+.row.changed { background: var(--color-changed-tint); }
 /* Ask for a module */
 .ask-module { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px; padding: 6px 8px; border: 1px dashed var(--color-border-control); border-radius: 6px; }
 .ask-module:focus-within { border-color: var(--color-primary); border-style: solid; }
@@ -94,53 +97,55 @@
 .undo-bar { position: sticky; bottom: 8px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 8px 8px; padding: 8px 10px; border-radius: 6px; background: var(--color-text-strong); color: var(--color-text-on-accent); font-size: 12px; box-shadow: var(--shadow-overlay); }
 .undo-bar button { padding: 2px 8px; border: 1px solid #ffffff66; border-radius: 3px; background: transparent; color: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 
-/* Source links: one per EHR place a fact's records live in */
-.source-links { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-.source-link { display: inline-flex; align-items: center; gap: 3px; padding: 1px 5px; border: 1px solid var(--color-divider); border-radius: 3px; background: var(--color-surface); color: var(--color-primary); font-size: 10px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.source-link:hover { border-color: var(--color-primary); background: var(--color-hover); }
-.source-missing { padding: 1px 5px; border: 1px dashed var(--color-danger); border-radius: 3px; color: var(--color-danger); font-size: 10px; white-space: nowrap; cursor: help; }
+/* Source button: one per fact, at the end of its row, so the text keeps the full width */
+.source-button { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 18px; padding: 0 4px; border: 0; border-radius: 3px; background: transparent; color: var(--color-text-muted); font-size: 10px; cursor: pointer; }
+.source-button:hover, .source-button[aria-expanded="true"] { background: var(--color-hover); color: var(--color-primary); }
+.source-menu { position: relative; flex: none; }
+.source-popover { position: absolute; top: 20px; right: 0; z-index: 10; display: flex; flex-direction: column; min-width: 150px; padding: 4px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-surface); box-shadow: var(--shadow-overlay); }
+.source-popover button { padding: 4px 6px; border: 0; border-radius: 3px; background: transparent; color: var(--color-primary); font-size: 11px; text-align: left; white-space: nowrap; cursor: pointer; }
+.source-popover button:hover { background: var(--color-hover); }
+.source-missing { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--color-danger-tint); color: var(--color-danger); font-size: 10px; font-weight: 700; cursor: help; }
 
-/* Component bodies */
-.generated-note { margin: 0; padding: 10px; }
-.generated-note p { margin: 0 0 6px; line-height: 1.45; }
+/* Component bodies. Lists share one row: marker, text at full width, "new", source button. */
+.generated-fields, .generated-checklist, .generated-alerts, .generated-timeline, .generated-bullets { margin: 0; padding: 2px 0; list-style: none; }
+.row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px 6px 10px; }
+.row + .row { border-top: 1px solid var(--color-divider-soft); }
+.row-text { flex: 1; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.row-text small { display: block; margin-top: 1px; color: var(--color-text-muted); font-size: 11px; }
+.row .new-tag, .row .source-button, .row .source-menu { margin-top: 1px; }
+.generated-note { margin: 0; padding: 10px; display: flex; gap: 8px; align-items: flex-start; }
+.generated-note p { flex: 1; margin: 0; line-height: 1.45; }
 .generated-note.warning { background: var(--color-danger-tint); }
-.generated-fields > .sourced-row + .sourced-row { border-top: 1px solid var(--color-divider-soft); }
-.sourced-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-right: 8px; }
-.sourced-row .info-field { flex: 1; min-width: 0; gap: 2px; padding: 7px 10px; border: 0; }
-.generated-checklist, .generated-alerts, .generated-timeline { margin: 0; padding: 4px 0; list-style: none; }
-.generated-checklist li { display: flex; align-items: baseline; gap: 8px; padding: 5px 10px; }
-.generated-checklist li:not(.done) .check-mark { color: var(--color-warning); }
+/* Fields: a small label over its value */
+.field-label { display: block; color: var(--color-text-muted); font-size: 11px; }
+.field-value { display: block; color: var(--color-text); }
+/* Checklist: an empty box for open items, a tick for done ones, which fold away */
+.check-mark { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; margin-top: 2px; border: 1.5px solid var(--color-warning); border-radius: 3px; color: var(--color-text-on-accent); font-size: 10px; line-height: 1; }
 .generated-checklist li.done { color: var(--color-text-muted); }
-.check-mark { flex: none; width: 12px; color: var(--color-primary); }
-.generated-checklist small { display: block; color: var(--color-text-muted); font-size: 11px; }
-.generated-checklist li > div, .generated-alerts .alert-text, .timeline-text { flex: 1; min-width: 0; }
+.generated-checklist li.done .check-mark { border-color: var(--color-good); background: var(--color-good); }
+.checklist-more { padding: 4px 10px 6px 32px; border-top: 1px solid var(--color-divider-soft); }
+.checklist-more .text-button { color: var(--color-text-muted); font-weight: 500; }
 /* Metrics: squares two to a row */
 .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--color-divider-soft); }
-.metric-square { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; background: var(--color-surface); }
+.metric-square { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 7px 8px 8px 10px; background: var(--color-surface); }
+.metric-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .metric-label { color: var(--color-text-muted); font-size: 11px; }
 .metric-square strong { font-size: 17px; line-height: 1.2; }
 .metric-square small { color: var(--color-text-muted); font-size: 10px; }
 .metric-square.abnormal { background: var(--color-danger-tint); }
 .metric-square.abnormal strong { color: var(--color-danger); }
-.metric-square > .source-links, .metric-square > .source-missing { align-self: flex-start; margin-top: 2px; }
-/* Bullets: a dot by tone, the line, then where it came from */
-.generated-bullets { margin: 0; padding: 4px 0; list-style: none; }
-.generated-bullets li { display: flex; align-items: baseline; gap: 8px; padding: 5px 10px; }
-.bullet-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-muted); transform: translateY(-1px); }
+/* Bullets: a dot by tone */
+.bullet-dot { flex: none; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--color-border); }
 .generated-bullets li.warning .bullet-dot { background: var(--color-warning); }
 .generated-bullets li.critical .bullet-dot { background: var(--color-danger); }
-.generated-bullets li.critical .bullet-text { color: var(--color-danger); font-weight: 600; }
-.bullet-text { flex: 1; min-width: 0; line-height: 1.4; }
-.bullet-text small { display: block; color: var(--color-text-muted); font-size: 11px; font-weight: 400; }
-.checklist-more { padding: 2px 10px 6px 30px !important; }
-.generated-alerts li { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; }
+.generated-bullets li.critical .row-text { color: var(--color-danger); font-weight: 600; }
+/* Alerts: severity word, then the concern */
+.severity { flex: none; width: 46px; margin-top: 1px; color: var(--color-text-muted); font-size: 10px; font-weight: 700; text-transform: uppercase; }
 .generated-alerts li.high { background: var(--color-danger-tint); }
-.generated-alerts .badge { margin: 0; text-transform: uppercase; }
-.generated-alerts li.high .badge { background: var(--color-danger); }
-.generated-alerts li.medium .badge, .generated-alerts li.low .badge { background: var(--color-text-muted); }
+.generated-alerts li.high .severity { color: var(--color-danger); }
 /* Trends: label and latest value, sparkline, source */
 .generated-trends { display: flex; flex-direction: column; }
-.trend-row { display: grid; grid-template-columns: minmax(84px, 1fr) minmax(60px, 2fr) auto; align-items: center; gap: 8px; padding: 6px 10px; }
+.trend-row { display: grid; grid-template-columns: minmax(84px, 1fr) minmax(60px, 2fr) auto; align-items: center; gap: 8px; padding: 6px 8px 6px 10px; }
 .trend-row + .trend-row { border-top: 1px solid var(--color-divider-soft); }
 .trend-label { display: flex; flex-direction: column; min-width: 0; }
 .trend-label span { overflow: hidden; color: var(--color-text-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
@@ -151,23 +156,22 @@
 .sparkline-line { fill: none; stroke: var(--color-primary); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .sparkline-dot { fill: var(--color-primary); }
 .sparkline-dot.abnormal { fill: var(--color-danger); }
-/* Timeline: time column, status dot, text */
-.generated-timeline li { display: flex; align-items: center; gap: 8px; padding: 5px 10px; }
-.generated-timeline time { flex: none; width: 70px; color: var(--color-text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.timeline-dot { flex: none; width: 8px; height: 8px; border: 2px solid var(--color-primary); border-radius: 50%; }
+/* Timeline: time, status dot, text */
+.generated-timeline time { flex: none; width: 38px; margin-top: 1px; color: var(--color-text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.timeline-dot { flex: none; width: 8px; height: 8px; margin-top: 5px; border: 2px solid var(--color-primary); border-radius: 50%; }
 .generated-timeline li.done .timeline-dot { background: var(--color-primary); }
 .generated-timeline li.info .timeline-dot { border-color: var(--color-text-muted); }
 .generated-timeline li.overdue .timeline-dot { border-color: var(--color-danger); background: var(--color-danger); }
 .generated-timeline li.overdue { background: var(--color-danger-tint); }
 .timeline-flag { margin-left: 6px; color: var(--color-danger); font-size: 10px; text-transform: uppercase; }
-/* Note excerpts: heading, quote, why, then read more / open note */
+/* Note excerpts: who and when, why it matters, the quote, then actions */
 .note-excerpt { padding: 8px 10px; }
 .note-excerpt + .note-excerpt { border-top: 1px solid var(--color-divider-soft); }
 .note-excerpt header { color: var(--color-text-muted); font-size: 11px; font-weight: 600; }
-.note-excerpt blockquote { margin: 4px 0; padding: 2px 0 2px 8px; border-left: 3px solid var(--color-border); line-height: 1.45; }
+.note-why { margin: 2px 0 4px; color: var(--color-text); font-weight: 600; }
+.note-excerpt blockquote { margin: 4px 0; padding: 4px 8px; border-left: 3px solid var(--color-primary); background: var(--color-canvas); line-height: 1.45; }
 .note-full { margin: 4px 0; max-height: 280px; overflow: auto; line-height: 1.45; white-space: pre-wrap; }
-.note-why { margin: 2px 0 4px; color: var(--color-text-strong); font-size: 12px; font-style: italic; }
-.note-actions { display: flex; align-items: center; gap: 8px; }
+.note-actions { display: flex; align-items: center; gap: 12px; }
 .text-button { padding: 0; border: 0; background: transparent; color: var(--color-primary); font-size: 11px; font-weight: 600; cursor: pointer; }
 .text-button:hover { text-decoration: underline; }
 .debug-panel { margin: 8px; border: 1px dashed var(--color-border); font-size: 12px; }
@@ -175,6 +179,8 @@
 .debug-panel h3 { margin: 0; padding: 6px 8px; border-top: 1px solid var(--color-divider); font-size: 11px; color: var(--color-text-muted); }
 .debug-log { margin: 0; padding: 4px 0; max-height: 220px; overflow: auto; list-style: none; border-top: 1px solid var(--color-divider); font-family: ui-monospace, monospace; font-size: 11px; }
 .debug-event { display: flex; gap: 6px; padding: 2px 8px; }
+/* Long log lines wrap instead of widening the whole sidebar */
+.debug-event > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .debug-event time, .debug-source { flex: none; color: var(--color-text-muted); }
 .debug-source { width: 48px; }
 .debug-event.start { color: var(--color-primary); }

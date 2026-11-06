@@ -11,6 +11,6 @@ export const stat = z.object({
   value: z.string().min(1).describe('The answer in a few characters, e.g. "3 / 5", "10/31" or "Room air".'),
   caption: z.string().optional().describe('One short line of context under the value.'),
   tone: z.enum(['neutral', 'good', 'warning', 'critical']),
-  changed: z.boolean().optional().describe('True when it changed in the last 24 hours.'),
+  changed: z.boolean().optional().describe('Set by the server; leave out.'),
   sources,
 }).describe('One headline answer as a small square tile, such as the target discharge date or discharge milestones done.');

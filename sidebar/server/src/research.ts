@@ -2,9 +2,9 @@ import type { NurseContext } from '@app/contracts';
 import type { DischargeStage } from '@app/contracts/sidebar';
 
 // What two nurses told us in the co-design session: a discharge nurse navigator (P_01) and a
-// bedside nurse (P_02). researchBrief() turns it into the guidance the model gets when it generates
-// the sidebar (composeView.ts): what this nurse wants to see at this point in their workflow. The
-// offline fallback (modules.ts) ranks its rule-built modules with the same numbers. Retune here.
+// bedside nurse (P_02). The model gets only a short brief per tab (researchBrief: the nurse's task on
+// that tab and what to build for it). The importance ratings and stage emphasis rank the offline
+// fallback's rule-built modules (modules.ts).
 
 export type Topic =
   | 'Patient demographics' | 'Primary diagnosis' | 'Reason for admission' | 'Medical history' | 'Allergies'
@@ -49,12 +49,6 @@ export const importance: Record<Workflow, Partial<Record<Topic, number>>> = {
     // P_02 finds treatment progress and the discharge plan "in notes"
     'MD progress notes': 2.5,
   },
-};
-
-// The questions each workflow answers, in the order the nurses worked through them
-export const taskFlow: Record<Workflow, string> = {
-  overview: 'Who is my patient and why are they here? What is the plan, and why are they still here? What changed since yesterday (new results, change in condition, escalation)? What is still pending?',
-  discharge: 'Are we discharging the patient (discharge order, target date)? If not, why not: medical, logistics or emotional, and what is pending? Once discharging: are services and equipment in place, teaching and the after-visit summary done, lines out and belongings gathered?',
 };
 
 // How each discharge stage shifts emphasis, from the scenario activities. Raised topics count one
@@ -107,90 +101,51 @@ export const stageEmphasis: Record<Workflow, Record<DischargeStage, Emphasis>> =
   },
 };
 
-// What the nurses said, for each workflow, word for word
-const quotes: Record<Workflow, string[]> = {
-  overview: [
-    'P_01: "All the progress notes of every doctor. There\'s so many to comb through. I would like it if it would show what changed from day to day, and then what is the barrier to a discharge."',
-    'P_02: "I had this patient yesterday. What has changed? Are they presenting with something new? Change in condition? Escalation of care? Were labs sent? Critical results?"',
-    'P_01: "Vital signs ... is their blood pressure stabilized, the orthostatics." Oxygen requirement decides what resources they need after discharge.',
-    'P_01: "Imaging and test results are really important for us ... so that I could be like, hey doctor, the test results are back. Can we discharge this patient?"',
-    'P_02: lab and imaging results should only show the pertinent ones, not ones that came back normal. Code status and the team to call matter if the patient codes before she knows them.',
-    'P_02: the doctors\' notes "update it daily"; she trusts them over the summary, and wants to see where each fact came from and when.',
-  ],
-  discharge: [
-    'P_01: "First thing I look is like, are all the milestones completed? ... patient education, med rec, official discharge order, and transportation ... then I would look at the after visit summary."',
-    'P_02: "I want to know why the patient is not ready. Is it emotional, is it logistics? ... if there\'s anything pending ... Did they change the EDD, is there a discharge order present? Is the DME delivered?"',
-    'P_02: on the way out she checks vitals, lines, drains and airways (keep or remove?), skin, and belongings.',
-    'P_01: a skilled nursing facility is "strict ... we can\'t take him if it\'s over 180", so recent vitals matter for placement.',
-    'P_01: the after-visit summary needs "the discharge medications ... follow-up appointments ... and self care instructions"; doctors often leave them out and nurses "close that loop".',
-    'P_01: a change in plan, "like say they were home health, but they got changed to skilled nursing facility ... that changes a lot of the care."',
-  ],
+// What the nurse is doing on each EHR tab, and what to build beside it. The sidebar sits next to the
+// tab, so every module serves that task: P_01 asked for "summaries for specific tabs ... a summary
+// specifically for progress notes" rather than one general overview, and P_02 for "information that
+// changes" rather than what the chart already shows. A sub-tab entry wins over its activity's.
+const notesTask = 'Reading notes. Build: (1) a noteExcerpt module with the 2 or 3 notes that matter most right now (the newest physician progress note, case management, any note that changed the plan), quoting the exact sentences that matter, each with "why" it matters now; (2) 2 tiles with the numbers those notes hinge on (a lab or vital they track, a result they wait on, a date they set); (3) one bullets module of what changed in the plan across the notes since yesterday, each line stamped with author and time. P_01: "all the progress notes of every doctor. There\'s so many to comb through. I would like it if it would show what changed from day to day, and then what is the barrier to a discharge."';
+const tabTasks: Record<string, string> = {
+  Summary: 'Getting the whole picture at a glance. Build: (1) "Key points": a bullets module of 3 to 5 short lines a nurse can read in 15 seconds: why they are here, how they are doing now, the plan, and what happens next (e.g. when they go home); (2) 2 or 4 tiles with the numbers that matter today (a vital or lab being watched, oxygen, the discharge order or target date, hospital day); (3) at most two cards: what needs attention now, and what changed since yesterday.',
+  'Navigators/Discharge': 'Working the discharge. Build: (1) 2 or 4 tiles: discharge order (signed or not), departure time or target date, checklist progress (done / total, from chart.dischargeChecklistSummary), and the biggest blocker; (2) the discharge checklist as a checklist module: open items first with who owns each or where it stands in "detail", then done items; (3) services and equipment: confirmed or not; (4) teaching and teach-back still needed, if any. Leave out the hospital course unless it blocks discharge.',
+  Notes: notesTask,
+  'Chart Review/Notes': notesTask,
+  Results: 'Reviewing results. Build: (1) 2 or 4 tiles for the results the team is watching, with the value before in the caption; (2) a trend for anything changing over days; (3) pertinent results only: abnormal or newly back, with what each means for the plan, so the nurse can tell the doctor; (4) what is still pending and what it would change.',
+  'Chart Review/Labs': 'Reviewing labs. Build: tiles for the labs the team is watching (value before in the caption), a trend for what is changing, pertinent abnormal results only, and what is pending.',
+  'Chart Review/Imaging': 'Reviewing imaging. Build: what came back with its impression in plain words, what is still pending, and what the plan says about it.',
+  'Chart Review/Meds': 'Reviewing home medications. Build: which are held, changed, resumed or stopped this stay and why, and what goes home.',
+  'Chart Review/Encounters': 'Reviewing visits. Build: why they were admitted, the hospital day against the expected stay, and follow-up visits booked.',
+  'Chart Review': 'Reviewing past records. Build: what in the history matters for this stay and the discharge plan.',
+  MAR: 'Giving medications. Build: (1) tiles: the next dose due and its time, anything overdue, the last PRN given and its effect; (2) a timeline of doses due this shift; (3) checks before dosing as metrics: the vital or lab that gates a dose (potassium, glucose, blood pressure, a drug level), with the hold parameter in the caption; (4) medication changes since yesterday.',
+  Orders: 'Working with orders. Build: new or changed orders since yesterday, orders still to acknowledge, held and discharge orders, and services or equipment ordered but not confirmed.',
+  'Orders/Signed & Held': 'Checking orders held until discharge. Build: what is held, the discharge order and disposition, and discharge prescriptions.',
+  'Intake/Output': 'Charting intake and output. Build: the 24-hour balance as metrics, running IV fluids, and labs that bear on fluids (creatinine, sodium, potassium).',
+  'Navigators/Admission': 'Admitting the patient. Build: why they are here, code status and who to call, isolation and allergies, what came from the ED, safety risks, and what is pending.',
+  Navigators: 'Working through a navigator. Build: what this navigator still needs, and the facts that answer it.',
+  Teams: 'Looking at the care team. Build: who is following the patient with their latest note in one line, the case manager\'s plan, and family to call.',
+  History: 'Reading the history. Build: what in the medical and social history matters for this stay and for going home (lives alone, stairs, caregiver).',
+  'Flowsheets/Vitals': 'Charting vitals. Build: the latest set as metrics with the 24-hour range in each caption, oxygen, a trend for anything drifting, and limits a placement would check (P_01: a skilled nursing facility "can\'t take him if it\'s over 180").',
+  'Flowsheets/Shift Assessment': 'Charting the shift assessment. Build: abnormal findings and what changed since the last assessment.',
+  'Flowsheets/LDA': 'Charting lines, drains and airways. Build: what is in place, the last check, and whether each stays or comes out for discharge.',
+  'Flowsheets/Pain': 'Charting pain. Build: recent scores, PRN doses given and their effect, and the pain plan.',
+  'Flowsheets/Education': 'Charting teaching. Build: what has been taught, what still needs teach-back or a return demonstration, and who is learning it.',
+  Flowsheets: 'Charting flowsheet rows. Build: what in this flowsheet is abnormal or changed, and what the plan says about it.',
 };
 
-// Principles from the session the model follows when generating
-export const principles = [
-  'Show what changes. Name, age, allergies, code status, admit date and the target date are already on the patient header, so only give them a tile when they matter right now.',
-  'Pertinent only: abnormal results and things to act on, not normal ones, unless normal is the answer the nurse is waiting for (e.g. "Hgb stable before discharge").',
-  'Fewer, compact modules: "If it\'s too much information, people probably won\'t look at it." Short lines, no filler, no advice the chart doesn\'t support.',
-  'Notes are the most current source of the plan and the barriers. Say who wrote it and when ("Case management · 10/31 08:30").',
-  'Flag what changed since yesterday, and put what needs action first.',
-];
-
-// What the nurse is doing on each EHR tab, and what helps beside it. The sidebar sits next to the
-// tab, so it shouldn't repeat the tab: it brings what the tab needs from elsewhere, and says what
-// in the tab matters. P_01 asked for "summaries for specific tabs ... a summary specifically for
-// progress notes" rather than one general overview.
-const pageGuides: Record<string, string> = {
-  'Chart Review': 'Reviewing past records (encounters, notes, labs, imaging, LDAs, referrals, meds). Help with what in the history matters for this stay and the discharge plan.',
-  'Chart Review/Notes': 'Reading the note list. Summarize what the newest notes say per author, what changed day to day, and the barriers to discharge, each stamped with author and time.',
-  'Chart Review/Labs': 'Reviewing labs. Show only pertinent results: abnormal values with the value before, trends that changed, and what is pending.',
-  'Chart Review/Imaging': 'Reviewing imaging. Show what came back with its impression, what is still pending, and what the plan says about it.',
-  'Chart Review/Meds': 'Reviewing home medications. Show which are held, changed, resumed or stopped this stay and why, and what goes home.',
-  'Chart Review/Encounters': 'Reviewing visits. Show why they were admitted, the hospital day against the expected stay, and follow-up visits booked.',
-  Results: 'Reviewing results. Show pertinent results only: what is abnormal or newly back (so the nurse can tell the doctor), trends, and what is still pending and could hold up discharge.',
-  Notes: 'Reading notes. Summarize the newest physician and case-management notes: the plan, what changed since yesterday, and what is holding up discharge, each stamped with author and time. Quote a note only where its exact words matter.',
-  Orders: 'Working with orders. Show new or changed orders since yesterday, orders still to acknowledge, discharge orders and prescriptions, and services or equipment ordered but not confirmed.',
-  'Orders/Signed & Held': 'Checking orders held until discharge. Show what is held, the discharge order and disposition, and discharge prescriptions.',
-  'Intake/Output': 'Charting intake and output. Show the 24-hour balance, running IV fluids, and labs that bear on fluids (creatinine, sodium, potassium).',
-  'Navigators/Admission': 'Admitting the patient. Show why they are here, code status and who to call, isolation and allergies, what came from the ED, safety risks, and what is pending.',
-  Teams: 'Looking at the care team. Show who is following the patient and their latest note, the case manager\'s plan, and family to call.',
-  History: 'Reading the history. Show what in the medical and social history matters for this stay and for going home (lives alone, stairs, caregiver).',
-  'Flowsheets/Vitals': 'Charting vitals. Show the latest set with 24-hour ranges, oxygen, what is out of range or trending, and limits a placement would check.',
-  'Flowsheets/Shift Assessment': 'Charting the shift assessment. Show abnormal findings and what changed since the last assessment.',
-  'Flowsheets/LDA': 'Charting lines, drains and airways. Show what is in place, the last check, and whether each stays or comes out for discharge.',
-  'Flowsheets/Pain': 'Charting pain. Show recent scores, PRN doses given and their effect, and the pain plan.',
-  'Flowsheets/Education': 'Charting teaching. Show what is taught, what still needs teach-back or a return demonstration, and who is learning it.',
-  Flowsheets: 'Charting flowsheet rows. Show what in this flowsheet is abnormal or changed, and what the plan says about it.',
-  MAR: 'Giving medications. Show doses due and overdue, PRNs with when last given, medication changes since yesterday, and labs or vitals to check before a dose (potassium, glucose, blood pressure, drug levels).',
-};
-
-function pageGuide(context: NurseContext) {
-  return pageGuides[`${context.activity}/${context.subtab}`] ?? pageGuides[context.activity];
+function tabTask(context: NurseContext) {
+  return tabTasks[`${context.activity}/${context.subtab}`] ?? tabTasks[context.activity] ?? 'Build what helps with what this tab shows.';
 }
 
-const stageLabel: Record<DischargeStage, string> ={ admission: 'newly admitted', treatment: 'treatment underway', planning: 'early discharge planning', discharge: 'discharge day (order signed)' };
+const stageLabel: Record<DischargeStage, string> = { admission: 'newly admitted', treatment: 'treatment underway', planning: 'early discharge planning', discharge: 'discharge day (order signed)' };
 
-// The research as the model's brief for this tab and stage: the questions the nurse is answering,
-// what they rated most and least important here, and what they said
+// The model's brief for this tab: the nurse's task here and what to build for it, and the stage
 export function researchBrief(context: NurseContext, stage: DischargeStage): string {
-  const workflow = workflowOf(context);
-  const onSummary = context.activity === 'Summary';
-  const topics = Object.keys({ ...importance.overview, ...importance.discharge }) as Topic[];
-  const scored = topics.map((topic) => ({ topic, score: topicScore([topic], workflow, stage, onSummary) })).sort((a, b) => b.score - a.score);
   const page = [context.activity, context.subtab].filter(Boolean).join(' › ');
-  const guide = workflow === 'overview' && !onSummary ? pageGuide(context) : undefined;
   return [
-    guide
-      ? `The nurse has ${page} open. ${guide} Most modules (at least 4) must be about this; fill the rest with the most important overview items below. The sidebar sits beside the tab, so add to it rather than repeat it.`
-      : `The nurse has ${page} open. ${workflow === 'discharge' ? 'This is discharge navigation' : 'This is the patient overview'}: ${taskFlow[workflow]}`,
-    ...(guide ? [`The overview questions: ${taskFlow.overview}`] : []),
-    `The patient is ${stageLabel[stage]}. ${stageEmphasis[workflow][stage].why}`,
-    `What nurses rated most important here, most first: ${scored.filter((item) => item.score >= 2.5).map((item) => item.topic).join(', ')}.`,
-    `Rated least important here, so leave out unless something is wrong: ${scored.filter((item) => item.score <= 1).map((item) => item.topic).join(', ')}.`,
-    'What they said:',
-    ...quotes[workflow].map((quote) => `- ${quote}`),
-    'Principles:',
-    ...principles.map((principle) => `- ${principle}`),
+    `The nurse has ${page} open. Their task here: ${tabTask(context)}`,
+    'Every module must help with that task. Only Summary and Navigators › Discharge show discharge progress (milestones, the checklist, departure); elsewhere mention discharge only where something on this tab holds it up.',
+    `The patient is ${stageLabel[stage]}. ${stageEmphasis[workflowOf(context)][stage].why}`,
   ].join('\n');
 }
 

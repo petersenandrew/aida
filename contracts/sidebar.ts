@@ -64,10 +64,13 @@ export const viewRequestSchema = z.object({
   context: nurseContextSchema,
   hidden: z.array(z.string()).default([]),
   kept: z.array(moduleIntentSchema).default([]),
+  // The chart time the nurse had already seen when they opened this patient; facts charted after it
+  // are marked new. Null the first time, so nothing is new until the chart changes.
+  seenThrough: z.string().nullable().default(null),
 });
 
 // The nurse asking for one more module in their own words, e.g. "who is driving her home?"
-export const moduleRequestSchema = z.object({ context: nurseContextSchema, request: z.string().min(1).max(300) });
+export const moduleRequestSchema = z.object({ context: nurseContextSchema, request: z.string().min(1).max(300), seenThrough: z.string().nullable().default(null) });
 
 // The component catalog lives in sidebar/catalog.
 export const sidebarViewSchema = z.object({
@@ -79,6 +82,8 @@ export const sidebarViewSchema = z.object({
   sources: z.record(chartSourceSchema),
   // Changes whenever the chart does
   chartVersion: z.string(),
+  // The latest time charted, which the sidebar keeps as what the nurse has seen
+  asOf: z.string(),
   generatedAt: z.string(),
   debug: z.array(debugStepSchema).optional(),
 });
@@ -95,6 +100,14 @@ export const moduleResponseSchema = z.object({
 
 export const sidebarErrorSchema = z.object({ error: z.string(), debug: z.array(debugStepSchema).optional() });
 
+// POST .../view?stream=1 answers with one JSON line per event: each module as soon as it's ready,
+// then the finished view (which replaces them), or an error
+export const viewStreamEventSchema = z.discriminatedUnion('event', [
+  z.object({ event: z.literal('module'), component: uiComponentSchema, sources: z.record(chartSourceSchema) }),
+  z.object({ event: z.literal('view'), view: sidebarViewSchema }),
+  z.object({ event: z.literal('error'), error: z.string(), debug: z.array(debugStepSchema).optional() }),
+]);
+
 export type DischargeStage = z.infer<typeof dischargeStageSchema>;
 export type StageAssessment = z.infer<typeof stageAssessmentSchema>;
 export type DebugStep = z.infer<typeof debugStepSchema>;
@@ -103,4 +116,5 @@ export type ChartSource = z.infer<typeof chartSourceSchema>;
 export type SidebarView = z.infer<typeof sidebarViewSchema>;
 export type ViewRequest = z.infer<typeof viewRequestSchema>;
 export type ModuleIntent = z.infer<typeof moduleIntentSchema>;
+export type ViewStreamEvent = z.infer<typeof viewStreamEventSchema>;
 export type ModuleResponse = z.infer<typeof moduleResponseSchema>;

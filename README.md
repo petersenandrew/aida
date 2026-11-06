@@ -66,7 +66,7 @@ docs/                                Reference notes (Epic UI layout)
 | Switch AI models | `SIDEBAR_SERVER_STAGE_MODEL` / `SIDEBAR_SERVER_COMPOSE_MODEL` in `.env`, as `<provider>:<model id>` |
 | Add an AI provider (hosted or offline) | Install its `@ai-sdk/*` package and register it in `sidebar/server/src/model.ts` |
 | Change discharge indicators or stages | `sidebar/server/src/dischargeStage.ts` (stages in `contracts/sidebar.ts`) |
-| Change what the AI is told nurses want | `sidebar/server/src/research.ts` (co-design ratings, task flows, quotes) |
+| Change what the sidebar builds on each tab | `tabTasks` in `sidebar/server/src/research.ts` |
 | Add a sidebar component the AI can use | `sidebar/catalog/components/` (schema, with `sources` on each fact), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
 | Change where sidebar source links go | `sidebar/server/src/sources.ts` (see "Source links" in `docs/ai-sidebar-plan.md`) |
 
@@ -76,8 +76,9 @@ docs/                                Reference notes (Epic UI layout)
 2. The sidebar web calls `POST /api/sidebar/patients/:id/view` with that context.
 3. The sidebar server pulls the chart from the EHR API, shrinks it to a snapshot (`snapshot.ts`),
    estimates the discharge stage (`dischargeStage.ts`, cached until the chart changes), then has the
-   model generate 5 to 7 modules for the current tab from the chart (`composeView.ts`), briefed with
-   what nurses told us in co-design (`research.ts`). Views are cached per tab until the chart or
+   model generate 4 to 6 modules for the current tab from the chart (`composeView.ts`), briefed with
+   the nurse's task on that tab (`research.ts`). Modules stream into the sidebar as they're written.
+   Views are cached per tab until the chart or
    stage changes. The sidebar's **Refresh** button skips both caches.
 4. Both AI steps go through `ModelClient` in `model.ts`, each with its own model. The default
    `stub` model returns each step's rule-based fallback, so everything runs offline.

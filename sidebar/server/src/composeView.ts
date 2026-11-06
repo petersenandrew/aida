@@ -12,7 +12,7 @@ import { chartForPrompt } from './snapshot';
 // catalog's components are the only fixed part. The server then checks what came back (checkModules)
 // and falls back to rule-built modules (modules.ts) when there is no model or the call fails.
 
-const maxModules = 7;
+const maxModules = 6;
 // However many the nurse keeps, the model still adds a couple of its own
 const minOwn = 2;
 
@@ -20,7 +20,7 @@ const isAbort = (error: unknown) => error instanceof Error && error.name === 'Ab
 
 // When to use each component, so the model picks a shape that fits the answer
 const componentGuide = [
-  'stat: ONE answer in a small square tile, drawn two to a row. For what the nurse wants at a glance: a yes or no, a count, a date or a level. E.g. title "Discharge order", value "Signed 10:20", caption "Home with home health"; "Milestones", "3 / 5", "Open: education, AVS"; "Oxygen", "Room air", "SpO2 97%". Use 2 or 4 tiles, never 1 or 3, and put them first.',
+  'stat: ONE answer in a small square tile, drawn two to a row. For what the nurse wants at a glance: a yes or no, a count, a date or a level. "value" at most 12 characters, "caption" at most 6 words. E.g. title "Discharge order", value "Signed 10:20", caption "Home with home health"; "Checklist", "9 / 16", "7 open before 13:00"; "Oxygen", "Room air", "SpO2 97%". Use 2 or 4 tiles, never 1 or 3, and put them first.',
   'metrics: 2 to 6 numbers drawn as squares two to a row, such as the latest vitals with the 24-hour range as each caption. "abnormal" is true when out of range.',
   'bullets: short lines, each with "detail" saying where and when it came from, e.g. "Case management · 10/31 08:30". For what changed since yesterday, the plan from the latest notes, or what is holding up discharge. Tone "warning" or "critical" for what needs action.',
   'checklist: items done or still open, with "detail" for where each stands. For discharge milestones, services and equipment in place, or bedside checks before the patient leaves.',
@@ -28,7 +28,7 @@ const componentGuide = [
   'alerts: safety concerns ranked high, medium or low.',
   'timeline: timed events with a status, such as doses due or teaching done.',
   'trend: values over time against the normal range. Each series cites only observation ids from vitalHistory or labHistory; the server redraws the points from them.',
-  'noteExcerpt: 1 to 3 sentences copied word for word from a note into "excerpt", with "why" it matters now. Quotes are checked. Leave out fullText.',
+  'noteExcerpt: the notes that matter, each with 1 to 3 sentences copied word for word into "excerpt", "heading" as "<note type> · <author> · <time>", and "why" it matters now in under 12 words. Quotes are checked. Leave out fullText.',
   'note: one short callout.',
 ].join('\n');
 
@@ -46,16 +46,18 @@ function componentShapes() {
 
 // The shape of a good answer, with placeholders so the model can't copy facts from it
 const example = JSON.stringify({ modules: [
-  { type: 'stat', module: 'discharge-order', about: 'Whether the discharge order is signed, when, and the disposition, from the discharge order', title: 'Discharge order', value: 'Signed 10:20', caption: '<disposition from the order>', tone: 'good', changed: true, sources: ['<order id>'] },
-  { type: 'bullets', module: 'discharge-barriers', about: 'What could still delay discharge, from open checklist items, pending orders and the newest case management note', title: 'Holding up discharge', items: [{ text: '<specific open item and where it stands>', detail: 'Case management · today 08:30', tone: 'warning', sources: ['<note id>', '<task id>'] }] },
+  { type: 'stat', module: 'discharge-order', about: 'Is the discharge order signed, when, and to where', title: 'Discharge order', value: 'Signed 10:20', caption: '<disposition, a few words>', tone: 'good', sources: ['<order id>'] },
+  { type: 'bullets', module: 'discharge-barriers', about: 'What could still delay discharge', title: 'Blockers', items: [{ text: '<item>: <where it stands, a few words>', detail: 'Case management · today 08:30', tone: 'warning', sources: ['<note id>'] }] },
 ] });
 
 const rules = [
   'Every item\'s "sources" lists the "id" of each chart record that states it, copied exactly from "chart". Leave out any fact you can\'t cite. Never invent values, names, times, ids or plans.',
-  '"module" is a short kebab-case id for the topic, like "discharge-barriers". "about" is the question the module answers and where its data comes from, without today\'s values, so it can be regenerated later: e.g. "Whether the discharge order is signed, when, and the disposition, from the discharge order".',
+  '"module" is a short kebab-case id for the topic, like "discharge-barriers". "about" is the question the module answers, in under 12 words and without today\'s values, so it can be regenerated later: e.g. "Is the discharge order signed, when, and to where".',
   'Tone: "good" when it is done or in range, "warning" when it needs attention or is still open, "critical" only for something unsafe or urgent (out-of-range vitals, a new problem, a panic result). Otherwise "neutral" on a stat tile, "info" on bullets and notes.',
   'Use the counts in chart.dischargeChecklistSummary as they are; don\'t count records yourself.',
-  'Set "changed": true only for records charted after chart.since (the last 24 hours).',
+  'Pertinent only: abnormal results and things to act on, not normal ones, unless normal is the answer the nurse is waiting for.',
+  'The patient header already shows name, age, allergies, code status and admit date; don\'t spend a module on them unless they matter right now.',
+  'Leave out "changed": the server marks what is new to this nurse.',
   'Write times like "10/31 08:30", or "today 08:30" on the day of chart.now. Keep drug names, doses and numbers exactly as charted.',
 ].map((rule) => `- ${rule}`).join('\n');
 
@@ -66,7 +68,9 @@ async function viewSystem() {
     'You generate the AI sidebar a hospital nurse sees beside the EHR chart. It is a stack of modules: each answers one question the nurse has right now, drawn as one of the components below and filled only with facts from "chart". The user message gives the chart, then a brief from co-design sessions with nurses on what they want to see on the tab they have open, then the nurse\'s own pinned and removed modules.',
     '',
     'How to build it:',
-    `- ${maxModules - 2} to ${maxModules} modules in total, most important first, tiles first. Choose the questions from the brief and from what this patient's chart actually shows: what needs action or changed comes before what is routine, and skip a question the chart has nothing new or abnormal for.`,
+    `- ${maxModules - 2} to ${maxModules} modules in total, tiles first, then the most important card. Build what the brief's task for this tab asks for, filled from what this patient's chart actually shows. Skip a module the chart has nothing for; never pad with general facts.`,
+    '- Easy to scan: titles of 1 to 3 words. Each line under 12 words, the fact first ("Commode delivery: not confirmed", not "The vendor has not yet confirmed the delivery window for the commode"). At most 5 items per list. Use "detail" only for who and when. Never say the same fact in two modules.',
+    '- Cite the one or two records that state each fact most directly, not every related record.',
     '- "nurse.kept" are modules the nurse pinned or locked. Generate each of them first, with the same "module" id and "title", answering its "about" from the current chart. They count toward the total.',
     '- Generate nothing with an id in "nurse.removed" or about the same thing.',
     rules,
@@ -100,7 +104,22 @@ function parseModules(ctx: ModuleContext, raw: unknown[]): UiComponent[] {
   });
 }
 
-export async function composeView(model: ModelClient, ctx: ModuleContext, hidden: string[], kept: ModuleIntent[]): Promise<UiComponent[]> {
+// onModule gets each module as soon as the model has written it and it passes the checks, so the
+// sidebar can show it before the rest are done. The returned list, checked again as a whole, is final.
+export async function composeView(model: ModelClient, ctx: ModuleContext, hidden: string[], kept: ModuleIntent[], onModule?: (component: UiComponent) => void): Promise<UiComponent[]> {
+  const keptIds = kept.map((item) => item.id);
+  const room = Math.max(minOwn, maxModules - kept.length);
+  const streamed: UiComponent[] = [];
+  // The whole answer is checked again at the end, which logs its warnings; these would repeat them
+  const quiet: ModuleContext = { ...ctx, warnings: [] };
+  const onItem = onModule && ((item: unknown) => {
+    const [parsed] = parseModules(quiet, [item]);
+    const [component] = parsed ? checkModules(quiet, [parsed]) : [];
+    if (!component || hidden.includes(component.module) || streamed.some((shown) => shown.module === component.module)) return;
+    if (!keptIds.includes(component.module) && streamed.filter((shown) => !keptIds.includes(shown.module)).length >= room) return;
+    streamed.push(component);
+    onModule(component);
+  });
   let modules: UiComponent[];
   try {
     const { object } = await model.generateObject({
@@ -116,7 +135,9 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, hidden
       ].join('\n'),
       schema: viewSchema,
       format: 'json-text',
-      effort: 'medium',
+      // Low effort: the brief says what to build, so deep thinking adds time, not quality
+      effort: 'low',
+      onItem,
       fallback: () => ({ modules: fallbackView(ctx, hidden, kept) }),
     });
     modules = parseModules(ctx, object.modules);
@@ -137,9 +158,7 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, hidden
   }
 
   // Kept modules first in the nurse's order, then the model's own, tiles first, up to the limit
-  const keptIds = kept.map((item) => item.id);
   const own = checked.filter((component) => !keptIds.includes(component.module));
-  const room = Math.max(minOwn, maxModules - kept.length);
   const ownPicks = own.slice(0, room);
   return [
     ...keptIds.flatMap((id) => checked.filter((component) => component.module === id)),
@@ -174,7 +193,7 @@ export async function composeModule(model: ModelClient, ctx: ModuleContext, requ
       prompt: JSON.stringify({ request, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale } }),
       schema: z.object({ module: z.unknown() }),
       format: 'json-text',
-      effort: 'medium',
+      effort: 'low',
       // Without a model there is nothing to write a free-form module with; the rules' own modules
       // stand in for kept ones that share their id
       fallback: () => ({ module: (intent && fallbackView(ctx, [], [intent]).find((component) => component.module === intent.id)) || null }),
