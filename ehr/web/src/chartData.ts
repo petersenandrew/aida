@@ -5,6 +5,8 @@ export type ViewProps = {
   chart: PatientChart;
   practitioners: Map<string, string>;
   subtab: string;
+  // A record to select first, from a sidebar source link
+  recordId?: string;
   compact: boolean;
   onToggleTask: (task: Task) => void;
 };

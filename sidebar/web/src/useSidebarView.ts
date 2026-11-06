@@ -6,7 +6,11 @@ import { logDebug } from './debugLog';
 let requestCount = 0;
 
 // Asks the sidebar server for a view whenever the patient or the nurse's context changes, or on refresh().
-export function useSidebarView(patientId: string | null, context: NurseContext) {
+// hidden (modules removed from this page) goes with each request but doesn't trigger one: the
+// sidebar hides a removed module at once, and the next view is composed without it.
+export function useSidebarView(patientId: string | null, context: NurseContext, hidden: string[]) {
+  const hiddenRef = useRef(hidden);
+  hiddenRef.current = hidden;
   const [view, setView] = useState<SidebarView | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -29,7 +33,7 @@ export function useSidebarView(patientId: string | null, context: NurseContext) 
     fetch(`/api/sidebar/patients/${encodeURIComponent(patientId)}/view${refresh ? '?refresh=true' : ''}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(context),
+      body: JSON.stringify({ context, hidden: hiddenRef.current }),
       signal: controller.signal,
     })
       .then(async (response) => {
@@ -58,5 +62,5 @@ export function useSidebarView(patientId: string | null, context: NurseContext) 
       });
     return () => controller.abort();
   }, [patientId, context, refreshToken]);
-  return { view, loading, error, debug, refresh: () => setRefreshToken((token) => token + 1) };
+  return { view, loading, error, debug, refreshToken, refresh: () => setRefreshToken((token) => token + 1) };
 }

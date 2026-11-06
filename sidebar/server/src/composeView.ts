@@ -1,11 +1,8 @@
 import { z } from 'zod';
-import type { NurseContext } from '@app/contracts';
-import type { DischargeStage, StageAssessment } from '@app/contracts/sidebar';
-import { uiComponentSchema, type UiComponent } from '@app/sidebar-catalog';
+import type { DischargeStage } from '@app/contracts/sidebar';
+import type { UiComponent } from '@app/sidebar-catalog';
 import type { ModelClient } from './model';
-import type { PatientSnapshot } from './snapshot';
-
-const composeSchema = z.object({ components: z.array(uiComponentSchema) });
+import { isPrimary, listedFor, renderModule, sidebarModules, type ModuleContext, type SidebarModule } from './modules';
 
 // What the nurse most needs at each stage, so the view shifts as the patient moves toward discharge.
 const stageFocus: Record<DischargeStage, string> = {
@@ -16,49 +13,101 @@ const stageFocus: Record<DischargeStage, string> = {
   discharged: 'A short summary of the stay.',
 };
 
-// Picks and fills sidebar components for what the nurse is doing right now.
-export async function composeView(model: ModelClient, snapshot: PatientSnapshot, stage: StageAssessment, context: NurseContext): Promise<UiComponent[]> {
-  const { object: result } = await model.generateObject({
-    task: 'compose-view',
-    system: [
-      'You build a nurse-facing sidebar for an inpatient EHR.',
-      'Pick 2 to 5 components from the catalog, most important first, and fill them with facts from the chart snapshot.',
-      'Follow the focus for the patient\'s discharge stage, and favor facts that help with the activity the nurse has open.',
-      'Only use facts present in the snapshot. In each fact\'s "sources", list the "id" values (like "obs-1-041" or "task-2-005") of the snapshot records that directly state it, usually one or two. Never cite names, titles or records that are only related.',
-      'Answer with JSON matching the schema.',
-    ].join(' '),
-    prompt: JSON.stringify({ catalog: uiComponentSchema.options.map((option) => option.shape.type.value), focus: stageFocus[stage.stage], context, stage, snapshot }),
-    schema: composeSchema,
-    fallback: () => ({ components: fallbackComponents(snapshot, stage) }),
-  });
-  return composeSchema.parse(result).components;
+const maxModules = 6;
+// Modules from other pages the view may add, so it stays about the open page
+const maxSupplements = 2;
+
+const isAbort = (error: unknown) => error instanceof Error && error.name === 'AbortError';
+
+// Picks the modules for the page the nurse has open, mostly ones about that page, then has the model
+// write the ones that need judgment, one call each. Everything else is built by rules (see modules.ts).
+// Picking and writing are separate calls because small local models skip optional fields: asked
+// for both at once, they list ids and write nothing.
+export async function composeView(model: ModelClient, ctx: ModuleContext, hidden: string[]): Promise<UiComponent[]> {
+  const summaries = new Map(sidebarModules.map((module) => [module.id, module.summary(ctx)]));
+  const candidates = sidebarModules.filter((module) => !hidden.includes(module.id) && summaries.get(module.id));
+  if (candidates.length === 0) return [];
+  const primary = (module: SidebarModule) => isPrimary(module, ctx.context);
+  const schema = z.object({ modules: z.array(z.enum(candidates.map((module) => module.id) as [string, ...string[]])).describe('Ids of the modules to show, most important first.') });
+  let ids: string[];
+  try {
+    ({ object: { modules: ids } } = await model.generateObject({
+      task: 'compose-view',
+      system: [
+        'You arrange a nurse-facing sidebar for an inpatient EHR. It is made of modules: pick 3 to 6 from "modules", most important first.',
+        `The sidebar is about the page the nurse has open, so most picks must be modules with "primary": true. Add at most ${maxSupplements} others, only when the discharge-stage focus makes them urgent.`,
+        'Use "now" to judge what each module would show. Answer with JSON matching the schema.',
+      ].join(' '),
+      prompt: JSON.stringify({
+        page: ctx.context,
+        stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale },
+        focus: stageFocus[ctx.stage.stage],
+        modules: candidates.map((module) => ({ id: module.id, title: module.title, about: module.description, primary: primary(module), now: summaries.get(module.id) })),
+      }),
+      schema,
+      fallback: () => ({ modules: fallbackPicks(ctx, candidates) }),
+    }));
+  } catch (error) {
+    if (isAbort(error)) throw error;
+    ctx.warnings.push(`compose-view failed (${error instanceof Error ? error.message : String(error)}); showing rule-based modules`);
+    ids = fallbackPicks(ctx, candidates);
+  }
+
+  const picked = [...new Set(ids)].flatMap((id) => candidates.filter((module) => module.id === id));
+  let supplements = 0;
+  const picks = picked.filter((module) => primary(module) || ++supplements <= maxSupplements);
+  // However the model chose, the open page leads: top up with its own modules
+  const wanted = Math.min(3, candidates.filter(primary).length);
+  for (const module of fallbackOrder(ctx, candidates)) {
+    if (picks.filter(primary).length >= wanted) break;
+    if (primary(module) && !picks.includes(module)) picks.push(module);
+  }
+  // The page's own modules first, in the model's order; supplements after them
+  const ordered = [...picks.filter(primary), ...picks.filter((module) => !primary(module))];
+  const components = await Promise.all(ordered.slice(0, maxModules).map((module) => composeModule(model, ctx, module)));
+  return components.filter((component): component is UiComponent => component !== null);
 }
 
-const keyVitals = ['Heart rate', 'Systolic BP', 'Respiratory rate', 'SpO2'];
+// Writes one module on its own, for "Add module" and for refreshing a pinned or locked one.
+export async function composeModule(model: ModelClient, ctx: ModuleContext, module: SidebarModule): Promise<UiComponent | null> {
+  if (!module.ai) return renderModule(module, ctx);
+  try {
+    const { object } = await model.generateObject({
+      task: `module:${module.id}`,
+      system: [
+        'You write one module of a nurse-facing sidebar for an inpatient EHR, as "write" says, using only "input".',
+        'Every "sources" list holds the "id" values of the records that directly state the fact. Answer with JSON matching the schema.',
+      ].join(' '),
+      prompt: JSON.stringify({ page: ctx.context, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale }, write: module.ai.instructions, input: module.ai.input(ctx) }),
+      // Required, so the model has to write it. The offline stub answers with the fallback unchecked,
+      // and null there means "use the rule-built version".
+      schema: module.ai.output,
+      fallback: () => null,
+    });
+    return renderModule(module, ctx, object);
+  } catch (error) {
+    if (isAbort(error)) throw error;
+    ctx.warnings.push(`${module.id} failed (${error instanceof Error ? error.message : String(error)}); showing the rule-based version`);
+    return renderModule(module, ctx);
+  }
+}
 
-function fallbackComponents(snapshot: PatientSnapshot, stage: StageAssessment): UiComponent[] {
-  const early = stage.stage === 'admitted' || stage.stage === 'treating';
-  const vitals = snapshot.latestVitals.filter((item) => keyVitals.includes(item.display));
-  const heldOrders = snapshot.openOrders.filter((item) => item.status === 'signed-held');
-  const alerts = [
-    ...vitals.filter((item) => item.abnormal).map((item) => ({ text: `${item.display} ${item.value} ${item.unit}`, severity: 'high' as const, sources: [item.id] })),
-    ...snapshot.activeMedications.filter((item) => item.kind === 'continuous').map((item) => ({ text: `Running: ${item.display} ${item.dose}`, severity: 'medium' as const, sources: [item.id] })),
-    ...snapshot.patient.allergies.filter((item) => !/no known/i.test(item)).map((item) => ({ text: `Allergy: ${item}`, severity: 'medium' as const, sources: [snapshot.patient.id] })),
-  ];
-  const stageComponents: UiComponent[] = early
-    ? [
-      ...(alerts.length ? [{ type: 'alerts' as const, title: 'Watch', items: alerts }] : []),
-      { type: 'metrics', title: 'Latest vitals', items: vitals.map((item) => ({ label: item.display, value: `${item.value} ${item.unit}`, abnormal: item.abnormal, sources: [item.id] })) },
-    ]
-    : [
-      // Open items first, since they're what stands between the patient and discharge
-      { type: 'checklist', title: 'Discharge checklist', items: [...snapshot.tasks].sort((a, b) => Number(a.completed) - Number(b.completed)).map((item) => ({ label: item.label, done: item.completed, sources: [item.id] })) },
-      { type: 'fields', title: 'Held for discharge', items: heldOrders.map((item) => ({ label: item.category, value: item.display, sources: [item.id] })) },
-    ];
-  // The stage rests on the admission early on, and on the held discharge orders later
-  const stageSources = early || heldOrders.length === 0 ? (snapshot.encounter ? [snapshot.encounter.id] : []) : heldOrders.filter((item) => item.category === 'Discharge').map((item) => item.id);
-  return [
-    { type: 'note', title: `Discharge stage: ${stage.stage}`, body: stage.rationale, tone: early && vitals.some((item) => item.abnormal) ? 'warning' : 'info', sources: stageSources },
-    ...stageComponents,
-  ];
+// The page's own modules in library order, the ones listing it explicitly first (on Summary, the
+// ones meant for Summary), then the rest
+function fallbackOrder(ctx: ModuleContext, candidates: SidebarModule[]) {
+  const explicit = (module: SidebarModule) => listedFor(module, ctx.context);
+  return [...candidates.filter(explicit), ...candidates.filter((module) => !explicit(module))];
+}
+
+// Without the model: the page brief, the page's own modules, and safety alerts when something is severe
+function fallbackPicks(ctx: ModuleContext, candidates: SidebarModule[]) {
+  const ids = candidates.some((module) => module.id === 'page-brief') ? ['page-brief'] : [];
+  for (const module of fallbackOrder(ctx, candidates)) {
+    if (ids.length >= 5) break;
+    if (module.id !== 'page-brief' && isPrimary(module, ctx.context) && (ctx.context.activity !== 'Summary' || module.pages !== 'all')) ids.push(module.id);
+  }
+  const safety = candidates.find((module) => module.id === 'safety-alerts');
+  const severe = safety?.build(ctx);
+  if (safety && !ids.includes(safety.id) && severe && 'items' in severe && (severe.items as { severity?: string }[]).some((item) => item.severity === 'high')) ids.push(safety.id);
+  return ids;
 }

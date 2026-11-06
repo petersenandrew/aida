@@ -11,7 +11,6 @@ export type ActivityTab = {
   defaultHome: ActivityTabLocation;
 };
 export type ActivityTabLocation = 'center' | 'compare';
-export type ActivityTabDragPayload = { tab: Activity; source: ActivityTabLocation };
 
 export const activitySubTabs: Partial<Record<Activity, string[]>> = {
   'Chart Review': ['Encounters', 'Notes', 'Labs', 'Micro', 'Imaging', 'Cardiology', 'Procedures', 'Surgeries', 'Meds', 'Media', 'Consents', 'Other Orders', 'LDAs', 'Episodes', 'Bookmarks'],

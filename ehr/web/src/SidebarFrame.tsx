@@ -7,7 +7,7 @@ const sidebarOrigin = new URL(sidebarUrl).origin;
 // The sidebar is a separate app. The EHR only hosts it in a frame, passes the patient in the URL,
 // and posts what the nurse has open so the sidebar can adapt to it. The sidebar can ask the EHR to
 // open the tab a fact came from.
-export function SidebarFrame({ patientId, context, onOpenSource }: { patientId: string; context: NurseContext; onOpenSource: (location: NurseContext) => void }) {
+export function SidebarFrame({ patientId, context, onOpenSource }: { patientId: string; context: NurseContext; onOpenSource: (location: NurseContext, recordId?: string) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const postContext = () => {
     const message: NurseContextMessage = { type: 'aida:nurse-context', context };
@@ -19,7 +19,7 @@ export function SidebarFrame({ patientId, context, onOpenSource }: { patientId: 
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== sidebarOrigin || event.source !== frame.current?.contentWindow) return;
       const parsed = openSourceMessageSchema.safeParse(event.data);
-      if (parsed.success) onOpenSource(parsed.data.location);
+      if (parsed.success) onOpenSource(parsed.data.location, parsed.data.recordId);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);

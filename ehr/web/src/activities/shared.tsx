@@ -21,14 +21,15 @@ export function SectionHeader({ title, count, children }: { title: string; count
 export type Column<T> = { label: string; render: (row: T) => ReactNode; className?: string };
 
 // List of records with a preview pane for the selected one; stacks vertically when the page is narrow.
-export function RecordBrowser<T extends { id: string }>({ rows, columns, detail, group, empty = 'No records' }: {
+export function RecordBrowser<T extends { id: string }>({ rows, columns, detail, group, empty = 'No records', initialSelectedId = null }: {
   rows: T[];
   columns: Column<T>[];
   detail: (row: T) => ReactNode;
   group?: (row: T) => string;
   empty?: string;
+  initialSelectedId?: string | null;
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   if (rows.length === 0) return <Empty title={empty} />;
   const selected = rows.find((row) => row.id === selectedId) ?? rows[0];
   const groups = group ? groupBy(rows, group) : [['', rows] as [string, T[]]];
