@@ -5,7 +5,7 @@ import { groupBy, nameOf, sig, type ViewProps } from '../chartData';
 import { formatDay, formatShort, formatTime } from '../format';
 import { EpicToolbar, StatusTag, ToolButton, orderStatusLabel, needsCosign, type Accent } from './shared';
 
-const categoryOrder = ['Admission', 'Code Status', 'Diet', 'Activity', 'Nursing', 'IV Fluids & Infusions', 'Medications', 'Labs', 'Imaging', 'Cardiology', 'Consults', 'Therapy', 'Surgery', 'Discharge'];
+const categoryOrder = ['Admission', 'Code Status', 'Diet', 'Activity', 'Nursing', 'IV Fluids & Infusions', 'Medications', 'Labs', 'Imaging', 'Cardiology', 'Consults', 'Therapy', 'Surgery', 'Equipment', 'Referrals', 'Discharge'];
 const rank = (category: string) => { const index = categoryOrder.indexOf(category); return index < 0 ? categoryOrder.length : index; };
 const accents: Accent[] = ['blue', 'teal', 'green', 'purple', 'gold', 'magenta', 'orange', 'olive'];
 const reviewFilters: [string, (order: Order) => boolean][] = [

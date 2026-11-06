@@ -65,7 +65,7 @@ function dischargeGroups({ chart, practitioners, onOpen, onToggleTask }: ViewPro
         <h4 className="epic-subhead">Patient Education</h4>{table(['Topic', 'Documented'], chart.assessments.filter((item) => item.group === 'Education').map((item) => [item.finding, `${formatShort(item.recordedAt)} · ${name(item.performerId)}`]), 'No education documented.')}
         <h4 className="epic-subhead">Additional Instructions</h4><textarea className="epic-textarea" rows={3} placeholder="Type additional patient instructions" />
       </> },
-      { menu: 'Follow-Up', title: 'Follow-up', accent: 'blue', icon: <CalendarDays size={13} />, editable: true, body: table(['Provider / Clinic', 'When', 'Reason'], followUps(chart).map((item) => [`${name(item.providerId)} — ${item.department}`, formatDay(item.startedAt), item.reason]), 'No follow-up entered.') },
+      { menu: 'Follow-Up', title: 'Follow-up', accent: 'blue', icon: <CalendarDays size={13} />, editable: true, body: table(['Follow-up / Service', 'Status'], chart.orders.filter((order) => order.category === 'Referrals' && order.status !== 'discontinued').map((order) => [<strong>{order.display}</strong>, order.detail]), 'No follow-up entered.') },
       { menu: 'Scheduled Appts', title: 'Scheduled Appointments', accent: 'blue', icon: <Clock size={13} />, refresh: true, body: table(['Date / Time', 'Department', 'Provider', 'Visit Type'], followUps(chart).map((item) => [formatDateTime(item.startedAt), item.department, name(item.providerId), item.type]), 'No future appointments.') },
     ] },
     { heading: 'Discharge Order Review', items: [

@@ -153,10 +153,10 @@ function FlowsheetOverview({ chart }: ViewProps) {
   const hours = stamps.length ? Math.round((new Date(stamps.at(-1)!).getTime() - new Date(stamps[0]).getTime()) / 3_600_000) : 0;
   return <div className="flowsheet-overview">
     <TimeGrid labelsRight keepEmpty rowHeader="" columns={stamps.map((stamp) => ({ key: stamp, label: <><span>{formatMonthDay(stamp)}</span><strong>{formatTime(stamp)}</strong></> }))} sections={[
-      { title: 'Vitals', rows: [vitalRow('temperature', 'Temp', '°C'), vitalRow('heart-rate', 'Heart Rate'), { key: 'rhythm', label: 'Rhythm', cells: {} }, vitalRow('resp-rate', 'Resp rate'), bp, { key: 'gcs', label: 'GCS', cells: {} }] },
+      { title: 'Vitals', rows: [vitalRow('temperature', 'Temp', '°F'), vitalRow('heart-rate', 'Heart Rate'), { key: 'rhythm', label: 'Rhythm', cells: {} }, vitalRow('resp-rate', 'Resp rate'), bp, { key: 'gcs', label: 'GCS', cells: {} }] },
       { title: 'Pain Score', rows: [vitalRow('pain', '0-10 Score')] },
       { title: 'Infusions', rows: continuous.map((med) => ({ key: med.id, label: med.display, detail: med.dose, cells: Object.fromEntries(infusionEvents.filter((item) => item.medicationId === med.id).map((item) => [item.scheduledAt, { text: item.dose, title: administrationLabel[item.status] }])) })) },
-      { title: 'Oxygenation', rows: [vitalRow('oxygen-sat', 'SpO2', '%'), vitalRow('o2-flow', 'O2 Flow Rate', 'L/min'), { key: 'device', label: 'O2 Device', cells: {} }] },
+      { title: 'Oxygenation', rows: [vitalRow('oxygen-sat', 'SpO2', '%'), vitalRow('o2-flow', 'O2 Flow Rate', 'L/min'), { key: 'device', label: 'O2 Device', cells: Object.fromEntries(chart.assessments.filter((item) => item.group === 'O2 Device' && withinHours(item.recordedAt, now, 24)).map((item) => [item.recordedAt, { text: item.finding }])) }] },
     ]} />
     <p className="viewing-bar">Viewing ~{hours} hr</p>
   </div>;
