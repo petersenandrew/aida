@@ -26,6 +26,8 @@ export const debugStepSchema = z.object({
   cached: z.boolean(),
   ms: z.number(),
   inputTokens: z.number().optional(),
+  // Input tokens read from the provider's prompt cache
+  cachedInputTokens: z.number().optional(),
   outputTokens: z.number().optional(),
   system: z.string().optional(),
   prompt: z.string().optional(),
@@ -53,15 +55,22 @@ export const chartSourceSchema = z.object({
   recordId: z.string().optional(),
 });
 
-// What the sidebar asks for: the nurse's tab, and the modules removed from it
+// A module the nurse keeps (locked, or pinned to a page): what the model is asked to regenerate
+// from the current chart on every view, so it stays in place but stays current
+export const moduleIntentSchema = z.object({ id: z.string(), title: z.string(), about: z.string() });
+
+// What the sidebar asks for: the nurse's tab, the modules they removed from it, and the ones they keep on it
 export const viewRequestSchema = z.object({
   context: nurseContextSchema,
   hidden: z.array(z.string()).default([]),
+  kept: z.array(moduleIntentSchema).default([]),
+  // The chart time the nurse had already seen when they opened this patient; facts charted after it
+  // are marked new. Null the first time, so nothing is new until the chart changes.
+  seenThrough: z.string().nullable().default(null),
 });
 
-// A module the sidebar can add: its id, name, whether it's about the page the nurse has open, and
-// the tab it mainly belongs to (null for modules about whatever page is open)
-export const moduleInfoSchema = z.object({ id: z.string(), title: z.string(), primary: z.boolean(), home: z.string().nullable() });
+// The nurse asking for one more module in their own words, e.g. "who is driving her home?"
+export const moduleRequestSchema = z.object({ context: nurseContextSchema, request: z.string().min(1).max(300), seenThrough: z.string().nullable().default(null) });
 
 // The component catalog lives in sidebar/catalog.
 export const sidebarViewSchema = z.object({
@@ -71,19 +80,17 @@ export const sidebarViewSchema = z.object({
   components: z.array(uiComponentSchema),
   // Every record id the components cite, resolved. Citations that matched no record were removed.
   sources: z.record(chartSourceSchema),
-  // Changes whenever the chart does, so the sidebar knows when pinned modules need new content
+  // Changes whenever the chart does
   chartVersion: z.string(),
-  // Modules with something to show for this patient, primary ones first
-  availableModules: z.array(moduleInfoSchema),
+  // The latest time charted, which the sidebar keeps as what the nurse has seen
+  asOf: z.string(),
   generatedAt: z.string(),
   debug: z.array(debugStepSchema).optional(),
 });
 
-// One module on its own, for adding a module or refreshing a pinned one. component is null when the
-// module has nothing to show for this patient.
+// One module the nurse asked for. component is null when the chart has nothing for it.
 export const moduleResponseSchema = z.object({
   patientId: z.string(),
-  module: z.string(),
   component: uiComponentSchema.nullable(),
   sources: z.record(chartSourceSchema),
   chartVersion: z.string(),
@@ -93,6 +100,14 @@ export const moduleResponseSchema = z.object({
 
 export const sidebarErrorSchema = z.object({ error: z.string(), debug: z.array(debugStepSchema).optional() });
 
+// POST .../view?stream=1 answers with one JSON line per event: each module as soon as it's ready,
+// then the finished view (which replaces them), or an error
+export const viewStreamEventSchema = z.discriminatedUnion('event', [
+  z.object({ event: z.literal('module'), component: uiComponentSchema, sources: z.record(chartSourceSchema) }),
+  z.object({ event: z.literal('view'), view: sidebarViewSchema }),
+  z.object({ event: z.literal('error'), error: z.string(), debug: z.array(debugStepSchema).optional() }),
+]);
+
 export type DischargeStage = z.infer<typeof dischargeStageSchema>;
 export type StageAssessment = z.infer<typeof stageAssessmentSchema>;
 export type DebugStep = z.infer<typeof debugStepSchema>;
@@ -100,5 +115,6 @@ export type DebugEvent = z.infer<typeof debugEventSchema>;
 export type ChartSource = z.infer<typeof chartSourceSchema>;
 export type SidebarView = z.infer<typeof sidebarViewSchema>;
 export type ViewRequest = z.infer<typeof viewRequestSchema>;
-export type ModuleInfo = z.infer<typeof moduleInfoSchema>;
+export type ModuleIntent = z.infer<typeof moduleIntentSchema>;
+export type ViewStreamEvent = z.infer<typeof viewStreamEventSchema>;
 export type ModuleResponse = z.infer<typeof moduleResponseSchema>;

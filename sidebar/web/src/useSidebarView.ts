@@ -1,17 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NurseContext } from '@app/contracts';
-import { sidebarErrorSchema, sidebarViewSchema, type DebugStep, type SidebarView } from '@app/contracts/sidebar';
+import { sidebarErrorSchema, viewStreamEventSchema, type ChartSource, type DebugStep, type ModuleIntent, type SidebarView } from '@app/contracts/sidebar';
+import type { UiComponent } from '@app/sidebar-catalog';
 import { logDebug } from './debugLog';
 
 let requestCount = 0;
 
+// The modules of a view still being written, shown as they arrive
+export type PartialView = { components: UiComponent[]; sources: Record<string, ChartSource> };
+
 // Asks the sidebar server for a view whenever the patient or the nurse's context changes, or on refresh().
-// hidden (modules removed from this page) goes with each request but doesn't trigger one: the
-// sidebar hides a removed module at once, and the next view is composed without it.
-export function useSidebarView(patientId: string | null, context: NurseContext, hidden: string[]) {
+// hidden (modules removed from this page) and kept (locked and pinned modules, which the model
+// regenerates) go with each request but don't trigger one: removing hides a module at once, and
+// pinning keeps the content already shown; the next view is composed with both.
+// The view streams in: partial holds the modules written so far, until the finished view replaces them.
+export function useSidebarView(patientId: string | null, context: NurseContext, hidden: string[], kept: ModuleIntent[], seenThrough: string | null) {
   const hiddenRef = useRef(hidden);
   hiddenRef.current = hidden;
+  const keptRef = useRef(kept);
+  keptRef.current = kept;
+  const seenRef = useRef(seenThrough);
+  seenRef.current = seenThrough;
   const [view, setView] = useState<SidebarView | null>(null);
+  const [partial, setPartial] = useState<PartialView | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   // Steps from the latest response, success or failure; only sent when the server has debug on
@@ -29,25 +40,46 @@ export function useSidebarView(patientId: string | null, context: NurseContext, 
     const refresh = refreshToken !== handledRefresh.current;
     setLoading(true);
     setError('');
+    setPartial(null);
     logDebug('start', `${refresh ? 'Refreshing' : 'Waiting for'} the view for ${[context.activity, context.subtab].filter(Boolean).join(' / ')}`, step);
-    fetch(`/api/sidebar/patients/${encodeURIComponent(patientId)}/view${refresh ? '?refresh=true' : ''}`, {
+    fetch(`/api/sidebar/patients/${encodeURIComponent(patientId)}/view?stream=1${refresh ? '&refresh=true' : ''}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ context, hidden: hiddenRef.current }),
+      body: JSON.stringify({ context, hidden: hiddenRef.current, kept: keptRef.current, seenThrough: seenRef.current }),
       signal: controller.signal,
     })
       .then(async (response) => {
-        const body = await response.json().catch(() => null);
-        if (!response.ok) {
-          const failure = sidebarErrorSchema.safeParse(body);
+        if (!response.ok || !response.body) {
+          const failure = sidebarErrorSchema.safeParse(await response.json().catch(() => null));
           setDebug(failure.data?.debug);
           throw new Error(failure.data?.error ?? `${response.status} ${response.statusText}`);
         }
-        const next = sidebarViewSchema.parse(body);
-        if (refresh) handledRefresh.current = refreshToken;
-        setView(next);
-        setDebug(next.debug);
-        logDebug('done', `View shown · ${seconds()}`, step);
+        // One JSON line per event: modules as they're written, then the finished view or an error
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = '';
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split('\n');
+          buffer = lines.pop() ?? '';
+          for (const line of lines.filter(Boolean)) {
+            const event = viewStreamEventSchema.parse(JSON.parse(line));
+            if (event.event === 'module') {
+              if (!controller.signal.aborted) setPartial((current) => ({ components: [...(current?.components ?? []), event.component], sources: { ...current?.sources, ...event.sources } }));
+              logDebug('info', `Module "${event.component.title}" arrived · ${seconds()}`);
+            } else if (event.event === 'error') {
+              setDebug(event.debug);
+              throw new Error(event.error);
+            } else {
+              if (refresh) handledRefresh.current = refreshToken;
+              setView(event.view);
+              setPartial(null);
+              setDebug(event.view.debug);
+              logDebug('done', `View shown · ${seconds()}`, step);
+            }
+          }
+        }
       })
       .catch((reason: Error) => {
         if (controller.signal.aborted) {
@@ -62,5 +94,5 @@ export function useSidebarView(patientId: string | null, context: NurseContext, 
       });
     return () => controller.abort();
   }, [patientId, context, refreshToken]);
-  return { view, loading, error, debug, refreshToken, refresh: () => setRefreshToken((token) => token + 1) };
+  return { view, partial, loading, error, debug, refreshToken, refresh: () => setRefreshToken((token) => token + 1) };
 }

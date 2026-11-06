@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { moduleField } from '../module';
+import { aboutField, moduleField } from '../module';
 import { sources } from '../sources';
 
 export const trend = z.object({
   type: z.literal('trend'),
   module: moduleField,
+  about: aboutField,
   title: z.string(),
   series: z.array(z.object({
     label: z.string(),

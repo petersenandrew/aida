@@ -1,6 +1,6 @@
 # AI Sidebar Plan
 
-How the AI sidebar (`sidebar/`) decides what to show a nurse: it works out where the patient is in the discharge process, then generates UI components filled with chart facts that fit the activity tab the nurse has open. The pipeline, a stand-in model and the EHR hookup are built. The real indicators, component catalog and AI models come next. Update this doc when the pipeline changes.
+How the AI sidebar (`sidebar/`) decides what to show a nurse: it works out where the patient is in the discharge process, then has a model generate the sidebar's modules from the chart, briefed with what nurses told us in co-design about the tab they have open. The pipeline, a stand-in model and the EHR hookup are built. The real indicators, component catalog and AI models come next. Update this doc when the pipeline changes.
 
 ## Framing
 
@@ -28,16 +28,16 @@ nurse switches tab
                                                                   assessDischargeStage  (cached until chart changes)
                                                                   composeView           (every tab switch)
                                  ◀──────────── SidebarView JSON ──┘
-                               useModuleContent
-                                 │ POST /api/sidebar/patients/:id/modules/:moduleId   (pinned, locked or added modules)
+                               AskModule
+                                 │ POST /api/sidebar/patients/:id/modules   ("ask for a module" in the nurse's words)
                                  └──────────────────────────────▶ composeModule
                                ModuleCard + GeneratedView render each module
 ```
 
 1. `SidebarFrame.tsx` posts `{ type: 'aida:nurse-context', context: { activity, subtab } }` when the frame loads and whenever the center tab or sub-tab changes.
-2. The sidebar web checks the message comes from the EHR page (`SIDEBAR_WEB_EHR_URL`), then calls `POST /api/sidebar/patients/:id/view` with `{ context, hidden }` (the modules the nurse removed from this tab).
-3. The sidebar server pulls the chart, shrinks it to a snapshot, gets the discharge stage, and picks and fills modules for the current tab.
-4. The sidebar web puts the nurse's locked and pinned modules on top, fetches any it doesn't have, and draws each module as a card.
+2. The sidebar web checks the message comes from the EHR page (`SIDEBAR_WEB_EHR_URL`), then calls `POST /api/sidebar/patients/:id/view` with `{ context, hidden, kept }`: the modules the nurse removed from this tab, and the ones they locked or pinned.
+3. The sidebar server pulls the chart, shrinks it to a snapshot, gets the discharge stage, and has the model generate the modules for the current tab, regenerating the kept ones from current data.
+4. The sidebar web puts the locked and pinned modules on top and draws each module as a card.
 
 ## Step 1: workflow state (discharge stage)
 
@@ -63,42 +63,35 @@ The demo has two patients, each seeded at all four stages (see `ehr/server/data/
 | carl-3 | 11/3 14:00, POD 5 | `planning` | Target discharge 11/5, 20-item checklist, home infusion authorization pending |
 | carl-4 | 11/5 10:00, discharge morning | `discharge` | Discharge order signed 09:40; wife's teach-backs, wound supplies, ID lab order, MRSA handoff still open |
 
-## Step 2: modules (compose view)
+## Step 2: generated modules (compose view)
 
-The sidebar is a stack of **modules**. Each module is one card on one part of the chart, such as "Medications due", "Vital trends" or "Note highlights", drawn as a component from the catalog. Modules have stable ids, which is what lets the nurse pin, lock and remove them (see [Module controls](#module-controls)).
+The sidebar is a stack of **modules**, and the model generates all of them. Nothing fixes what a module is about: the model decides which questions this nurse has right now, picks a component for each answer, and fills it from the chart. The only fixed part is the component catalog.
 
-- **Library:** `sidebar/server/src/modules.ts` lists 24 modules. Each has a title, a description, the EHR `pages` it belongs to, a one-line `summary` of what it would show right now, and a rule-based `build`.
-- **Page first:** a module is *primary* on the pages it lists. The view leads with the open page's modules and adds at most two from elsewhere, only when the stage makes them urgent. On **Summary** every module counts as primary, so it pulls from the whole chart. The server enforces this whatever the model picks: it moves supplements after the page's own modules and tops up with page modules if the model chose too few.
-- **Rules build most modules:** vitals, trends, labs, meds due, infusions, PRNs, orders, I&O, assessments, lines, checklists, readiness, follow-up and services, teaching and teach-back, allergies, problems, care team, worklist and home meds come straight from the chart, so their facts and citations are exact.
-- **The model does the judgment:**
-  1. `compose-view` picks and orders modules from their summaries. This is a small prompt of about 1,500 tokens.
-  2. Each picked module marked `ai` gets its own call with a required schema:
-     - `page-brief`: one or two sentences on what matters on this page, written from the page's rule-built facts.
-     - `safety-alerts`: the model chooses and orders the rule-found concerns by number but never rewords them. A 7B model rewording them invented diagnoses.
-     - `note-highlights`: quotes from notes that matter for this page, each with a one-line "why".
-
-  Picking and writing are separate calls because small models skip optional fields: asked for both at once, they listed ids and wrote nothing. Every `ai` module falls back to its rule build if the call fails, and so does the whole view (`stub` runs on rules alone).
-- **Catalog:** `sidebar/catalog/` holds the render shapes, one file per component: `note`, `fields`, `checklist`, `metrics`, `alerts`, `trend` (sparklines against the normal range), `timeline` (timed events, overdue flagged) and `noteExcerpt`. Every component carries its `module` id.
-- **Rendering:** `GeneratedView.tsx` maps each component type to a renderer (`ModuleBody`). `ModuleCard.tsx` adds the card header and controls. A component with no renderer fails `npm run typecheck`.
-- **Stage focus:** `stageFocus` in `composeView.ts` tells the picker what matters at each stage: safety, first doses and pending workup at `admission`; trends, PRN use and new findings during `treatment`; the checklist, unconfirmed services and teaching during `planning`; and open checklist items, teach-back, prescriptions and handoffs on `discharge` day. `stageModules` lists the same priorities as module ids, which the rule-based view (and the `stub` model) uses to order Summary and to add up to two modules from other pages.
-- **Snapshot:** `snapshot.ts` keeps the compact chart the stage model reads, plus a `detail` section the modules use: vital and lab history, administrations with "overdue" worked out, PRN and home meds, 24-hour I&O, latest assessments, lines, care team, open worklist, pending results, follow-ups and services, teaching records and every note in full. The stage prompt leaves `detail` out.
-- **Caching:** each composed view is kept per patient, tab and removed-module list, and reused while the chart and the stage it was built from are unchanged. Single modules (`POST .../modules/:moduleId`) are cached per patient and module, plus the tab for `ai` modules, which depend on it. Rule-built modules therefore look the same on every tab. Every response carries a `chartVersion` (a hash of the snapshot) so the sidebar knows when pinned modules need new content. The **Refresh** button sends `?refresh=true`, which skips the caches. Caches live in server memory and reset when the sidebar server restarts.
+- **Catalog:** `sidebar/catalog/` holds the shapes, one file per component, none tied to a topic. `stat` is one answer in a square tile, two to a row (e.g. "Discharge order · Signed 10:20"). `metrics` are numbers as squares two to a row. `bullets` are short lines stamped with where and when they came from. `checklist`, `fields`, `alerts`, `timeline`, `trend`, `noteExcerpt` and `note` cover the rest. Every component carries a `module` id (a kebab-case slug the model writes), a `title`, and an `about`: the question it answers, so it can be regenerated later. Items can be flagged `changed`, which shows a yellow **new** tag (see **New to this nurse** below).
+- **One call:** `composeView.ts` sends the model, in this order: a system prompt that is the same for every patient and tab (how to build modules, each component's exact JSON shape, the rules, an example); the chart (`chartForPrompt` in `snapshot.ts`, about 30–36k tokens: recent vitals and labs, reports, medications, open and recent orders, the checklist with its counts, services, teaching, and the newest note per author plus any from the last 48 hours in full); then the brief for the open tab, the stage, and the nurse's kept and removed modules. The model answers with 4 to 6 components, tiles first, short lines.
+- **Plain JSON, checked per module:** the model answers in plain JSON, not schema-constrained output. Anthropic compiles a structured-output schema into a grammar, and the union of every component is too large for it ("The compiled grammar is too large"). Each module is then checked against the catalog on its own, so a malformed one is dropped and logged instead of failing the view. An answer that isn't valid JSON is asked for once more.
+- **Caching and effort:** the system prompt and chart are marked for Anthropic's prompt cache, so switching tabs on the same patient re-reads about 97% of the input from cache; only the tab brief is new. The compose call runs at `low` effort; the tab brief already says what to build, and medium effort or thinking turned off measured no faster.
+- **Tab brief:** `researchBrief()` in `research.ts` tells the model the nurse's task on the open tab and what to build for it (`tabTasks`): Summary leads with "Key points" and the numbers that matter today; Navigators › Discharge with the discharge order, checklist progress and the checklist itself; Notes with the notes that matter quoted, the numbers they hinge on and plan changes by author; the MAR with doses due and checks before dosing; and so on for every tab. Only Summary and the discharge navigator show discharge progress. The co-design ratings and quotes informed these tasks but aren't sent to the model; they only rank the offline fallback.
+- **Streaming:** `POST .../view?stream=1` answers with one JSON line per module as soon as the model has written it and it passes the checks, then the finished view (`viewStreamEventSchema` in contracts). The model client streams the answer and hands over each element of the `modules` array as it closes (`arrayItems` in `model.ts`). The sidebar shows modules as they arrive; until the first does, the previous tab's cards stay faded. With `claude-sonnet-5-5` the first tile shows in about 1.2–2 seconds on a tab switch and the whole view in about 7–9.
+- **New to this nurse:** the server, not the model, marks a fact new: when a record it cites was charted after the chart time the nurse had already seen (`markNew` and `recordTimes` in `sources.ts`). The sidebar keeps that time per patient in `localStorage` and sends it as `seenThrough`. The first time a patient is opened nothing is new; after that, anything charted while the nurse works or since their last session is.
+- **Checked on the server:** `checkModules` makes ids unique, replaces any `noteExcerpt` quote that isn't word for word in its note (and fills in the full note itself), and redraws every `trend` from the observations it cites, so a chart line can't be invented. Citations are then resolved as described under [Source links](#source-links); a fact citing an id that isn't in the chart shows **no source**.
+- **Layout:** tiles first, two to a row, then cards full width. The grid packs densely, so a tile fills a gap beside another.
+- **Fallback:** `modules.ts` builds a view from rules alone when the compose model is `stub` or the call fails: tiles (milestones, discharge order, target date, hospital day, oxygen, code status, family contact) and cards (since yesterday, holding up discharge, plan from the notes, vitals, imaging and tests, pertinent labs, medication changes, services, before they leave, and per-tab ones like medications due). They're ranked with the same research ratings plus what needs action in this chart, up to seven.
+- **Caching:** each view is kept per patient, tab, removed and kept modules, and reused while the chart and stage are unchanged. Every response carries a `chartVersion`. **Refresh** sends `?refresh=true`, which skips the caches.
 
 ## Module controls
 
-Each card has a header with the module's title and icon, and a tag naming the tab it comes from when it isn't about the open page. Its controls show on hover:
+Each card has a header with its title; hovering the title shows the module's `about`. Controls show on hover:
 
-- **Pin:** keeps the module on top of this tab (activity and sub-tab), even when the view is recomposed.
+- **Pin:** keeps the module on top of this tab (activity and sub-tab).
 - **Lock:** keeps the module on top of every tab.
 - **Collapse:** click the title.
-- **Remove (×):** takes it off this tab, with an **Undo** bar for six seconds. The next view for that tab is composed without it. Removing a locked module unlocks it.
-- **Add module:** the button under the cards opens a picker of every module with something to show, the open page's first.
+- **Remove (×):** takes it off this tab, with an **Undo** bar for six seconds. The model is told not to generate it there again. Removing a locked module unlocks it.
+- **Ask for a module:** the box under the cards takes a request in the nurse's words ("who is driving her home?"). The model generates one module for it (`POST .../modules`), which is pinned to the tab. Asking needs a model; the stub can't write free-form modules.
 
-Order on screen: locked, then pinned, then added, then the view's own picks. A module appears once. Pinned, locked and added modules **keep their place but stay current**: `useModuleContent.ts` keeps the latest content of each, from views as they arrive or fetched one by one, and fetches again when `chartVersion` changes. The arrangement is saved per patient in the browser's `localStorage` (`useModuleLayout.ts`). It's a per-browser convenience, and it starts empty where storage is blocked.
+Pinned and locked modules **keep their intent, not their content**: the layout stores each one's id, title and `about`, every view request sends them as `kept`, and the model regenerates them from the current chart with the same id and title. If the model leaves one out, the server generates it on its own. Order on screen: locked, then pinned, then the model's own picks. The arrangement is saved per patient in the browser's `localStorage` (`useModuleLayout.ts`, key `aida-sidebar-layout-v2:`). It's a per-browser convenience, and it starts empty where storage is blocked.
 
 **Freeze** (the snowflake button) stops the sidebar following the EHR. Tab changes and chart changes are ignored until the nurse clicks **Update now**, which loads the current tab and stays frozen, or **Unfreeze**. A source link sets a lighter pause, described under [Source links](#source-links).
-
-**Note highlights** show a few quoted sentences per note, not the whole note. Each quote is checked on the server: one that isn't word for word in the note is replaced with the note's own assessment and plan (or its first two sentences), and the replacement is logged. **Read more** expands the full note in the card. **Open note** opens Notes in the EHR with that note selected.
 
 ## Source links
 
@@ -107,7 +100,7 @@ Every fact in the sidebar points to the chart record it came from, and clicking 
 1. **Ids in the snapshot:** every record in the snapshot keeps its chart id (`obs-1-041`, `ord-2-043`, `task-2-005`, `note-2-015`; the patient's own id stands for allergies, code status and isolation).
 2. **Citations in the catalog:** every item, and every `note` card, has a required `sources` list (`sidebar/catalog/sources.ts`). The compose prompt asks for the ids of the records that directly state each fact.
 3. **Checked on the server:** `sidebar/server/src/sources.ts` maps every chart record to its EHR location (vitals → Flowsheets › Vitals, labs → Results › Labs, inpatient meds and their doses → MAR by kind, home meds → Chart Review › Meds, orders → Orders › Active, or Signed & Held, tasks → Navigators › Discharge, notes → Notes, problems and the patient → Navigators › Admission, encounters → Chart Review › Encounters, I&O, assessments and lines → their Flowsheets tabs, reports → Chart Review by kind, worklist items → where the work is done, care team → Teams › Treatment Team). Cited ids that match no record are removed, and the view carries a `sources` map of the ones that resolved.
-4. **Flagged, not hidden:** an item left with no valid source shows a red **no source** marker. The terminal and Debug panel list the bad ids. Rule-built modules always cite exact ids; flags now come only from model-written text such as the page brief.
+4. **Flagged, not hidden:** an item left with no valid source shows a red **no source** marker. The terminal and Debug panel list the bad ids. The offline fallback always cites exact ids; flags come from model-written modules.
 5. **Opening a source:** each item shows one link per EHR place its records live in; hovering lists the records. Clicking posts `aida:open-source` (in `@app/contracts`) to the EHR, which switches the center pane to that activity and sub-tab (`openSource` in `EhrPage.tsx`). When the place holds exactly one record that can be selected (today: a note), the message carries its `recordId` and the EHR opens with it selected.
 6. **Frozen while checking:** after a source link moves the EHR, the sidebar keeps showing the view it had instead of generating one for the source tab, with a "Paused on …" banner. It resumes when the nurse moves to any other tab or clicks **Update for this tab**.
 
@@ -120,7 +113,7 @@ Use two models: a small one for workflow state and a fast, capable one for gener
 | Step | Job | Runs | Model fit |
 | --- | --- | --- | --- |
 | Discharge stage | Classify into a fixed set of stages from indicators | Only when the chart changes | Small model, hosted or offline (e.g. a 3B model through Ollama) |
-| Compose view | Pick modules for the tab, then write the page brief, safety order and note highlights | Every tab switch not cached | `qwen2.5:7b` works; a 14B local model or Claude writes better briefs |
+| Compose view | Generate every module for the tab from the chart and the tab brief | Every tab switch not cached | `claude-sonnet-5-5` at low effort (first tile in about 2 s, view in 7–9 s, streamed). `claude-haiku-5-5` measured slower (it thinks more). Locally `qwen2.5:7b-32k` runs (about 30 s) but often cites ids that don't exist |
 
 - **Interface:** `ModelClient` in `sidebar/server/src/model.ts` has one method, `generateObject({ task, system, prompt, schema, fallback })`.
 - **Config:** `SIDEBAR_SERVER_STAGE_MODEL` and `SIDEBAR_SERVER_COMPOSE_MODEL`, each `stub` (offline rule-based fallback, the default) or `<provider>:<model id>`, e.g. `anthropic:claude-haiku-5-5`. Switching models is an `.env` change.
@@ -135,14 +128,14 @@ Use two models: a small one for workflow state and a fast, capable one for gener
 | Add an AI provider | `sidebar/server/src/model.ts` (register it in the provider registry) |
 | Change discharge indicators | `sidebar/server/src/dischargeStage.ts` |
 | Change the stage list | `contracts/sidebar.ts` |
-| Add a module | `sidebar/server/src/modules.ts` (an entry with its pages, summary and rule build; add `ai` if the model should write it) |
-| Change which pages a module belongs to | `pages` on its entry in `sidebar/server/src/modules.ts` |
-| Add a component type | `sidebar/catalog/components/` (schema, with `module` and `sources` on each fact), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer, calling `cite`) |
-| Change the module card or its controls | `sidebar/web/src/ModuleCard.tsx`, `useModuleLayout.ts` (pin, lock, remove, add) and `useModuleContent.ts` (keeping pinned modules current) |
+| Change what the sidebar builds on each tab | `tabTasks` in `sidebar/server/src/research.ts` |
+| Change how the model is told to build modules | `sidebar/server/src/composeView.ts` (`viewSystem`, `componentGuide`, `rules`, `example`) |
+| Change the offline fallback | `sidebar/server/src/modules.ts` |
+| Add a component type | `sidebar/catalog/components/` (schema, with `module`, `about` and `sources` on each fact), `sidebar/catalog/index.ts` (list it), `componentGuide` in `composeView.ts` (when to use it) and `sidebar/web/src/GeneratedView.tsx` (renderer, calling `cite`) |
+| Change the module card or its controls | `sidebar/web/src/ModuleCard.tsx` and `useModuleLayout.ts` (pin, lock, remove, ask) |
 | Change where a source link goes | `sidebar/server/src/sources.ts` (and give the record an `id` in `snapshot.ts`) |
 | Change how the EHR opens a source | `contracts/index.ts` (`openSourceMessageSchema`) and `openSource` in `ehr/web/src/EhrPage.tsx` |
 | Change what chart data the model sees | `sidebar/server/src/snapshot.ts` |
-| Change the compose prompt or fallback | `sidebar/server/src/composeView.ts` (picking), and the `ai` part of a module in `modules.ts` (writing) |
 | Change the tab context the EHR sends | `contracts/index.ts` and `ehr/web/src/SidebarFrame.tsx` |
 | Change the API route | `sidebar/server/src/routes.ts` |
 
@@ -150,12 +143,13 @@ Use two models: a small one for workflow state and a fast, capable one for gener
 
 - [ ] Define the real discharge stages and indicators
 - [x] Module library with page-first composition, and pin, lock, remove, add and freeze
-- [ ] Review the module library and its page mapping with nurses
+- [x] Generate modules from the chart, briefed with the co-design research
+- [ ] Review generated views with nurses
 - [x] Split model config into stage and compose models
 - [x] Add the first hosted model provider (Anthropic via the AI SDK)
 - [x] Add an offline provider (Ollama)
 - [x] Cache composed views by tab, with a refresh button
-- [ ] Stream components so cards appear one at a time
+- [x] Stream components so cards appear one at a time
 - [x] Link every fact to its chart source and open it in the EHR
 - [x] Select the cited note in Notes
 - [ ] Select the cited record in the other EHR tabs
@@ -167,6 +161,6 @@ npm run dev
 curl -X POST http://localhost:5174/api/sidebar/patients/anne-1/view -H "content-type: application/json" -d "{\"context\":{\"activity\":\"MAR\",\"subtab\":\"Scheduled\"}}"
 ```
 
-`/view` now takes `{"context":{"activity":"MAR","subtab":"Scheduled"},"hidden":[]}`. A single module: `POST /api/sidebar/patients/carl-4/modules/note-highlights` with `{"context":{...}}`.
+`/view` takes `{"context":{...},"hidden":[],"kept":[{"id":"discharge-barriers","title":"Holding up discharge","about":"..."}]}`. Asking for a module: `POST /api/sidebar/patients/carl-4/modules` with `{"context":{...},"request":"who is driving him home?"}`.
 
 In the browser, open a patient, put the Sidebar in the compare pane, and switch center tabs. Each switch sends a new `/view` request and updates the sidebar.

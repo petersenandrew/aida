@@ -66,7 +66,8 @@ docs/                                Reference notes (Epic UI layout)
 | Switch AI models | `SIDEBAR_SERVER_STAGE_MODEL` / `SIDEBAR_SERVER_COMPOSE_MODEL` in `.env`, as `<provider>:<model id>` |
 | Add an AI provider (hosted or offline) | Install its `@ai-sdk/*` package and register it in `sidebar/server/src/model.ts` |
 | Change discharge indicators or stages | `sidebar/server/src/dischargeStage.ts` (stages in `contracts/sidebar.ts`) |
-| Add a sidebar component the AI can pick | `sidebar/catalog/components/` (schema, with `sources` on each fact), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
+| Change what the sidebar builds on each tab | `tabTasks` in `sidebar/server/src/research.ts` |
+| Add a sidebar component the AI can use | `sidebar/catalog/components/` (schema, with `sources` on each fact), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
 | Change where sidebar source links go | `sidebar/server/src/sources.ts` (see "Source links" in `docs/ai-sidebar-plan.md`) |
 
 ### How the sidebar decides what to show
@@ -74,9 +75,11 @@ docs/                                Reference notes (Epic UI layout)
 1. The EHR posts the nurse's open activity and sub-tab into the sidebar frame (`SidebarFrame.tsx`).
 2. The sidebar web calls `POST /api/sidebar/patients/:id/view` with that context.
 3. The sidebar server pulls the chart from the EHR API, shrinks it to a snapshot (`snapshot.ts`),
-   estimates the discharge stage (`dischargeStage.ts`, cached until the chart changes), then picks
-   and fills components for the current activity (`composeView.ts`, cached per tab until the chart
-   or stage changes). The sidebar's **Refresh** button skips both caches.
+   estimates the discharge stage (`dischargeStage.ts`, cached until the chart changes), then has the
+   model generate 4 to 6 modules for the current tab from the chart (`composeView.ts`), briefed with
+   the nurse's task on that tab (`research.ts`). Modules stream into the sidebar as they're written.
+   Views are cached per tab until the chart or
+   stage changes. The sidebar's **Refresh** button skips both caches.
 4. Both AI steps go through `ModelClient` in `model.ts`, each with its own model. The default
    `stub` model returns each step's rule-based fallback, so everything runs offline.
 
@@ -213,8 +216,8 @@ Turn it off for demos.
    echo PARAMETER num_ctx 8192 >> Modelfile
    ollama create qwen2.5:3b-8k -f Modelfile
    echo FROM qwen2.5:7b > Modelfile
-   echo PARAMETER num_ctx 8192 >> Modelfile
-   ollama create qwen2.5:7b-8k -f Modelfile
+   echo PARAMETER num_ctx 32768 >> Modelfile
+   ollama create qwen2.5:7b-32k -f Modelfile
    del Modelfile
    ```
 
@@ -223,8 +226,8 @@ Turn it off for demos.
    ```bash
    printf "FROM qwen2.5:3b\nPARAMETER num_ctx 8192\n" > Modelfile
    ollama create qwen2.5:3b-8k -f Modelfile
-   printf "FROM qwen2.5:7b\nPARAMETER num_ctx 8192\n" > Modelfile
-   ollama create qwen2.5:7b-8k -f Modelfile
+   printf "FROM qwen2.5:7b\nPARAMETER num_ctx 32768\n" > Modelfile
+   ollama create qwen2.5:7b-32k -f Modelfile
    rm Modelfile
    ```
 
@@ -232,26 +235,28 @@ Turn it off for demos.
 
    ```env
    SIDEBAR_SERVER_STAGE_MODEL=ollama:qwen2.5:3b-8k
-   SIDEBAR_SERVER_COMPOSE_MODEL=ollama:qwen2.5:7b-8k
+   SIDEBAR_SERVER_COMPOSE_MODEL=ollama:qwen2.5:7b-32k
    ```
 
 5. Restart `npm run dev`, open a patient and switch tabs. The first request can take 10–30 seconds
    while the model loads into memory. Later ones are faster.
 
-Any model you've pulled works as `ollama:<name>`. The compose step is a few small calls. One picks
-modules, then one call writes each module that needs the model (the page brief, safety alert order,
-note highlights). Everything else is built from the chart by rules. `qwen2.5:7b-8k` handles this.
-For better-worded page briefs and note picks, use a 14B model as the compose model (about 9 GB):
+Any model you've pulled works as `ollama:<name>`. The compose step is one large call: the model reads
+the chart (about 27,000 tokens) and generates every module, so it needs a 32k context and is slow
+locally (about 30 seconds per view with `qwen2.5:7b-32k` on a 12 GB GPU). A 7B model picks sensible
+modules but often cites record ids that don't exist; the sidebar flags those as "no source". Use
+Claude for demos. For a better local model, use a 14B (about 9 GB, slower still when it doesn't fit
+in GPU memory):
 
 ```cmd
 ollama pull qwen2.5:14b
 echo FROM qwen2.5:14b > Modelfile
-echo PARAMETER num_ctx 8192 >> Modelfile
-ollama create qwen2.5:14b-8k -f Modelfile
+echo PARAMETER num_ctx 32768 >> Modelfile
+ollama create qwen2.5:14b-32k -f Modelfile
 del Modelfile
 ```
 
-Then set `SIDEBAR_SERVER_COMPOSE_MODEL=ollama:qwen2.5:14b-8k`. If Ollama runs on another machine, set
+Then set `SIDEBAR_SERVER_COMPOSE_MODEL=ollama:qwen2.5:14b-32k`. If Ollama runs on another machine, set
 `SIDEBAR_SERVER_OLLAMA_URL`.
 
 #### How the sidebar uses Ollama
@@ -265,11 +270,11 @@ Then set `SIDEBAR_SERVER_COMPOSE_MODEL=ollama:qwen2.5:14b-8k`. If Ollama runs on
   Ollama's default, not a leak. Free it right away with `ollama stop <model>`, or set the Windows
   environment variable `OLLAMA_KEEP_ALIVE` (e.g. `1m`, or `0` to unload after every request) and
   restart Ollama. `ollama ps` shows what's loaded.
-- **Use a context length of 8192 or more.** The `-8k` models above set this themselves, because the
-  endpoint the sidebar uses can't set it per request. `ollama ps` shows each loaded model's context.
-  The discharge-stage and note-highlights prompts are about 4,000 tokens each (note highlights
-  sends every note in full), and picking modules about 1,500. The answer shares the same window. At smaller sizes the prompt can be cut off or the answer can run out of room. The Debug
-  panel's token counts show if that's happening.
+- **Set the context length in the model.** The `-8k` and `-32k` models above set it themselves,
+  because the endpoint the sidebar uses can't set it per request. `ollama ps` shows each loaded
+  model's context. The discharge-stage prompt is about 6,000 tokens; the compose prompt about 27,000
+  (the chart with the newest notes in full), and the answer shares the same window. At smaller sizes
+  the prompt is cut off. The Debug panel's token counts show if that's happening.
 - **Switching tabs before a view arrives cancels that request's model call,** so quick tab
   switching doesn't queue up work in Ollama.
 
