@@ -294,9 +294,11 @@ export const nurseContextMessageSchema = z.object({
 
 // The sidebar asks the EHR to open where a fact came from (a source link). The EHR switches the
 // center pane to that activity and sub-tab, then posts the new nurse context back as usual.
+// recordId, when given, selects that record in views that list records (today: Notes).
 export const openSourceMessageSchema = z.object({
   type: z.literal('aida:open-source'),
   location: nurseContextSchema,
+  recordId: z.string().optional(),
 });
 
 export type Practitioner = z.infer<typeof practitionerSchema>;

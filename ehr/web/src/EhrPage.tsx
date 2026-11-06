@@ -77,7 +77,7 @@ export function EhrPage() {
   const [notice, setNotice] = useState('');
   const [pickerLocation, setPickerLocation] = useState<ActivityTabLocation | null>(null);
   // The last sidebar source link followed; the center pane reopens at its sub-tab
-  const [sourceJump, setSourceJump] = useState<{ activity: Activity; subtab: string; count: number } | null>(null);
+  const [sourceJump, setSourceJump] = useState<{ activity: Activity; subtab: string; recordId?: string; count: number } | null>(null);
 
   useEffect(() => { document.title = 'Hyperspace - Production - Inpatient Nursing - Alex Rivera, RN'; }, []);
   useEffect(() => {
@@ -155,7 +155,7 @@ export function EhrPage() {
     setPickerLocation(null);
   };
   // A sidebar source link: open that activity and sub-tab in the center pane
-  const openSource = useCallback((location: NurseContext) => {
+  const openSource = useCallback((location: NurseContext, recordId?: string) => {
     const tab = allActivities.find((item) => item === location.activity);
     if (!tab || tab === 'Sidebar') return;
     const subtabs = activitySubTabs[tab] ?? [];
@@ -164,7 +164,7 @@ export function EhrPage() {
     setActivity(tab);
     // Set with the activity so the sidebar never sees the new activity paired with the old sub-tab
     setCenterSubtab(subtab);
-    setSourceJump((current) => ({ activity: tab, subtab, count: (current?.count ?? 0) + 1 }));
+    setSourceJump((current) => ({ activity: tab, subtab, recordId, count: (current?.count ?? 0) + 1 }));
   }, []);
   useEffect(() => {
     if (sourceJump && activity !== sourceJump.activity) setSourceJump(null);
@@ -254,7 +254,7 @@ export function EhrPage() {
     {notice && <Toast message={notice} />}
     <main className="workspace">{showPatientList ? <>{listStoryboardOpen && <MyListsStoryboard patients={patients} selectedId={selectedId} onSelect={openChart} />}<PatientList patients={patients} selectedId={selectedId} onSelect={openChart} onAction={announce} /></> : chart ? <>{storyboard.open ? <Storyboard chart={chart} practitioners={practitioners} /> : <div className="storyboard-placeholder" />}<section className="patient-content" ref={centerRef}>
       <div className="activity-tabs" ref={centerTabsRef}><TabStrip dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('center', index)}>{activities.map((item) => <ActivityTabButton key={item} activity={item} location="center" selected={activity === item} onDragStart={() => startDockDrag(item, 'center')} onSelect={() => setActivity(item)} onContextMenu={(event) => { event.preventDefault(); moveTab(item, 'center', 'compare'); }} />)}</TabStrip><button className="tab-add-button" onClick={() => setPickerLocation('center')} aria-label="Add center window"><Plus size={18} /></button></div>
-      {activities.length === 0 ? <EmptyState icon={<Plus size={28} />} title="No windows open" detail="Use the plus button to add one, or drag a tab here." /> : <ChartActivity key={sourceJump?.activity === activity ? `source-${sourceJump.count}` : 'center'} activity={activity} initialSubtab={sourceJump?.activity === activity ? sourceJump.subtab : undefined} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCenterTab(activity)} nurseContext={nurseContext} onOpenSource={openSource} onSubtabChange={setCenterSubtab} onSubtabDragStart={(subtab) => startDockDrag(activity, 'center', subtab)} />}
+      {activities.length === 0 ? <EmptyState icon={<Plus size={28} />} title="No windows open" detail="Use the plus button to add one, or drag a tab here." /> : <ChartActivity key={sourceJump?.activity === activity ? `source-${sourceJump.count}` : 'center'} activity={activity} initialSubtab={sourceJump?.activity === activity ? sourceJump.subtab : undefined} initialRecordId={sourceJump?.activity === activity ? sourceJump.recordId : undefined} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCenterTab(activity)} nurseContext={nurseContext} onOpenSource={openSource} onSubtabChange={setCenterSubtab} onSubtabDragStart={(subtab) => startDockDrag(activity, 'center', subtab)} />}
     </section>{showCompare && <aside className="compare-pane" style={{ width: compare.width }}><div className="compare-resize-handle" onPointerDown={resizeCompare} role="separator" aria-label="Resize compare pane" /><div className="compare-tabs"><TabStrip dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('compare', index)}>{compare.activities.map((item) => <ActivityTabButton key={item} activity={item} location="compare" selected={compare.active === item} onDragStart={() => startDockDrag(item, 'compare')} onSelect={() => setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, active: item } }))} />)}</TabStrip></div><div className="compare-content" ref={compareContentRef}>{chart && compare.active ? <ChartActivity activity={compare.active} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCompareTab(compare.active as Activity)} initialSubtab={compare.activeSubtabs[compare.active]} compact nurseContext={nurseContext} onOpenSource={openSource} onSubtabDragStart={(subtab) => startDockDrag(compare.active as Activity, 'compare', subtab)} /> : <EmptyState icon={<Plus size={28} />} title="Empty compare pane" detail="Use the plus button to add a tab." />}</div></aside>}</> : null}</main>
     {showPatientList && <button className={listStoryboardOpen ? 'storyboard-pull-tab pull-open' : 'storyboard-pull-tab'} onClick={() => setListStoryboardOpen(!listStoryboardOpen)} aria-label={listStoryboardOpen ? 'Close My Lists sidebar' : 'Open My Lists sidebar'}>{listStoryboardOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>}
     {chart && !showPatientList && <><button className={storyboard.open ? 'storyboard-pull-tab pull-open' : 'storyboard-pull-tab'} onClick={() => setStoryboardByPatient((current) => ({ ...current, [selectedId]: { ...storyboard, open: !storyboard.open } }))} aria-label={storyboard.open ? 'Close patient information sidebar' : 'Open patient information sidebar'}>{storyboard.open ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>
@@ -384,7 +384,7 @@ function Storyboard({ chart, practitioners }: { chart: PatientChart; practitione
     <div className="story-lines"><label className="story-heading">CARE TEAM</label>{chart.assignments.filter((assignment) => !assignment.endedAt).map((assignment) => <p key={assignment.id} className="story-line">{practitioners.get(assignment.practitionerId)}</p>)}</div></aside>;
 }
 
-type ActivityProps = { activity: Activity; chart: PatientChart; onToggleTask: (task: Task) => void; practitioners: Map<string, string>; onPin?: (activity: Activity, subtab?: string) => void; initialSubtab?: string; compact?: boolean; nurseContext: NurseContext; onOpenSource: (location: NurseContext) => void };
+type ActivityProps = { activity: Activity; chart: PatientChart; onToggleTask: (task: Task) => void; practitioners: Map<string, string>; onPin?: (activity: Activity, subtab?: string) => void; initialSubtab?: string; initialRecordId?: string; compact?: boolean; nurseContext: NurseContext; onOpenSource: (location: NurseContext, recordId?: string) => void };
 
 // One activity as a page: toolbar, sub-tabs and content share the page background.
 function ChartActivity({ onClose, onSubtabChange, onSubtabDragStart, ...props }: ActivityProps & { onClose: () => void; onSubtabChange?: (subtab: string) => void; onSubtabDragStart?: (subtab: string) => void }) {
@@ -403,12 +403,12 @@ const activityViews: Partial<Record<Activity, (props: ViewProps) => React.ReactN
 // These lay out their own panels on the page background; the rest sit in one full-width panel
 const boardActivities: Activity[] = ['Summary', 'Demographics'];
 
-function ActivityBody({ activity, chart, onToggleTask, practitioners, onPin, compact = false, selectedSubtab, nurseContext, onOpenSource }: ActivityProps & { selectedSubtab: string }) {
+function ActivityBody({ activity, chart, onToggleTask, practitioners, onPin, compact = false, selectedSubtab, initialRecordId, nurseContext, onOpenSource }: ActivityProps & { selectedSubtab: string }) {
   const View = activityViews[activity];
   if (activity === 'Sidebar') return <SidebarFrame patientId={chart.patient.id} context={nurseContext} onOpenSource={onOpenSource} />;
   // Keyed by patient so per-view state (selected row, filters) resets when the chart changes
   if (View) {
-    const view = <View key={chart.patient.id} chart={chart} practitioners={practitioners} subtab={selectedSubtab} compact={compact} onToggleTask={onToggleTask} />;
+    const view = <View key={chart.patient.id} chart={chart} practitioners={practitioners} subtab={selectedSubtab} recordId={initialRecordId} compact={compact} onToggleTask={onToggleTask} />;
     return boardActivities.includes(activity) ? view : <TabbedPanel>{view}</TabbedPanel>;
   }
   return <Panel title={activity}><div className="placeholder-activity"><span><LayoutGrid size={32} /></span><h2>{activity}</h2><p>No records available for this activity.</p>{onPin && <button onClick={() => onPin(activity)}>Pin to compare</button>}</div></Panel>;
