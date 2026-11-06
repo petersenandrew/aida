@@ -1,5 +1,5 @@
-import { Inbox } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { ArrowUpRight, ChevronsDown, ChevronsUp, Inbox, Pencil, RefreshCw } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Medication, Note, Order, PatientChart, Report } from '@app/contracts';
 import { EmptyState } from '@app/ui';
 import { administrationLabel, administrationsFor, groupBy, initialsOf, medicationKindLabel, nameOf, sig, statusTone } from '../chartData';
@@ -13,9 +13,54 @@ export function Empty({ title, detail }: { title: string; detail?: string }) {
   return <EmptyState icon={<Inbox size={22} />} title={title} detail={detail} />;
 }
 
-// Section heading inside a page, with an optional count and actions on the right
-export function SectionHeader({ title, count, children }: { title: string; count?: number; children?: ReactNode }) {
-  return <div className="section-header"><h3>{title}{count !== undefined && <span className="section-count">{count}</span>}</h3>{children}</div>;
+export type Accent = 'blue' | 'teal' | 'purple' | 'magenta' | 'green' | 'olive' | 'gold' | 'orange' | 'red' | 'slate';
+
+// Epic report section: a colored rule down the left and a pill-shaped heading tinted with the
+// same color. Used by Summary reports, navigator sections and order groups.
+export function EpicSection({ id, title, accent = 'blue', icon, editable = false, right, refresh = false, collapsible = false, startCollapsed = false, children }: {
+  id?: string;
+  title: string;
+  accent?: Accent;
+  icon?: ReactNode;
+  editable?: boolean;
+  right?: ReactNode;
+  refresh?: boolean;
+  collapsible?: boolean;
+  startCollapsed?: boolean;
+  children?: ReactNode;
+}) {
+  const [open, setOpen] = useState(!startCollapsed);
+  return <section id={id} className={`epic-section accent-${accent}`}>
+    <header>
+      <h3 className="epic-pill">{icon}{title}{editable && <Pencil size={12} aria-label="Editable" />}</h3>
+      <span className="epic-section-right">{right}
+        {refresh && <button className="icon-button" aria-label={`Refresh ${title}`} title="Refresh"><RefreshCw size={14} /></button>}
+        {collapsible && <button className="icon-button" onClick={() => setOpen(!open)} aria-label={open ? `Collapse ${title}` : `Expand ${title}`} aria-expanded={open}>{open ? <ChevronsUp size={14} /> : <ChevronsDown size={14} />}</button>}
+      </span>
+    </header>
+    {open && children !== undefined && <div className="epic-section-body">{children}</div>}
+  </section>;
+}
+
+// Blue hyperlink-style button; `external` adds the arrow Epic uses for links that open another activity
+export function EpicLink({ children, onClick, external = false }: { children: ReactNode; onClick?: () => void; external?: boolean }) {
+  return <button className="epic-link" onClick={onClick}>{external && <ArrowUpRight size={11} />}{children}</button>;
+}
+
+// Row of icon + label buttons under a page's sub-tabs
+export function EpicToolbar({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`epic-toolbar ${className}`}>{children}</div>;
+}
+export function ToolButton({ icon, label, disabled = false, onClick, pressed }: { icon?: ReactNode; label: string; disabled?: boolean; onClick?: () => void; pressed?: boolean }) {
+  return <button className={pressed ? 'tool-button tool-pressed' : 'tool-button'} disabled={disabled} onClick={onClick} aria-pressed={pressed}>{icon}{label}</button>;
+}
+export function ToolCheck({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return <label className={checked ? 'tool-check tool-pressed' : 'tool-check'}><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />{label}</label>;
+}
+
+// Label/value pairs in Epic's small-gray-label style
+export function Fields({ items }: { items: [string, ReactNode][] }) {
+  return <dl className="epic-fields">{items.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl>;
 }
 
 export type Column<T> = { label: string; render: (row: T) => ReactNode; className?: string };
@@ -55,24 +100,35 @@ export type GridColumn = { key: string; label: ReactNode };
 export const timeColumn = (stamp: string): GridColumn => ({ key: stamp, label: <><span>{formatMonthDay(stamp)}</span><strong>{formatTime(stamp)}</strong></> });
 
 // Flowsheet-style grid: one row per measurement, one column per time; the label column stays put while the grid scrolls.
-export function TimeGrid({ columns, sections, rowHeader = 'Measure', wrap = false }: { columns: GridColumn[]; sections: GridSection[]; rowHeader?: string; wrap?: boolean }) {
-  if (columns.length === 0) return <Empty title="Nothing documented" />;
-  return <div className="time-grid-scroll"><table className={wrap ? 'time-grid time-grid-wrap' : 'time-grid'}>
-    <thead><tr><th className="time-grid-label">{rowHeader.toUpperCase()}</th>{columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr></thead>
-    {sections.filter((section) => section.rows.length > 0).map((section) => <tbody key={section.title}>
-      {section.title && <tr className="time-grid-section"><th className="time-grid-label">{section.title}</th><td colSpan={columns.length} /></tr>}
+// Columns run oldest to newest and the grid opens scrolled to the newest. labelsRight puts the label
+// column on the right, as Epic's Flowsheet Overview and lab flowsheets do. keepEmpty keeps template
+// rows and sections that have no values yet.
+export function TimeGrid({ columns, sections, rowHeader = 'Measure', wrap = false, labelsRight = false, keepEmpty = false }: { columns: GridColumn[]; sections: GridSection[]; rowHeader?: string; wrap?: boolean; labelsRight?: boolean; keepEmpty?: boolean }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+  }, [columns.length]);
+  if (columns.length === 0 && !keepEmpty) return <Empty title="Nothing documented" />;
+  const label = (content: ReactNode, key?: string) => <th key={key} className="time-grid-label">{content}</th>;
+  const line = (cells: ReactNode, head: ReactNode) => labelsRight ? <>{cells}{head}</> : <>{head}{cells}</>;
+  return <div className="time-grid-scroll" ref={scroller}><table className={`time-grid${wrap ? ' time-grid-wrap' : ''}${labelsRight ? ' time-grid-right' : ''}`}>
+    <thead><tr>{line(columns.map((column) => <th key={column.key}>{column.label}</th>), label(rowHeader.toUpperCase()))}</tr></thead>
+    {sections.filter((section) => keepEmpty || section.rows.length > 0).map((section) => <tbody key={section.title}>
+      {section.title && <tr className="time-grid-section">{line(<td colSpan={Math.max(1, columns.length)} />, label(section.title))}</tr>}
       {section.rows.map((row) => <tr key={row.key}>
-        <th className="time-grid-label">{row.label}{row.detail && <small>{row.detail}</small>}</th>
-        {columns.map((column) => {
+        {line(columns.length === 0 ? <td /> : columns.map((column) => {
           const cell = row.cells[column.key];
           return <td key={column.key} className={cell && (cell.flag || cell.abnormal) ? 'cell-abnormal' : undefined} title={cell?.title}>
             {cell && <>{cell.text}{cell.flag && <b className="cell-flag">{cell.flag}</b>}</>}
           </td>;
-        })}
+        }), label(<>{row.label}{row.detail && <small>{row.detail}</small>}</>))}
       </tr>)}
     </tbody>)}
   </table></div>;
 }
+
+// Oldest first, for grids that read left to right in time
+export const oldestFirst = (stamps: string[]) => [...new Set(stamps)].sort();
 
 export function DetailPane({ title, subtitle, status, meta, children }: { title: string; subtitle?: string; status?: string; meta: [string, ReactNode][]; children?: ReactNode }) {
   return <article className="detail-pane">

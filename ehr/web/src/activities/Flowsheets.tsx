@@ -1,75 +1,106 @@
-import { Metric, MetricRow, SummaryBar } from '@app/ui';
-import { chartNow, flagOf, formatValue, groupBy, initialsOf, nameOf, newestFirst, shiftOf, vitals, withinHours, type ViewProps } from '../chartData';
-import { formatDateTime, formatMonthDay, formatShort, formatTime } from '../format';
-import { StatusTag, TimeGrid, timeColumn, type GridRow } from './shared';
+import { BarChart3, Clock, ListPlus, PlusSquare, RefreshCw, Rows3, Search } from 'lucide-react';
+import { useState } from 'react';
+import type { PatientChart } from '@app/contracts';
+import { flagOf, formatValue, initialsOf, nameOf, vitals, type ViewProps } from '../chartData';
+import { formatMonthDay, formatTime } from '../format';
+import { EpicToolbar, TimeGrid, ToolButton, oldestFirst, type GridCell, type GridSection } from './shared';
 
-const vitalRows: [string, string][] = [['temperature', 'Temp (°C)'], ['heart-rate', 'Heart rate (bpm)'], ['bp', 'BP (mmHg)'], ['resp-rate', 'Resp rate (/min)'], ['oxygen-sat', 'SpO2 (%)'], ['o2-flow', 'O2 (L/min)'], ['pain', 'Pain (0–10)'], ['weight', 'Weight (kg)']];
+type Cells = Record<string, GridCell>;
+type RowSpec = { label: string; detail?: string; cells?: (chart: PatientChart, practitioners: Map<string, string>) => Cells };
+type GroupSpec = { title: string; rows: RowSpec[] };
+type Template = (chart: PatientChart) => GroupSpec[];
 
+const vital = (code: string): RowSpec['cells'] => (chart, practitioners) => Object.fromEntries(vitals(chart).filter((item) => item.code.code === code).map((item) => [item.effectiveAt, { text: formatValue(item), flag: flagOf(item), title: `Filed by ${nameOf(practitioners, item.performerId)}` }]));
+const bloodPressure: RowSpec['cells'] = (chart) => Object.fromEntries(vitals(chart).filter((item) => item.code.code === 'systolic-bp').map((item) => {
+  const dia = vitals(chart).find((other) => other.code.code === 'diastolic-bp' && other.effectiveAt === item.effectiveAt);
+  return [item.effectiveAt, { text: `${item.value}/${dia?.value ?? ''}`, flag: flagOf(item) || (dia ? flagOf(dia) : '') }];
+}));
+const meanPressure: RowSpec['cells'] = (chart) => Object.fromEntries(vitals(chart).filter((item) => item.code.code === 'systolic-bp').flatMap((item) => {
+  const dia = vitals(chart).find((other) => other.code.code === 'diastolic-bp' && other.effectiveAt === item.effectiveAt);
+  return dia ? [[item.effectiveAt, { text: String(Math.round((item.value + 2 * dia.value) / 3)) }]] : [];
+}));
+const assessed = (pattern: RegExp): RowSpec['cells'] => (chart, practitioners) => Object.fromEntries(chart.assessments.filter((item) => pattern.test(item.group)).map((item) => [item.recordedAt, { text: item.finding, abnormal: item.abnormal, title: `${item.abnormal ? 'Exception to WDL' : 'WDL'} · ${nameOf(practitioners, item.performerId)}` }]));
+const intakeOutput = (direction: 'intake' | 'output', type: string): RowSpec['cells'] => (chart) => Object.fromEntries(chart.intakeOutput.filter((item) => item.direction === direction && item.type === type).map((item) => [item.recordedAt, { text: String(item.volumeMl) }]));
+const blank = (...labels: string[]): RowSpec[] => labels.map((label) => ({ label }));
+
+// Rows per flowsheet, in Epic's group order. Rows without a data source stay empty until documented.
+const templates: Record<string, Template> = {
+  Vitals: () => [
+    { title: 'Vital Signs', rows: [{ label: 'Temp', detail: '°C', cells: vital('temperature') }, ...blank('Temp Source'), { label: 'Heart Rate', cells: vital('heart-rate') }, ...blank('Heart Rate Source'), { label: 'Resp', cells: vital('resp-rate') }, { label: 'BP', detail: 'mmHg', cells: bloodPressure }, { label: 'MAP', detail: 'mmHg', cells: meanPressure }, ...blank('BP Location', 'BP Method', 'Patient Position')] },
+    { title: 'Oxygen Therapy', rows: [{ label: 'SpO2', detail: '%', cells: vital('oxygen-sat') }, ...blank('O2 Device'), { label: 'O2 Flow Rate', detail: 'L/min', cells: vital('o2-flow') }, ...blank('FiO2 (%)')] },
+    { title: 'Height and Weight', rows: [...blank('Height'), { label: 'Weight', detail: 'kg', cells: vital('weight') }, ...blank('Weight Method', 'BMI (Calculated)')] },
+  ],
+  'Shift Assessment': () => [
+    { title: 'Neurological', rows: [{ label: 'Neuro (WDL)', cells: assessed(/^neuro/i) }, ...blank('Level of Consciousness', 'Orientation', 'Speech', 'Pupils')] },
+    { title: 'Cardiovascular', rows: [{ label: 'Cardiac (WDL)', cells: assessed(/^cardiac/i) }, { label: 'Edema', cells: assessed(/^edema/i) }, ...blank('Heart Rhythm', 'Capillary Refill', 'Peripheral Pulses')] },
+    { title: 'Respiratory', rows: [{ label: 'Respiratory (WDL)', cells: assessed(/^respiratory/i) }, ...blank('Breath Sounds', 'Cough', 'Respiratory Effort')] },
+    { title: 'Gastrointestinal', rows: [{ label: 'GI (WDL)', cells: assessed(/^gastro/i) }, ...blank('Bowel Sounds', 'Abdomen', 'Last BM')] },
+    { title: 'Genitourinary', rows: [{ label: 'GU (WDL)', cells: assessed(/^genito/i) }, ...blank('Urine Color', 'Voiding Pattern')] },
+    { title: 'Skin', rows: [{ label: 'Skin (WDL)', cells: assessed(/^skin$/i) }, { label: 'Incision', cells: assessed(/^incision/i) }, ...blank('Skin Color', 'Skin Temperature', 'Skin Integrity')] },
+    { title: 'Musculoskeletal', rows: [{ label: 'Mobility', cells: assessed(/^mobility/i) }, ...blank('Gait', 'Range of Motion')] },
+    { title: 'Psychosocial', rows: blank('Psychosocial (WDL)', 'Behavior', 'Mood/Affect', 'Coping') },
+  ],
+  'Intake/Output': (chart) => {
+    const types = (direction: 'intake' | 'output', defaults: string[]) => [...new Set([...defaults, ...chart.intakeOutput.filter((item) => item.direction === direction).map((item) => item.type)])];
+    return [
+      { title: 'Intake', rows: types('intake', ['PO', 'IV', 'IV Piggyback', 'Tube Feeding']).map((type) => ({ label: type, detail: 'mL', cells: intakeOutput('intake', type) })) },
+      { title: 'Output', rows: types('output', ['Urine', 'Emesis', 'Stool']).map((type) => ({ label: type, detail: 'mL', cells: intakeOutput('output', type) })) },
+    ];
+  },
+  LDA: (chart) => chart.ldas.filter((lda) => !lda.removedAt).map((lda) => ({
+    title: `${lda.type} — ${lda.site}`,
+    rows: [{ label: 'Assessment', cells: (_chart, practitioners) => Object.fromEntries(lda.assessments.map((item) => [item.recordedAt, { text: item.finding, title: nameOf(practitioners, item.performerId) }])) }, ...blank('Site Assessment', 'Dressing Status', 'Line Status', 'Interventions')],
+  })),
+  Pain: () => [
+    { title: 'Pain Assessment', rows: [{ label: '0-10 Pain Score', cells: vital('pain') }, { label: 'Pain Assessment', cells: assessed(/^pain/i) }, ...blank('Pain Location', 'Pain Quality', 'Pain Frequency', 'Pain Intervention(s)', 'Response to Interventions')] },
+    { title: 'Sedation', rows: [{ label: 'POSS', cells: assessed(/sedation|poss/i) }, ...blank('RASS')] },
+  ],
+  Safety: () => [
+    { title: 'Fall Risk', rows: [{ label: 'Morse Fall Score', cells: assessed(/fall/i) }, ...blank('Fall Precautions', 'Bed Alarm', 'Non-skid Footwear')] },
+    { title: 'Skin Risk', rows: [{ label: 'Braden Score', cells: assessed(/braden/i) }, ...blank('Pressure Injury Prevention', 'Turned/Repositioned')] },
+    { title: 'Restraints', rows: blank('Restraint Type', 'Order Verified', 'Circulation/Skin Check', 'Release/ROM') },
+    { title: 'Safety Checks', rows: blank('Bed Low and Locked', 'Call Light Within Reach', 'Side Rails', 'Hourly Rounding') },
+  ],
+  ADLs: () => [
+    { title: 'Hygiene', rows: blank('Bathing', 'Oral Care', 'Linen Change', 'Peri Care') },
+    { title: 'Activity', rows: [{ label: 'Activity Level', cells: assessed(/^mobility/i) }, ...blank('Ambulation Distance (ft)', 'Assistance Level', 'Assistive Device', 'Repositioned')] },
+    { title: 'Nutrition', rows: blank('Diet Tolerance', '% Meal Eaten', 'Feeding Assistance') },
+    { title: 'Sleep', rows: blank('Sleep Pattern', 'Hours Slept') },
+  ],
+  Education: () => [
+    { title: 'Learning Assessment', rows: blank('Primary Learner', 'Readiness to Learn', 'Barriers to Learning', 'Preferred Learning Method') },
+    { title: 'Education', rows: [{ label: 'Topic / Content', cells: assessed(/education/i) }, ...blank('Method', 'Learner Response', 'Teach-back')] },
+  ],
+};
+
+// Flowsheet activity: group list on the left (uncheck to hide), the documentation grid on the right
 export function Flowsheets({ chart, practitioners, subtab }: ViewProps) {
-  const now = chartNow(chart);
-  if (subtab === 'Vitals') {
-    const items = vitals(chart);
-    const at = (code: string, stamp: string) => items.find((item) => item.code.code === code && item.effectiveAt === stamp);
-    const rows: GridRow[] = vitalRows.map(([code, label]) => ({
-      key: code, label,
-      cells: Object.fromEntries(newestFirst(items.map((item) => item.effectiveAt)).flatMap((stamp) => {
-        if (code === 'bp') {
-          const systolic = at('systolic-bp', stamp);
-          const diastolic = at('diastolic-bp', stamp);
-          return systolic && diastolic ? [[stamp, { text: `${systolic.value}/${diastolic.value}`, flag: flagOf(systolic) || flagOf(diastolic), title: `Charted by ${nameOf(practitioners, systolic.performerId)}` }]] : [];
-        }
-        const item = at(code, stamp);
-        return item ? [[stamp, { text: formatValue(item), flag: flagOf(item), title: `Charted by ${nameOf(practitioners, item.performerId)}` }]] : [];
-      })),
-    }));
-    return <><SummaryBar label="Vitals">Every 4 hours · newest on the left · H/L outside the normal range</SummaryBar>
-      <TimeGrid rowHeader="Vital sign" columns={newestFirst(items.map((item) => item.effectiveAt)).map(timeColumn)} sections={[{ title: '', rows }]} /></>;
-  }
-  if (subtab === 'I&O') {
-    const shifts = groupBy([...chart.intakeOutput].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt)), (item) => shiftOf(item.recordedAt).key);
-    const columns = shifts.map(([key, items]) => ({ key, label: <><span>{formatMonthDay(`${shiftOf(items[0].recordedAt).day}T12:00:00`)}</span><strong>{shiftOf(items[0].recordedAt).label}</strong></> }));
-    const sum = (items: typeof chart.intakeOutput) => items.reduce((total, item) => total + item.volumeMl, 0);
-    const rowsFor = (direction: 'intake' | 'output'): GridRow[] => {
-      const types = [...new Set(chart.intakeOutput.filter((item) => item.direction === direction).map((item) => item.type))];
-      return [
-        ...types.map((type) => ({ key: `${direction}-${type}`, label: type, cells: Object.fromEntries(shifts.map(([key, items]) => {
-          const matches = items.filter((item) => item.direction === direction && item.type === type);
-          return [key, matches.length ? { text: String(sum(matches)), title: matches.map((item) => `${formatShort(item.recordedAt)} ${item.volumeMl} mL`).join('\n') } : undefined];
-        })) })),
-        { key: `${direction}-total`, label: `Total ${direction}`, cells: Object.fromEntries(shifts.map(([key, items]) => [key, { text: String(sum(items.filter((item) => item.direction === direction))) }])) },
-      ];
-    };
-    const net = Object.fromEntries(shifts.map(([key, items]) => {
-      const value = sum(items.filter((item) => item.direction === 'intake')) - sum(items.filter((item) => item.direction === 'output'));
-      return [key, { text: `${value > 0 ? '+' : ''}${value}` }];
-    }));
-    const last24 = chart.intakeOutput.filter((item) => withinHours(item.recordedAt, now, 24));
-    const intake24 = sum(last24.filter((item) => item.direction === 'intake'));
-    const output24 = sum(last24.filter((item) => item.direction === 'output'));
-    const stayNet = sum(chart.intakeOutput.filter((item) => item.direction === 'intake')) - sum(chart.intakeOutput.filter((item) => item.direction === 'output'));
-    return <><SummaryBar label="I&O">Volumes in mL by shift · hover a value for individual entries</SummaryBar>
-      <MetricRow><Metric label="Intake, last 24 h" value={`${intake24} mL`} /><Metric label="Output, last 24 h" value={`${output24} mL`} /><Metric label="Net, last 24 h" value={`${intake24 - output24 > 0 ? '+' : ''}${intake24 - output24} mL`} /><Metric label="Net, this admission" value={`${stayNet > 0 ? '+' : ''}${stayNet} mL`} /></MetricRow>
-      <TimeGrid rowHeader="Shift" columns={columns} sections={[{ title: 'Intake', rows: rowsFor('intake') }, { title: 'Output', rows: rowsFor('output') }, { title: 'Balance', rows: [{ key: 'net', label: 'Net', cells: net }] }]} /></>;
-  }
-  if (subtab === 'Assessments') {
-    const times = newestFirst(chart.assessments.map((item) => item.recordedAt));
-    const rows: GridRow[] = groupBy([...chart.assessments].reverse(), (item) => item.group).map(([group, items]) => ({
-      key: group, label: group,
-      cells: Object.fromEntries(items.map((item) => [item.recordedAt, { text: item.finding, abnormal: item.abnormal, title: `${item.abnormal ? 'Exception to WDL' : 'Within defined limits'} · ${nameOf(practitioners, item.performerId)}` }])),
-    }));
-    return <><SummaryBar label="Assessments">Shift head-to-toe assessments · highlighted cells are exceptions to WDL (within defined limits)</SummaryBar>
-      <TimeGrid rowHeader="System" wrap columns={times.map((stamp) => ({ key: stamp, label: <><span>{formatMonthDay(stamp)}</span><strong>{formatTime(stamp)}</strong><small>{initialsOf(practitioners, chart.assessments.find((item) => item.recordedAt === stamp)!.performerId)}</small></> }))} sections={[{ title: '', rows }]} /></>;
-  }
-  if (subtab === 'LDAs') {
-    return <><SummaryBar label="LDAs">{chart.ldas.filter((item) => !item.removedAt).length} active · {chart.ldas.filter((item) => item.removedAt).length} removed this admission</SummaryBar>
-      <div className="lda-cards">{chart.ldas.map((lda) => {
-        const end = lda.removedAt ? new Date(lda.removedAt).getTime() : now;
-        return <section key={lda.id} className={lda.removedAt ? 'lda-card lda-removed' : 'lda-card'}>
-          <header><div><strong>{lda.type}</strong><span>{lda.site}</span></div><StatusTag status={lda.removedAt ? 'removed' : 'active'} /></header>
-          <dl className="detail-meta"><div><dt>Details</dt><dd>{lda.detail}</dd></div><div><dt>Placed</dt><dd>{formatDateTime(lda.placedAt)}</dd></div><div><dt>{lda.removedAt ? 'Removed' : 'Line days'}</dt><dd>{lda.removedAt ? formatDateTime(lda.removedAt) : `${Math.ceil((end - new Date(lda.placedAt).getTime()) / 86_400_000)} days`}</dd></div></dl>
-          <table className="detail-table"><thead><tr><th>TIME</th><th>ASSESSMENT</th><th>BY</th></tr></thead><tbody>{[...lda.assessments].reverse().map((item) => <tr key={item.recordedAt}><td>{formatShort(item.recordedAt)}</td><td>{item.finding}</td><td title={nameOf(practitioners, item.performerId)}>{initialsOf(practitioners, item.performerId)}</td></tr>)}</tbody></table>
-        </section>;
-      })}</div></>;
-  }
-  return null;
+  const [hidden, setHidden] = useState<string[]>([]);
+  const groups = (templates[subtab] ?? templates.Vitals)(chart);
+  const filled = groups.map((group) => ({ title: group.title, rows: group.rows.map((row, index) => ({ key: `${group.title}-${index}`, label: row.label, detail: row.detail, cells: row.cells?.(chart, practitioners) ?? {} })) }));
+  const visible: GridSection[] = filled.filter((group) => !hidden.includes(group.title));
+  const stamps = oldestFirst(visible.flatMap((group) => group.rows.flatMap((row) => Object.keys(row.cells))));
+  const filedBy = (stamp: string) => {
+    const performer = vitals(chart).find((item) => item.effectiveAt === stamp)?.performerId ?? chart.assessments.find((item) => item.recordedAt === stamp)?.performerId ?? chart.intakeOutput.find((item) => item.recordedAt === stamp)?.performerId;
+    return performer ? initialsOf(practitioners, performer) : '';
+  };
+  const toggle = (title: string) => setHidden((items) => items.includes(title) ? items.filter((item) => item !== title) : [...items, title]);
+  return <div className="flowsheet-activity">
+    <EpicToolbar>
+      <ToolButton icon={<ListPlus size={14} />} label="Add Rows" />
+      <ToolButton icon={<PlusSquare size={14} />} label="Add Col" />
+      <ToolButton icon={<Clock size={14} />} label="Insert Col" />
+      <ToolButton icon={<Rows3 size={14} />} label="Last Filed" />
+      <ToolButton icon={<BarChart3 size={14} />} label="Graph" />
+      <span className="toolbar-spacer" />
+      <label className="report-search"><input placeholder="Find row" aria-label="Find row" /><Search size={13} /></label>
+      <ToolButton icon={<RefreshCw size={14} className="icon-ok" />} label="Refresh" />
+    </EpicToolbar>
+    <div className="flowsheet-layout">
+      <nav className="flowsheet-groups" aria-label={`${subtab} groups`}>
+        {filled.length === 0 ? <p className="muted-text">No active {subtab === 'LDA' ? 'lines, drains or airways' : 'groups'}.</p> : filled.map((group) => <label key={group.title}><input type="checkbox" checked={!hidden.includes(group.title)} onChange={() => toggle(group.title)} />{group.title}</label>)}
+      </nav>
+      <TimeGrid key={subtab} rowHeader={subtab} wrap={subtab === 'Shift Assessment' || subtab === 'LDA'} keepEmpty columns={stamps.map((stamp) => ({ key: stamp, label: <><span>{formatMonthDay(stamp)}</span><strong>{formatTime(stamp)}</strong><small>{filedBy(stamp)}</small></> }))} sections={visible} />
+    </div>
+  </div>;
 }

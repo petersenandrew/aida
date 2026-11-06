@@ -8,15 +8,16 @@ import { DockOverlay, type DockRect, type DockZone } from './DockOverlay';
 import { SidebarFrame } from './SidebarFrame';
 import { chartNow, type ViewProps } from './chartData';
 import { ChartReview } from './activities/ChartReview';
-import { Demographics } from './activities/Demographics';
 import { Flowsheets } from './activities/Flowsheets';
+import { History } from './activities/History';
+import { IntakeOutput } from './activities/IntakeOutput';
 import { Mar } from './activities/Mar';
 import { Navigators } from './activities/Navigators';
 import { Notes } from './activities/Notes';
 import { Orders } from './activities/Orders';
-import { ResultsReview } from './activities/ResultsReview';
+import { Results } from './activities/Results';
 import { Summary } from './activities/Summary';
-import { Synopsis } from './activities/Synopsis';
+import { Teams } from './activities/Teams';
 
 const patientName = (patient: Patient) => `${patient.name.family}, ${patient.name.given}`;
 // Birth dates are date-only, which Date would otherwise read as UTC and show a day early in US time zones
@@ -393,22 +394,22 @@ function ChartActivity({ onClose, onSubtabChange, onSubtabDragStart, ...props }:
   useEffect(() => setSelectedSubtab(initialSubtab ?? activitySubTabs[activity]?.[0] ?? ''), [activity, initialSubtab]);
   useEffect(() => onSubtabChange?.(selectedSubtab), [selectedSubtab, onSubtabChange]);
   return <ActivityPage title={activity} onClose={onClose} subtabs={<ActivitySubTabs activity={activity} selected={selectedSubtab} onChange={setSelectedSubtab} onDragStart={onSubtabDragStart} />}>
-    <ActivityBody {...props} selectedSubtab={selectedSubtab} />
+    <ActivityBody {...props} selectedSubtab={selectedSubtab} onSubtab={setSelectedSubtab} />
   </ActivityPage>;
 }
 
 const activityViews: Partial<Record<Activity, (props: ViewProps) => React.ReactNode>> = {
-  Summary, 'Chart Review': ChartReview, 'Results Review': ResultsReview, Flowsheets, MAR: Mar, Orders, Notes, Synopsis, Demographics, Navigators,
+  Summary, 'Chart Review': ChartReview, Results, Notes, Orders, 'Intake/Output': IntakeOutput, Navigators, Teams, History, Flowsheets, MAR: Mar,
 };
 // These lay out their own panels on the page background; the rest sit in one full-width panel
-const boardActivities: Activity[] = ['Summary', 'Demographics'];
+const boardActivities: Activity[] = ['Summary'];
 
-function ActivityBody({ activity, chart, onToggleTask, practitioners, onPin, compact = false, selectedSubtab, initialRecordId, nurseContext, onOpenSource }: ActivityProps & { selectedSubtab: string }) {
+function ActivityBody({ activity, chart, onToggleTask, practitioners, onPin, compact = false, selectedSubtab, onSubtab, initialRecordId, nurseContext, onOpenSource }: ActivityProps & { selectedSubtab: string; onSubtab: (subtab: string) => void }) {
   const View = activityViews[activity];
   if (activity === 'Sidebar') return <SidebarFrame patientId={chart.patient.id} context={nurseContext} onOpenSource={onOpenSource} />;
   // Keyed by patient so per-view state (selected row, filters) resets when the chart changes
   if (View) {
-    const view = <View key={chart.patient.id} chart={chart} practitioners={practitioners} subtab={selectedSubtab} recordId={initialRecordId} compact={compact} onToggleTask={onToggleTask} />;
+    const view = <View key={chart.patient.id} chart={chart} practitioners={practitioners} subtab={selectedSubtab} recordId={initialRecordId} compact={compact} onToggleTask={onToggleTask} onSubtab={onSubtab} onOpen={(target, subtab) => onOpenSource({ activity: target, subtab: subtab ?? null })} />;
     return boardActivities.includes(activity) ? view : <TabbedPanel>{view}</TabbedPanel>;
   }
   return <Panel title={activity}><div className="placeholder-activity"><span><LayoutGrid size={32} /></span><h2>{activity}</h2><p>No records available for this activity.</p>{onPin && <button onClick={() => onPin(activity)}>Pin to compare</button>}</div></Panel>;
