@@ -9,6 +9,10 @@ export type ViewProps = {
   recordId?: string;
   compact: boolean;
   onToggleTask: (task: Task) => void;
+  // Switch this activity to another of its sub-tabs (report links inside a page)
+  onSubtab: (subtab: string) => void;
+  // Open another activity in the center pane
+  onOpen: (activity: string, subtab?: string) => void;
 };
 
 const HOUR = 3_600_000;

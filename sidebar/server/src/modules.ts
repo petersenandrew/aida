@@ -177,7 +177,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'note-highlights',
     title: 'Note highlights',
     description: 'Quoted passages from clinical notes that matter for the open page, each linking to the full note.',
-    pages: [{ activity: 'Notes' }, { activity: 'Chart Review', subtab: 'Notes' }, { activity: 'Synopsis' }],
+    pages: [{ activity: 'Notes' }, { activity: 'Chart Review', subtab: 'Notes' }],
     summary: ({ snapshot }) => {
       const [newest] = snapshot.detail.notes;
       return newest ? `${count(snapshot.detail.notes.length, 'note')}; newest ${newest.type} by ${newest.author} at ${shortTime(newest.createdAt)}` : '';
@@ -235,7 +235,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'vital-trends',
     title: 'Vital trends',
     description: 'Vital signs over the stay as small charts against their normal range.',
-    pages: [{ activity: 'Flowsheets', subtab: 'Vitals' }, { activity: 'Results Review', subtab: 'Graph Components' }],
+    pages: [{ activity: 'Flowsheets', subtab: 'Vitals' }, { activity: 'Results', subtab: 'Graph' }],
     summary: ({ snapshot }) => snapshot.detail.vitalHistory.filter((series) => trendVitals.includes(series.display) && series.points.length >= 2).slice(0, 3).map(changeLine).join('; '),
     build: ({ snapshot }) => {
       const series = trendSeries(snapshot.detail.vitalHistory.filter((item) => trendVitals.includes(item.display)));
@@ -246,7 +246,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'abnormal-labs',
     title: 'Abnormal labs',
     description: 'The latest lab results outside their normal range.',
-    pages: [{ activity: 'Results Review', subtab: 'All Results' }, { activity: 'Results Review', subtab: 'Labs' }, { activity: 'Chart Review', subtab: 'Labs' }],
+    pages: [{ activity: 'Results', subtab: 'All Results' }, { activity: 'Results', subtab: 'Labs' }, { activity: 'Chart Review', subtab: 'Labs' }],
     summary: ({ snapshot }) => snapshot.detail.labHistory.filter((series) => outOfRange(series, latestPoint(series).value)).slice(0, 4).map((series) => `${series.display} ${latestPoint(series).value} ${series.unit}`).join(', '),
     build: ({ snapshot }) => list('fields', 'Abnormal labs', snapshot.detail.labHistory.filter((series) => outOfRange(series, latestPoint(series).value)).map((series) => {
       const point = latestPoint(series);
@@ -257,7 +257,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'lab-trends',
     title: 'Lab trends',
     description: 'Labs drawn more than once as small charts, abnormal ones first.',
-    pages: [{ activity: 'Results Review', subtab: 'Labs' }, { activity: 'Results Review', subtab: 'Graph Components' }],
+    pages: [{ activity: 'Results', subtab: 'Labs' }, { activity: 'Results', subtab: 'Graph' }],
     summary: ({ snapshot }) => snapshot.detail.labHistory.filter((series) => series.points.length >= 2).slice(0, 3).map(changeLine).join('; '),
     build: ({ snapshot }) => {
       const repeated = snapshot.detail.labHistory.filter((series) => series.points.length >= 2);
@@ -270,7 +270,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'pending-results',
     title: 'Pending results',
     description: 'Labs, imaging and studies ordered but not yet final.',
-    pages: [{ activity: 'Results Review' }, { activity: 'Orders', subtab: 'Order Review' }],
+    pages: [{ activity: 'Results' }, { activity: 'Orders', subtab: 'Order Review' }],
     summary: ({ snapshot }) => (snapshot.detail.pendingResults.length ? `${count(snapshot.detail.pendingResults.length, 'result')} pending: ${snapshot.detail.pendingResults.slice(0, 3).map((item) => item.display).join(', ')}` : ''),
     build: ({ snapshot }) => list('fields', 'Pending results', snapshot.detail.pendingResults.map((item) => ({ label: capitalize(item.category), value: `${item.display} (${item.status})`, sources: [item.id] }))),
   },
@@ -290,7 +290,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'running-infusions',
     title: 'Running infusions',
     description: 'Continuous infusions and their last documented rate.',
-    pages: [{ activity: 'MAR', subtab: 'Continuous' }, { activity: 'Flowsheets', subtab: 'I&O' }],
+    pages: [{ activity: 'MAR', subtab: 'Continuous' }, { activity: 'Flowsheets', subtab: 'Intake/Output' }, { activity: 'Intake/Output' }],
     summary: ({ snapshot }) => snapshot.activeMedications.filter((item) => item.kind === 'continuous').map((item) => `${item.display} ${item.dose}`).join(', '),
     build: (ctx) => list('fields', 'Running infusions', ctx.snapshot.activeMedications.filter((item) => item.kind === 'continuous').map((item) => {
       const last = lastAdministration(ctx, item.id);
@@ -327,7 +327,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'open-orders',
     title: 'Open orders',
     description: 'Active and pended orders, urgent ones first.',
-    pages: [{ activity: 'Orders', subtab: 'Orders' }, { activity: 'Orders', subtab: 'Sign Orders' }, { activity: 'Orders', subtab: 'Order Review' }, { activity: 'Orders', subtab: 'Cosign' }],
+    pages: [{ activity: 'Orders', subtab: 'Active' }, { activity: 'Orders', subtab: 'Order Review' }, { activity: 'Orders', subtab: 'Cosign/Second Sign' }],
     summary: ({ snapshot }) => {
       const open = snapshot.openOrders.filter((item) => item.status !== 'signed-held');
       const urgent = open.filter((item) => item.priority !== 'Routine').length;
@@ -343,7 +343,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'held-orders',
     title: 'Held for discharge',
     description: 'Orders signed and held until the patient leaves.',
-    pages: [{ activity: 'Orders', subtab: 'Signed & Held' }, { activity: 'Navigators', subtab: 'Discharge Navigator' }],
+    pages: [{ activity: 'Orders', subtab: 'Signed & Held' }, { activity: 'Navigators', subtab: 'Discharge' }],
     summary: ({ snapshot }) => {
       const held = snapshot.openOrders.filter((item) => item.status === 'signed-held');
       return held.length ? `${count(held.length, 'order')} signed and held` : '';
@@ -354,7 +354,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'intake-output',
     title: 'Intake & output',
     description: 'Intake, output and net balance over the last 24 hours.',
-    pages: [{ activity: 'Flowsheets', subtab: 'I&O' }],
+    pages: [{ activity: 'Flowsheets', subtab: 'Intake/Output' }, { activity: 'Intake/Output' }],
     summary: ({ snapshot }) => {
       const { intakeMl, outputMl } = snapshot.detail.intakeOutput;
       return intakeMl || outputMl ? `24 h net ${intakeMl - outputMl >= 0 ? '+' : ''}${intakeMl - outputMl} mL` : '';
@@ -374,7 +374,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'assessments',
     title: 'Assessments',
     description: 'The latest finding for each assessment group, abnormal ones first.',
-    pages: [{ activity: 'Flowsheets', subtab: 'Assessments' }],
+    pages: [{ activity: 'Flowsheets', subtab: 'Shift Assessment' }],
     summary: ({ snapshot }) => {
       const abnormal = snapshot.detail.latestAssessments.filter((item) => item.abnormal);
       return snapshot.detail.latestAssessments.length ? (abnormal.length ? `Abnormal: ${abnormal.map((item) => item.group).join(', ')}` : 'All assessments within defined limits') : '';
@@ -385,7 +385,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'lines-drains',
     title: 'Lines & drains',
     description: 'Lines, drains and airways still in place, with their last check.',
-    pages: [{ activity: 'Flowsheets', subtab: 'LDAs' }, { activity: 'Chart Review', subtab: 'LDAs' }],
+    pages: [{ activity: 'Flowsheets', subtab: 'LDA' }, { activity: 'Chart Review', subtab: 'LDAs' }],
     summary: ({ snapshot }) => snapshot.detail.lines.map((item) => `${item.type} (${item.site})`).join(', '),
     build: ({ snapshot }) => list('fields', 'Lines & drains', snapshot.detail.lines.map((item) => ({ label: item.type, value: `${item.site} · ${item.detail}${item.lastFinding ? ` · ${item.lastFinding}` : ''}`, sources: [item.id] }))),
   },
@@ -393,7 +393,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'discharge-checklist',
     title: 'Discharge checklist',
     description: 'Discharge tasks, open ones first.',
-    pages: [{ activity: 'Navigators', subtab: 'Discharge Navigator' }],
+    pages: [{ activity: 'Navigators', subtab: 'Discharge' }],
     summary: ({ snapshot }) => {
       const open = snapshot.tasks.filter((item) => !item.completed).length;
       return snapshot.tasks.length ? `${snapshot.tasks.length - open} of ${snapshot.tasks.length} discharge tasks done` : '';
@@ -404,7 +404,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'discharge-readiness',
     title: 'Discharge readiness',
     description: 'The discharge stage and each readiness indicator, met or not, with its evidence.',
-    pages: [{ activity: 'Navigators', subtab: 'Discharge Navigator' }, { activity: 'Synopsis' }],
+    pages: [{ activity: 'Navigators', subtab: 'Discharge' }],
     summary: ({ stage }) => `Stage ${stage.stage}: ${stage.indicators.filter((item) => item.met).length} of ${stage.indicators.length} indicators met`,
     build: (ctx) => list('checklist', `Discharge readiness · ${ctx.stage.stage}`, ctx.stage.indicators.map((item) => ({ label: item.label, done: item.met, detail: item.evidence, sources: indicatorSources(ctx, item.id) }))),
   },
@@ -412,7 +412,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'allergies-code',
     title: 'Allergies & code status',
     description: 'Allergies, code status and isolation.',
-    pages: [{ activity: 'Navigators', subtab: 'Admission Navigator' }, { activity: 'Demographics' }, { activity: 'Summary' }],
+    pages: [{ activity: 'Navigators', subtab: 'Admission' }, { activity: 'Summary' }],
     summary: ({ snapshot }) => `Allergies: ${snapshot.patient.allergies.join(', ') || 'none recorded'}; ${snapshot.patient.codeStatus}`,
     build: ({ snapshot }) => list('fields', 'Allergies & code status', [
       { label: 'Allergies', value: snapshot.patient.allergies.join(', ') || 'None recorded', sources: [snapshot.patient.id] },
@@ -424,7 +424,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'problems',
     title: 'Active problems',
     description: 'The active problem list, principal problem first.',
-    pages: [{ activity: 'Navigators', subtab: 'Admission Navigator' }, { activity: 'Synopsis' }, { activity: 'Chart Review', subtab: 'Encounters' }],
+    pages: [{ activity: 'Navigators', subtab: 'Admission' }, { activity: 'Chart Review', subtab: 'Encounters' }],
     summary: ({ snapshot }) => snapshot.conditions.map((item) => item.display).slice(0, 3).join(', '),
     build: ({ snapshot }) => list('fields', 'Active problems', [...snapshot.conditions].sort((a, b) => Number(b.principal) - Number(a.principal)).map((item) => ({ label: item.principal ? 'Principal' : 'Active', value: item.display, sources: [item.id] }))),
   },
@@ -432,7 +432,7 @@ export const sidebarModules: SidebarModule[] = [
     id: 'care-team',
     title: 'Care team',
     description: 'Who is caring for the patient now.',
-    pages: [{ activity: 'Demographics' }],
+    pages: [{ activity: 'Teams', subtab: 'Treatment Team' }],
     summary: ({ snapshot }) => snapshot.detail.careTeam.map((item) => item.name).join(', '),
     build: ({ snapshot }) => list('fields', 'Care team', snapshot.detail.careTeam.map((item) => ({ label: capitalize(item.role.replace('-', ' ')), value: item.name, sources: [item.id] }))),
   },

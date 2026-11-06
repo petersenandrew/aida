@@ -11,45 +11,44 @@ const marSubtab = { scheduled: 'Scheduled', continuous: 'Continuous', prn: 'PRN'
 // where it lives in the EHR. To link a new kind of record, add it here and give it an id in snapshot.ts.
 export function chartSources(chart: PatientChart) {
   const sources = new Map<string, ChartSource>();
-  sources.set(chart.patient.id, { label: 'Allergies, code status and isolation', location: at('Navigators', 'Admission Navigator') });
+  sources.set(chart.patient.id, { label: 'Allergies, code status and isolation', location: at('Navigators', 'Admission') });
   for (const item of chart.encounters) sources.set(item.id, { label: `${item.type}: ${item.reason}`, location: at('Chart Review', 'Encounters') });
-  for (const item of chart.conditions) sources.set(item.id, { label: item.display, location: at('Navigators', 'Admission Navigator') });
+  for (const item of chart.conditions) sources.set(item.id, { label: item.display, location: at('Navigators', 'Admission') });
   for (const item of chart.observations) {
     sources.set(item.id, {
       label: `${item.code.display} ${item.value} ${item.unit} · ${shortTime(item.effectiveAt)}`,
-      location: item.category === 'vital-signs' ? at('Flowsheets', 'Vitals') : at('Results Review', 'Labs'),
+      location: item.category === 'vital-signs' ? at('Flowsheets', 'Vitals') : at('Results', 'Labs'),
     });
   }
   for (const item of chart.medications) {
     sources.set(item.id, { label: `${item.display} ${item.dose} ${item.frequency}`, location: item.kind === 'home' ? at('Chart Review', 'Meds') : at('MAR', marSubtab[item.kind] ?? null) });
   }
-  for (const item of chart.orders) sources.set(item.id, { label: `${item.display} (${item.status})`, location: at('Orders', item.status === 'signed-held' ? 'Signed & Held' : 'Orders') });
-  for (const item of chart.tasks) sources.set(item.id, { label: `${item.label} (${item.completed ? 'done' : 'open'})`, location: at('Navigators', 'Discharge Navigator') });
+  for (const item of chart.orders) sources.set(item.id, { label: `${item.display} (${item.status})`, location: at('Orders', item.status === 'signed-held' ? 'Signed & Held' : 'Active') });
+  for (const item of chart.tasks) sources.set(item.id, { label: `${item.label} (${item.completed ? 'done' : 'open'})`, location: at('Navigators', 'Discharge') });
   for (const item of chart.notes) sources.set(item.id, { label: `${item.type} · ${shortTime(item.createdAt)}`, location: at('Notes', 'All Notes'), recordId: item.id });
   const medications = new Map(chart.medications.map((item) => [item.id, item]));
   for (const item of chart.administrations) {
     const medication = medications.get(item.medicationId);
     sources.set(item.id, { label: `${medication?.display ?? 'Dose'} ${item.dose} · ${item.status} · ${shortTime(item.administeredAt ?? item.scheduledAt)}`, location: at('MAR', marSubtab[medication?.kind ?? ''] ?? null) });
   }
-  for (const item of chart.intakeOutput) sources.set(item.id, { label: `${item.direction === 'intake' ? 'Intake' : 'Output'} ${item.type} ${item.volumeMl} mL · ${shortTime(item.recordedAt)}`, location: at('Flowsheets', 'I&O') });
-  for (const item of chart.assessments) sources.set(item.id, { label: `${item.group}: ${item.finding}`, location: at('Flowsheets', 'Assessments') });
-  for (const item of chart.ldas) sources.set(item.id, { label: `${item.type} · ${item.site}`, location: at('Flowsheets', 'LDAs') });
-  // The care team shows in the patient header beside every activity; Summary is the nearest tab
-  for (const item of chart.assignments) sources.set(item.id, { label: 'Care team assignment', location: at('Summary') });
+  for (const item of chart.intakeOutput) sources.set(item.id, { label: `${item.direction === 'intake' ? 'Intake' : 'Output'} ${item.type} ${item.volumeMl} mL · ${shortTime(item.recordedAt)}`, location: at('Flowsheets', 'Intake/Output') });
+  for (const item of chart.assessments) sources.set(item.id, { label: `${item.group}: ${item.finding}`, location: at('Flowsheets', 'Shift Assessment') });
+  for (const item of chart.ldas) sources.set(item.id, { label: `${item.type} · ${item.site}`, location: at('Flowsheets', 'LDA') });
+  for (const item of chart.assignments) sources.set(item.id, { label: 'Care team assignment', location: at('Teams', 'Treatment Team') });
   for (const item of chart.reports) sources.set(item.id, { label: `${item.display} (${item.status})`, location: at('Chart Review', reportSubtab[item.category]) });
   for (const item of chart.worklist) sources.set(item.id, { label: item.label, location: worklistPlace[item.kind] });
   return sources;
 }
 
 const reportSubtab: Record<PatientChart['reports'][number]['category'], string> = {
-  imaging: 'Imaging', microbiology: 'Micro', cardiology: 'Cardiology', procedure: 'Procedures', surgery: 'Surgeries', pathology: 'Labs',
+  imaging: 'Imaging', microbiology: 'Labs', cardiology: 'ECG', procedure: 'Procedures', surgery: 'Procedures', pathology: 'Labs',
 };
 const worklistPlace: Record<PatientChart['worklist'][number]['kind'], NurseContext> = {
-  'unacknowledged-order': at('Orders', 'Orders'),
-  'panic-result': at('Results Review', 'Labs'),
-  'pain-reassessment': at('Flowsheets', 'Assessments'),
-  'shift-documentation': at('Flowsheets', 'Assessments'),
-  'admission-documentation': at('Navigators', 'Admission Navigator'),
+  'unacknowledged-order': at('Orders', 'Active'),
+  'panic-result': at('Results', 'Labs'),
+  'pain-reassessment': at('Flowsheets', 'Shift Assessment'),
+  'shift-documentation': at('Flowsheets', 'Shift Assessment'),
+  'admission-documentation': at('Navigators', 'Admission'),
 };
 
 // Checks every citation against the chart. Ids that match no record are removed, which leaves the
