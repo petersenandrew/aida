@@ -17,11 +17,13 @@
 .chart-search input { width: 130px; border: 0; outline: 0; }
 
 .workspace-tabs { font-size: 12px; display: flex; align-items: center; gap: 3px; height: 30px; padding: 0 0 0 6px; overflow: hidden; background: var(--color-workspace-tabs-bg); }
-.workspace-tabs button { display: inline-flex; align-items: center; height: 23px; padding: 0 8px; border: 1px solid #6aa7cf; border-radius: 2px; background: var(--color-workspace-tab); color: var(--color-text); white-space: nowrap; }
+.workspace-tabs button { display: inline-flex; align-items: center; height: 23px; padding: 0 8px; border: 1px solid #6aa7cf; border-radius: 2px; color: var(--color-text); white-space: nowrap; }
 .workspace-tabs button:hover { background: #f2faff; }
 /* Left-hand tabs are rectangles standing on the bottom edge of the bar */
-.workspace-tabs .workspace-tab { align-self: flex-end; height: 25px; border-bottom: 0; border-radius: 0; }
-.workspace-tabs .selected-workspace { border-color: #3f86b8; background: var(--color-surface); }
+/* Unselected they show the bar behind them; selected takes the color of the area below */
+.workspace-tabs .workspace-tab { align-self: flex-end; height: 25px; border-bottom: 0; border-radius: 0; background: transparent; }
+.workspace-tabs .workspace-tab:hover { background: #ffffff40; }
+.workspace-tabs .selected-workspace, .workspace-tabs .selected-workspace:hover { border-color: #3f86b8; background: var(--color-activity-tabs-bg); }
 .workspace-tabs .icon-tab { justify-content: center; width: 28px; padding: 0; }
 .workspace-tabs .sidebar-launch { border: 0; border-radius: 999px; background: linear-gradient(135deg, #7a42a5, #1976a8); color: #fff; }
 .workspace-tabs .sidebar-launch:hover { background: linear-gradient(135deg, #67358d, #135f87); }
@@ -107,10 +109,16 @@
 .activity-tabs > .tab-scroll { display: flex; flex: 1; align-items: stretch; gap: 3px; min-width: 0; padding-top: 2px; overflow-x: auto; overflow-y: hidden; }
 .tab-scroll { scrollbar-width: none; }
 .tab-scroll::-webkit-scrollbar { display: none; }
-.patient-content .page, .compare-content .page { border: 1px solid var(--color-activity-content-border); }
+/* The content border's top edge is drawn under the tab bars so the selected tab can cover it */
+.patient-content .page, .compare-content .page { border: 1px solid var(--color-activity-content-border); border-top: 0; }
+.activity-tabs { box-shadow: inset 0 -1px var(--color-activity-content-border); }
 .activity-tabs .tab { font-size: 14px; font-weight: 500; }
 .activity-tabs .tab-folder { min-height: 43px; padding-block: 5px 4px; }
 .activity-tabs .tab-folder.tab-selected { font-weight: 600; }
+/* Unselected tabs show the bar behind them; the selected tab takes the content's color */
+.activity-tabs .tab-folder, .compare-tabs .tab-folder { border-color: var(--color-activity-content-border); border-bottom-color: var(--tab-color); background: transparent; }
+.activity-tabs .tab-folder:hover, .compare-tabs .tab-folder:hover { background: #ffffff66; }
+.activity-tabs .tab-folder.tab-selected, .compare-tabs .tab-folder.tab-selected { border-color: var(--color-activity-content-border); border-top-color: var(--tab-color); border-bottom-color: var(--color-canvas); background: var(--color-canvas); }
 .tab-arrow, .tab-arrow:hover { flex: none; align-self: center; width: 30px; height: 36px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #53687b; font-size: 28px; line-height: 1; }
 .tab-add-button, .tab-add-button:hover { min-width: 30px; height: 100%; padding: 0 9px; border: 0; border-radius: 0; background: transparent; color: #53687b; font-size: 18px; line-height: 1; }
 
@@ -118,7 +126,7 @@
 .compare-pane { position: relative; z-index: 8; flex: none; width: 220px; min-width: 0; max-width: 100%; height: calc(100vh - 60px); overflow: hidden; border-left: 1px solid #c7d0da; background: var(--color-canvas); }
 .compare-resize-handle { position: absolute; z-index: 15; top: 0; bottom: 0; left: -2px; width: 4px; cursor: col-resize; touch-action: none; }
 .compare-resize-handle:hover, .compare-resize-handle:active { background: #6aa9c7dd; }
-.compare-tabs { display: flex; align-items: stretch; height: 43px; border-bottom: 1px solid #cbd3dc; background: var(--color-surface); }
+.compare-tabs { display: flex; align-items: stretch; height: 43px; background: var(--color-surface); box-shadow: inset 0 -1px var(--color-activity-content-border); }
 .compare-tabs > .tab-scroll { display: flex; flex: 1; align-items: end; gap: 3px; min-width: 0; height: 43px; padding: 4px 6px 0; overflow-x: auto; }
 .compare-tabs { padding-left: 4px; }
 .compare-content { min-width: 0; max-width: 100%; height: calc(100% - 43px); overflow-y: auto; overscroll-behavior: contain; background: var(--color-canvas); }
