@@ -120,8 +120,8 @@
 .activity-tabs .tab-folder:hover, .compare-tabs .tab-folder:hover { background: #ffffff66; }
 .activity-tabs .tab-folder.tab-selected, .compare-tabs .tab-folder.tab-selected { border-color: var(--color-activity-content-border); border-top-color: var(--tab-color); border-bottom-color: var(--color-canvas); background: var(--color-canvas); }
 /* Joined back/forward pair that scrolls the tab strip */
-.tab-arrows { flex: none; align-self: center; display: flex; margin: 0 4px; border: 1px solid var(--color-activity-content-border); border-radius: 3px; overflow: hidden; background: linear-gradient(#ffffff, #e4eef4); }
-.tab-arrow { display: grid; place-items: center; width: 22px; height: 20px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #4a5866; }
+.tab-arrows { flex: none; align-self: center; display: flex; margin: 0 4px; border: 1px solid var(--color-activity-content-border); border-radius: 999px; overflow: hidden; background: linear-gradient(#ffffff, #e4eef4); }
+.tab-arrow { display: grid; place-items: center; width: 26px; height: 32px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #4a5866; }
 .tab-arrow + .tab-arrow { border-left: 1px solid var(--color-activity-content-border); }
 .tab-arrow:hover:not(:disabled) { background: #ffffff99; }
 .tab-arrow:disabled { color: #b4c2cc; cursor: default; }
