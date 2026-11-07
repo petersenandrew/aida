@@ -46,8 +46,8 @@ export const activityTabs: ActivityTab[] = [
 ];
 
 export const defaultActivities: Activity[] = activityTabs.filter((tab) => tab.defaultHome === 'center').map((tab) => tab.label);
-// The compare pane starts empty; the Sidebar (and Sidebar Summary beside it) only appear when its launcher button is clicked
-export const defaultCompareActivities: Activity[] = [];
+// The compare pane starts with Sidebar Summary; the Sidebar only appears when its launcher button is clicked
+export const defaultCompareActivities: Activity[] = ['Sidebar Summary'];
 export const allActivities: Activity[] = activityTabs.map((tab) => tab.label);
 
 export function getActivityTab(activity: Activity) {
