@@ -94,7 +94,7 @@
 .list-tree-current { color: #1976a8; }
 
 /* Edge pull tabs that open and close the storyboard and compare pane */
-.storyboard-pull-tab, .compare-pull-tab { position: fixed; z-index: 20; top: 50%; transform: translateY(-50%); width: 15px; height: 80px; padding: 0; border: 1px solid #879bad; border-radius: 0; background: var(--color-surface); color: #23627f; font-size: 16px; line-height: 1; }
+.storyboard-pull-tab, .compare-pull-tab { position: fixed; z-index: 20; top: 50%; transform: translateY(-50%); width: 15px; height: 80px; padding: 0; border: 1px solid color-mix(in srgb, var(--color-pull-tab) 75%, black); border-radius: 0; background: linear-gradient(90deg, #ffffff33, #ffffff00), var(--color-pull-tab); color: #fff; font-size: 16px; line-height: 1; }
 .storyboard-pull-tab { border-left: 0; box-shadow: 2px 2px 7px #17202b22; }
 .compare-pull-tab { border-right: 0; box-shadow: -2px 2px 7px #17202b22; }
 /* When open, the tab straddles the pane edge instead of sitting outside it */
@@ -102,8 +102,8 @@
 /* Open, it sits just inside the center content, against the storyboard */
 .storyboard-pull-tab.pull-open { left: 220px; }
 /* Open, it fills the gap between the center content and the pane */
-.compare-pull-tab.pull-open { border-right: 1px solid #879bad; transform: translateY(-50%); box-shadow: none; }
-.storyboard-pull-tab:hover, .compare-pull-tab:hover { background: #e8f3f8; }
+.compare-pull-tab.pull-open { border-right: 1px solid color-mix(in srgb, var(--color-pull-tab) 75%, black); transform: translateY(-50%); box-shadow: none; }
+.storyboard-pull-tab:hover, .compare-pull-tab:hover { background: color-mix(in srgb, var(--color-pull-tab) 85%, black); }
 
 /* Chart content and its tab bar */
 .patient-content { flex: 1; min-width: 0; height: calc(100vh - 60px); overflow-y: auto; overscroll-behavior: contain; background: var(--color-canvas); }
