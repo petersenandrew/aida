@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CircleHelp, Maximize, SquareArrowOutUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleHelp, Maximize, SquareArrowOutUpRight } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 import { Page, PickerDialog, SubTabs, Tab } from '@app/ui';
 import type { Activity, ActivityTabLocation } from './activityTabs';
@@ -6,16 +6,15 @@ import { activitySubTabs, getActivityTab } from './activityTabs';
 
 // EHR-specific wiring (activity names, drag payloads) around the shared @app/ui components.
 
-export function ActivityTabButton({ activity, location, selected, onSelect, onDragStart, onContextMenu }: {
+export function ActivityTabButton({ activity, selected, onSelect, onDragStart, onContextMenu }: {
   activity: Activity;
-  location: ActivityTabLocation;
   selected: boolean;
   onSelect: () => void;
   onDragStart: () => void;
   onContextMenu?: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const tab = getActivityTab(activity);
-  return <Tab label={activity} icon={<tab.icon size={11} />} color={tab.color} variant={location === 'center' ? 'folder' : 'plain'} selected={selected} draggable onDragStart={(event) => {
+  return <Tab label={activity} icon={<tab.icon size={11} />} color={tab.color} variant="folder" selected={selected} draggable onDragStart={(event) => {
     // Firefox only starts a drag that carries data
     event.dataTransfer.setData('text/ehr-tab', activity);
     event.dataTransfer.effectAllowed = 'move';
@@ -29,13 +28,27 @@ export function ActivityPage({ title, onClose, subtabs, children }: { title: str
 
 // Tab row with arrow buttons that scroll it; the scrollbar itself is hidden. While a tab is being
 // dragged, a marker shows where it would be inserted and onDropAt gets that index.
-export function TabStrip({ children, dragging = false, onDropAt }: { children: ReactNode; dragging?: boolean; onDropAt?: (index: number) => void }) {
+export function TabStrip({ children, dragging = false, onDropAt, arrows = true }: { children: ReactNode; dragging?: boolean; onDropAt?: (index: number) => void; arrows?: boolean }) {
   const strip = useRef<HTMLDivElement>(null);
   const [marker, setMarker] = useState<{ index: number; left: number } | null>(null);
   useEffect(() => {
     if (!dragging) setMarker(null);
   }, [dragging]);
   const scroll = (direction: number) => strip.current?.scrollBy({ left: direction * 160, behavior: 'smooth' });
+  // Which way the strip can still scroll, so the arrow pointing past either end reads as disabled
+  const [canScroll, setCanScroll] = useState({ left: false, right: false });
+  const updateCanScroll = () => {
+    const el = strip.current;
+    if (el) setCanScroll({ left: el.scrollLeft > 0, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+  };
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const observer = new ResizeObserver(updateCanScroll);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(updateCanScroll, [children]);
   // Before the first tab whose middle is right of the pointer, or after the last one
   const insertPoint = (clientX: number) => {
     const tabs = [...(strip.current?.querySelectorAll<HTMLElement>(':scope > .tab') ?? [])];
@@ -62,7 +75,7 @@ export function TabStrip({ children, dragging = false, onDropAt }: { children: R
       onDropAt(insertPoint(event.clientX).index);
     },
   } : {};
-  return <><button className="tab-arrow" onClick={() => scroll(-1)} aria-label="Scroll tabs left"><ChevronLeft size={20} /></button><button className="tab-arrow" onClick={() => scroll(1)} aria-label="Scroll tabs right"><ChevronRight size={20} /></button><div className="tab-scroll" ref={strip} {...dropHandlers}>{children}{marker && <span className="tab-insert-marker" style={{ left: marker.left }} />}</div></>;
+  return <>{arrows && <span className="tab-arrows"><button className="tab-arrow" onClick={() => scroll(-1)} disabled={!canScroll.left} aria-label="Scroll tabs left"><ArrowLeft size={15} /></button><button className="tab-arrow" onClick={() => scroll(1)} disabled={!canScroll.right} aria-label="Scroll tabs right"><ArrowRight size={15} /></button></span>}<div className="tab-scroll" ref={strip} onScroll={updateCanScroll} {...dropHandlers}>{children}{marker && <span className="tab-insert-marker" style={{ left: marker.left }} />}</div></>;
 }
 
 export function ActivitySubTabs({ activity, selected, onChange, onDragStart }: { activity: Activity; selected: string; onChange: (tab: string) => void; onDragStart?: (tab: string) => void }) {

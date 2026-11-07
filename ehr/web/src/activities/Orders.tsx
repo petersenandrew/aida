@@ -1,4 +1,4 @@
-import { ChevronRight, ClipboardList, Edit3, FileCheck2, Plus, RefreshCw, Send, Stethoscope, UserRound, X, CircleAlert, Check } from 'lucide-react';
+import { ClipboardList, Edit3, FileCheck2, Plus, RefreshCw, Send, Stethoscope, UserRound, X, CircleAlert, Check } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { Order } from '@app/contracts';
 import { groupBy, nameOf, sig, type ViewProps } from '../chartData';
@@ -105,7 +105,7 @@ export function Orders({ chart, practitioners, subtab }: ViewProps) {
       </div>
       <div className="orders-list">{list}</div>
     </div>
-    <button className="composer-splitter" aria-label="Order entry"><ChevronRight size={14} /></button>
+    <div className="composer-splitter" role="separator" aria-orientation="vertical" />
     <OrderComposer pended={chart.orders.filter((order) => order.status === 'pended')} name={name} />
   </div>;
 }
