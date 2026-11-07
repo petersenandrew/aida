@@ -14,6 +14,7 @@
   --color-workspace-tabs-bg: #7fcdfe;
   --color-activity-tabs-bg: #dbf1fe;
   --color-activity-content-border: #aec8d5;
+  --color-content-nav-bg: var(--color-canvas);
   --color-storyboard-bg: #dbf1fe;
   --color-surface: #fff;
   --color-surface-header: #fbfcfd;
