@@ -99,7 +99,8 @@
 .compare-pull-tab { border-right: 0; box-shadow: -2px 2px 7px #17202b22; }
 /* When open, the tab straddles the pane edge instead of sitting outside it */
 .storyboard-pull-tab { left: 0; }
-.storyboard-pull-tab.pull-open { left: 220px; border-left: 1px solid #879bad; transform: translate(-50%, -50%); }
+/* Open, it sits just inside the center content, against the storyboard */
+.storyboard-pull-tab.pull-open { left: 220px; }
 /* Open, it fills the gap between the center content and the pane */
 .compare-pull-tab.pull-open { border-right: 1px solid #879bad; transform: translateY(-50%); box-shadow: none; }
 .storyboard-pull-tab:hover, .compare-pull-tab:hover { background: #e8f3f8; }
