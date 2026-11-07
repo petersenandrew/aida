@@ -19,17 +19,20 @@
 .workspace-tabs { font-size: 12px; display: flex; align-items: center; gap: 3px; height: 30px; padding: 0 0 0 6px; overflow: hidden; background: var(--color-workspace-tabs-bg); }
 .workspace-tabs button { display: inline-flex; align-items: center; height: 23px; padding: 0 8px; border: 1px solid #6aa7cf; border-radius: 2px; background: var(--color-workspace-tab); color: var(--color-text); white-space: nowrap; }
 .workspace-tabs button:hover { background: #f2faff; }
+/* Left-hand tabs are rectangles standing on the bottom edge of the bar */
+.workspace-tabs .workspace-tab { align-self: flex-end; height: 25px; border-bottom: 0; border-radius: 0; }
 .workspace-tabs .selected-workspace { border-color: #3f86b8; background: var(--color-surface); }
 .workspace-tabs .icon-tab { justify-content: center; width: 28px; padding: 0; }
-.workspace-tabs .sidebar-launch { border: 0; background: linear-gradient(135deg, #7a42a5, #1976a8); color: #fff; }
+.workspace-tabs .sidebar-launch { border: 0; border-radius: 999px; background: linear-gradient(135deg, #7a42a5, #1976a8); color: #fff; }
 .workspace-tabs .sidebar-launch:hover { background: linear-gradient(135deg, #67358d, #135f87); }
 .workspace-tabs .patient-tab { justify-content: space-between; min-width: 170px; }
 .workspace-tabs .patient-tab > span:first-child { display: inline-flex; align-items: center; gap: 5px; }
 .tab-stage { padding: 0 5px; border-radius: 8px; background: #dde6ef; color: #3e4f61; font-size: 10px; font-weight: 600; }
 .workspace-tab-close { display: inline-flex; margin-left: 10px; color: #8a96a3; }
 .workspace-tab-close:hover { color: #c44747; }
-.workspace-tabs .status-pill { gap: 4px; height: 21px; padding: 0 7px; border-color: #8fbedd; background: #eef8ff; }
-.workspace-tabs .status-pill strong { padding: 0 4px; border: 1px solid #b7d4e8; border-radius: 2px; background: #fff; font-weight: 600; }
+.workspace-tabs .status-pill { gap: 4px; height: 21px; padding: 0 10px; border-color: #8fbedd; border-radius: 999px; background: #fff; }
+.workspace-tabs .status-pill:hover { background: #eef8ff; }
+.workspace-tabs .status-pill strong { padding: 0 5px; border-radius: 999px; background: #dbf1fe; font-weight: 600; }
 .product-label { align-self: stretch; display: flex; align-items: center; margin-left: 4px; padding: 0 18px 0 22px; background: linear-gradient(#2f7cc0, #164f8c); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); }
 
 .workspace { display: flex; min-height: calc(100vh - 60px); }
@@ -104,6 +107,7 @@
 .activity-tabs > .tab-scroll { display: flex; flex: 1; align-items: stretch; gap: 3px; min-width: 0; padding-top: 2px; overflow-x: auto; overflow-y: hidden; }
 .tab-scroll { scrollbar-width: none; }
 .tab-scroll::-webkit-scrollbar { display: none; }
+.patient-content .page, .compare-content .page { border: 1px solid var(--color-activity-content-border); }
 .activity-tabs .tab { font-size: 14px; font-weight: 500; }
 .activity-tabs .tab-folder { min-height: 43px; padding-block: 5px 4px; }
 .activity-tabs .tab-folder.tab-selected { font-weight: 600; }
