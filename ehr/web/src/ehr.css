@@ -77,7 +77,7 @@
 .story-line strong { color: var(--color-text-strong); }
 .story-line.alert strong { color: #a44836; }
 .story-heading { display: block; margin-bottom: 3px; color: #1976a8; font-size: 11px; font-weight: 600; }
-.story-search { display: flex; align-items: center; gap: 4px; margin: 4px 0 8px; padding: 3px 8px; border: 1px solid #b7c2ce; border-radius: 3px; color: #60758a; font-size: 12px; }
+.story-search { display: flex; align-items: center; gap: 4px; margin: 4px 0 8px; padding: 3px 8px; border: 1px solid #b7c2ce; border-radius: 3px; background: var(--color-surface); color: #60758a; font-size: 12px; }
 .story-search input { width: 100%; min-width: 0; border: 0; outline: 0; }
 .story-attending { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #e2e7ec; text-align: left; font-size: 12px; }
 .story-attending-avatar { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #d9eaf4; color: #176183; font-size: 11px; font-weight: 700; }
