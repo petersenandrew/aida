@@ -16,6 +16,7 @@ import { Navigators } from './activities/Navigators';
 import { Notes } from './activities/Notes';
 import { Orders } from './activities/Orders';
 import { Results } from './activities/Results';
+import { SidebarSummary } from './activities/SidebarSummary';
 import { Summary } from './activities/Summary';
 import { Teams } from './activities/Teams';
 
@@ -65,7 +66,7 @@ export function EhrPage() {
   // What the nurse has open in the center, shared with the sidebar. With the sidebar itself in the
   // center, it keeps describing the last chart activity open there.
   const lastContext = useRef<NurseContext>({ activity: 'Summary', subtab: null });
-  if (activity !== 'Sidebar') lastContext.current = { activity, subtab: centerSubtab || null };
+  if (activity !== 'Sidebar' && activity !== 'Sidebar Summary') lastContext.current = { activity, subtab: centerSubtab || null };
   const nurseContext = lastContext.current;
   const [activities, setActivities] = useState<Activity[]>(defaultActivities);
   const [compareByPatient, setCompareByPatient] = useState<Record<string, ComparePaneState>>({});
@@ -163,8 +164,10 @@ export function EhrPage() {
       setPickerLocation(null);
       return;
     }
+    // The Sidebar brings its Sidebar Summary tab with it, unless that's already open in the center
+    const adding = tab === 'Sidebar' && !activities.includes('Sidebar Summary') ? [tab, 'Sidebar Summary' as const] : [tab];
     setShowCompare(true);
-    setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, activities: compare.activities.includes(tab) ? compare.activities : [...compare.activities, tab], active: tab, open: true } }));
+    setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, activities: [...compare.activities, ...adding.filter((item) => !compare.activities.includes(item))], active: tab, open: true } }));
     setPickerLocation(null);
   };
   // A sidebar source link: open that activity and sub-tab in the center pane
@@ -422,10 +425,10 @@ function ChartActivity({ onClose, onSubtabChange, onSubtabDragStart, ...props }:
 }
 
 const activityViews: Partial<Record<Activity, (props: ViewProps) => React.ReactNode>> = {
-  Summary, 'Chart Review': ChartReview, Results, Notes, Orders, 'Intake/Output': IntakeOutput, Navigators, Teams, History, Flowsheets, MAR: Mar,
+  Summary, 'Chart Review': ChartReview, Results, Notes, Orders, 'Intake/Output': IntakeOutput, Navigators, Teams, History, Flowsheets, MAR: Mar, 'Sidebar Summary': SidebarSummary,
 };
 // These lay out their own panels on the page background; the rest sit in one full-width panel
-const boardActivities: Activity[] = ['Summary'];
+const boardActivities: Activity[] = ['Summary', 'Sidebar Summary'];
 
 function ActivityBody({ activity, chart, onToggleTask, practitioners, onPin, compact = false, selectedSubtab, onSubtab, initialRecordId, nurseContext, onOpenSource }: ActivityProps & { selectedSubtab: string; onSubtab: (subtab: string) => void }) {
   const View = activityViews[activity];

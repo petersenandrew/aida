@@ -1,7 +1,7 @@
-import { ClipboardCheck, ClipboardList, Compass, Droplets, FlaskConical, History, House, PenLine, Pill, Sparkles, Table, Users, type LucideIcon } from 'lucide-react';
+import { ClipboardCheck, ClipboardList, Compass, Droplets, FlaskConical, History, House, PenLine, Pill, Sparkles, Table, UserRound, Users, type LucideIcon } from 'lucide-react';
 import type { TabColor } from '@app/ui';
 
-export type Activity = 'Summary' | 'Chart Review' | 'Results' | 'Notes' | 'Orders' | 'Intake/Output' | 'Navigators' | 'Teams' | 'History' | 'Flowsheets' | 'MAR' | 'Sidebar';
+export type Activity = 'Summary' | 'Chart Review' | 'Results' | 'Notes' | 'Orders' | 'Intake/Output' | 'Navigators' | 'Teams' | 'History' | 'Flowsheets' | 'MAR' | 'Sidebar' | 'Sidebar Summary';
 
 export type ActivityTab = {
   label: Activity;
@@ -42,10 +42,11 @@ export const activityTabs: ActivityTab[] = [
   { label: 'Flowsheets', key: 'flowsheets', color: 'slate', icon: Table, defaultHome: 'center' },
   { label: 'MAR', key: 'mar', color: 'teal', icon: Pill, defaultHome: 'center' },
   { label: 'Sidebar', key: 'sidebar-tool', color: 'slate', icon: Sparkles, defaultHome: 'compare' },
+  { label: 'Sidebar Summary', key: 'sidebar-summary', color: 'indigo', icon: UserRound, defaultHome: 'compare' },
 ];
 
 export const defaultActivities: Activity[] = activityTabs.filter((tab) => tab.defaultHome === 'center').map((tab) => tab.label);
-// The compare pane starts empty; the Sidebar only appears when its launcher button is clicked
+// The compare pane starts empty; the Sidebar (and Sidebar Summary beside it) only appear when its launcher button is clicked
 export const defaultCompareActivities: Activity[] = [];
 export const allActivities: Activity[] = activityTabs.map((tab) => tab.label);
 
