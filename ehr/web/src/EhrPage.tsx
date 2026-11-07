@@ -164,10 +164,13 @@ export function EhrPage() {
       setPickerLocation(null);
       return;
     }
-    // The Sidebar brings its Sidebar Summary tab with it, unless that's already open in the center
+    // The Sidebar brings its Sidebar Summary tab with it, unless that's already open in the center,
+    // and the pane first opens showing the summary
     const adding = tab === 'Sidebar' && !activities.includes('Sidebar Summary') ? [tab, 'Sidebar Summary' as const] : [tab];
+    const newTabs = adding.filter((item) => !compare.activities.includes(item));
+    const active = newTabs.includes('Sidebar Summary') ? 'Sidebar Summary' : tab;
     setShowCompare(true);
-    setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, activities: [...compare.activities, ...adding.filter((item) => !compare.activities.includes(item))], active: tab, open: true } }));
+    setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, activities: [...compare.activities, ...newTabs], active, open: true } }));
     setPickerLocation(null);
   };
   // A sidebar source link: open that activity and sub-tab in the center pane
