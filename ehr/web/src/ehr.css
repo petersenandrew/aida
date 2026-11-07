@@ -100,7 +100,8 @@
 /* When open, the tab straddles the pane edge instead of sitting outside it */
 .storyboard-pull-tab { left: 0; }
 .storyboard-pull-tab.pull-open { left: 220px; border-left: 1px solid #879bad; transform: translate(-50%, -50%); }
-.compare-pull-tab.pull-open { border-right: 1px solid #879bad; transform: translate(50%, -50%); }
+/* Open, it fills the gap between the center content and the pane */
+.compare-pull-tab.pull-open { border-right: 1px solid #879bad; transform: translateY(-50%); box-shadow: none; }
 .storyboard-pull-tab:hover, .compare-pull-tab:hover { background: #e8f3f8; }
 
 /* Chart content and its tab bar */
@@ -116,9 +117,9 @@
 .activity-tabs .tab-folder { min-height: 43px; padding-block: 5px 4px; }
 .activity-tabs .tab-folder.tab-selected { font-weight: 600; }
 /* Unselected tabs show the bar behind them; the selected tab takes the content's color */
-.activity-tabs .tab-folder, .compare-tabs .tab-folder { border-color: var(--color-activity-content-border); border-bottom-color: var(--tab-color); background: transparent; }
-.activity-tabs .tab-folder:hover, .compare-tabs .tab-folder:hover { background: #ffffff66; }
-.activity-tabs .tab-folder.tab-selected, .compare-tabs .tab-folder.tab-selected { border-color: var(--color-activity-content-border); border-top-color: var(--tab-color); border-bottom-color: var(--color-canvas); background: var(--color-canvas); }
+.activity-tabs .tab-folder { border-color: var(--color-activity-content-border); border-bottom-color: var(--tab-color); background: transparent; }
+.activity-tabs .tab-folder:hover { background: #ffffff66; }
+.activity-tabs .tab-folder.tab-selected { border-color: var(--color-activity-content-border); border-top-color: var(--tab-color); border-bottom-color: var(--color-canvas); background: var(--color-canvas); }
 /* Joined back/forward pair that scrolls the tab strip */
 .tab-arrows { flex: none; align-self: center; display: flex; margin: 0 4px; border: 1px solid var(--color-activity-content-border); border-radius: 999px; overflow: hidden; background: linear-gradient(#ffffff, #e4eef4); }
 .tab-arrow { display: grid; place-items: center; width: 26px; height: 32px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #4a5866; }
@@ -128,13 +129,10 @@
 .tab-add-button, .tab-add-button:hover { min-width: 30px; height: 100%; padding: 0 9px; border: 0; border-radius: 0; background: transparent; color: #53687b; font-size: 18px; line-height: 1; }
 
 /* Compare pane (right): Epic-style pane for pinning chart activities side by side */
-.compare-pane { position: relative; z-index: 8; flex: none; width: 220px; min-width: 0; max-width: 100%; height: calc(100vh - 60px); overflow: hidden; border-left: 1px solid #c7d0da; background: var(--color-canvas); }
+.compare-pane { position: relative; z-index: 8; display: flex; flex-direction: column; flex: none; margin-left: 15px; width: 220px; min-width: 0; max-width: 100%; height: calc(100vh - 60px); overflow: hidden; border-left: 1px solid #c7d0da; background: var(--color-canvas); }
 .compare-resize-handle { position: absolute; z-index: 15; top: 0; bottom: 0; left: -2px; width: 4px; cursor: col-resize; touch-action: none; }
 .compare-resize-handle:hover, .compare-resize-handle:active { background: #6aa9c7dd; }
-.compare-tabs { display: flex; align-items: stretch; height: 43px; background: var(--color-surface); box-shadow: inset 0 -1px var(--color-activity-content-border); }
-.compare-tabs > .tab-scroll { display: flex; flex: 1; align-items: end; gap: 3px; min-width: 0; height: 43px; padding: 4px 6px 0; overflow-x: auto; }
-.compare-tabs { padding-left: 4px; }
-.compare-content { min-width: 0; max-width: 100%; height: calc(100% - 43px); overflow-y: auto; overscroll-behavior: contain; background: var(--color-canvas); }
+.compare-content { flex: 1; min-width: 0; min-height: 0; max-width: 100%; overflow-y: auto; overscroll-behavior: contain; background: var(--color-canvas); }
 .compare-content .panel-heading { position: sticky; top: 0; z-index: 2; }
 .compare-pane .panel { border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; }
 .compare-pane table { font-size: 12px; }
