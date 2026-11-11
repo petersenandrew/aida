@@ -1,58 +1,91 @@
-import type { ReactNode } from 'react';
-import { Activity, ChartLine, ChevronDown, Clock, FileText, Gauge, Info, List, ListChecks, ListTree, Lock, Pin, TriangleAlert, X, type LucideIcon } from 'lucide-react';
-import type { UiComponent } from '@app/sidebar-catalog';
+import { useEffect, useRef, useState } from 'react';
+import { Layers, Lock, MoreHorizontal, Pin, X } from 'lucide-react';
+import { categoryLabels, type Category, type UiComponent } from '@app/sidebar-catalog';
+import { ModuleBody, ProgressRing, SourceFooter, stamp, type Tools } from './GeneratedView';
 
-const icons: Record<UiComponent['type'], LucideIcon> = {
-  note: Info, fields: List, checklist: ListChecks, metrics: Activity, stat: Gauge, bullets: ListTree, alerts: TriangleAlert, trend: ChartLine, timeline: Clock, noteExcerpt: FileText,
+type Controls = {
+  pinned: boolean;
+  locked: boolean;
+  onPin: () => void;
+  onLock: () => void;
+  onStack: () => void;
+  onRemove: () => void;
 };
 
-// Danger accent for content the nurse should act on
-const isUrgent = (component: UiComponent | null) => {
-  if (!component) return false;
-  if (component.type === 'note') return component.tone === 'warning';
-  if (component.type === 'alerts') return component.items.some((item) => item.severity === 'high');
-  if (component.type === 'timeline') return component.items.some((item) => item.status === 'overdue');
-  if (component.type === 'metrics') return component.items.some((item) => item.abnormal);
-  if (component.type === 'stat') return component.tone === 'critical';
-  if (component.type === 'bullets') return component.items.some((item) => item.tone === 'critical');
-  return false;
-};
-
-// One module: a header with its controls, and its content. Pin keeps it on top of this page, lock on
-// top of every page; remove takes it off this page. A stat is a half-width square tile.
-export function ModuleCard({ title, about, component, pinned, locked, collapsed, status, onPin, onLock, onCollapse, onRemove, children }: {
+// One module in its card: category, title and when it was last charted, a status pill or progress
+// ring, the component, and where it came from. Its color comes from its category, and a yellow glow
+// marks a card with something charted since the nurse last looked.
+export function ModuleCard({ id, title, about, component, tools, status, ...controls }: Controls & {
+  // For links that scroll to this card
+  id: string;
   title: string;
   // What the module answers, which the model regenerates it from
   about: string;
   component: UiComponent | null;
-  pinned: boolean;
-  locked: boolean;
-  collapsed: boolean;
+  tools: Tools;
   // Shown instead of content while it loads or when it couldn't
   status?: string;
-  onPin: () => void;
-  onLock: () => void;
-  onCollapse: () => void;
-  onRemove: () => void;
-  children?: ReactNode;
 }) {
-  const Icon = component ? icons[component.type] : Info;
-  const classes = ['module-card', component?.type === 'stat' && 'tile', pinned && 'pinned', locked && 'locked', isUrgent(component) && 'urgent', collapsed && 'collapsed'].filter(Boolean).join(' ');
-  return <section className={classes} aria-label={title}>
-    <header className="module-header">
-      <button className="module-title" onClick={onCollapse} aria-expanded={!collapsed} title={`${about}
-
-${collapsed ? 'Click to expand' : 'Click to collapse'}`}>
-        <ChevronDown size={13} className="module-chevron" />
-        <Icon size={13} className="module-icon" />
+  const changed = Boolean(component?.items.some((item) => item.changed));
+  const category = component?.category ?? 'discharge';
+  const checklist = component?.type === 'checklist' ? component : null;
+  const done = checklist ? checklist.items.filter((item) => item.done || tools.checks.has(checklist.module, item.label)).length : 0;
+  return <section id={`card-${id}`} className={['module-card', `cat-${category}`, changed && 'changed'].filter(Boolean).join(' ')} aria-label={title}>
+    <header className="card-header">
+      <div className="card-heading" title={about}>
+        <span className="card-category">{categoryLabels[category]}</span>
         <h3>{title}</h3>
-      </button>
-      <div className="module-actions">
-        <button className={pinned ? 'module-action on' : 'module-action'} onClick={onPin} aria-pressed={pinned} title={pinned ? 'Unpin from this page' : 'Pin to the top of this page'}><Pin size={13} /></button>
-        <button className={locked ? 'module-action on' : 'module-action'} onClick={onLock} aria-pressed={locked} title={locked ? 'Unlock' : 'Lock to the top of every page'}><Lock size={13} /></button>
-        <button className="module-action" onClick={onRemove} title="Remove from this page"><X size={13} /></button>
+        <span className="card-updated">
+          {component?.updatedAt ? `Updated ${stamp(component.updatedAt, tools.today)}` : status ?? ' '}
+          {controls.locked && <Lock size={10} aria-label="Locked to every page" />}
+          {controls.pinned && <Pin size={10} aria-label="Pinned to this page" />}
+        </span>
+      </div>
+      <div className="card-corner">
+        {checklist ? <ProgressRing done={done} total={checklist.items.length} />
+          : component?.status && <span className={`status-pill ${component.status.tone}`}>{component.status.label}</span>}
+        <CardMenu {...controls} />
       </div>
     </header>
-    {!collapsed && <div className="module-body">{status ? <p className="module-status">{status}</p> : children}</div>}
+    {component ? <>
+      <div className="card-body"><ModuleBody component={component} tools={tools} /></div>
+      <SourceFooter component={component} sources={tools.sources} onOpenSource={tools.onOpenSource} />
+    </> : <p className="module-status">{status}</p>}
   </section>;
+}
+
+// Pin, lock, stack and remove, behind one button until the design places them
+function CardMenu({ pinned, locked, onPin, onLock, onStack, onRemove }: Controls) {
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (!menu.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+  const act = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
+  return <div className="card-menu" ref={menu}>
+    <button className="icon-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Module options"><MoreHorizontal size={16} /></button>
+    {open && <div className="menu-popover" role="menu">
+      <button role="menuitem" onClick={act(onPin)}><Pin size={13} /> {pinned ? 'Unpin from this page' : 'Pin to this page'}</button>
+      <button role="menuitem" onClick={act(onLock)}><Lock size={13} /> {locked ? 'Unlock' : 'Lock to every page'}</button>
+      <button role="menuitem" onClick={act(onStack)}><Layers size={13} /> Move to the stack</button>
+      <button role="menuitem" onClick={act(onRemove)}><X size={13} /> Remove from this page</button>
+    </div>}
+  </div>;
+}
+
+// A stacked card, like a pass in a wallet: only its top edge shows, and clicking it brings it back
+export function StackedCard({ title, category, updated, onOpen }: { title: string; category: Category; updated?: string; onOpen: () => void }) {
+  return <button className={`stacked-card cat-${category}`} onClick={onOpen} title="Bring back to the list">
+    <span className="card-category">{categoryLabels[category]}</span>
+    <span className="stacked-title">{title}</span>
+    {updated && <small>{updated}</small>}
+  </button>;
 }

@@ -6,7 +6,7 @@ import { nurseContextSchema } from './index';
 // Where an inpatient is in the discharge workflow, from arrival on the unit to leaving
 export const dischargeStageSchema = z.enum(['admission', 'treatment', 'planning', 'discharge']);
 export const dischargeStageLabels: Record<z.infer<typeof dischargeStageSchema>, string> = {
-  admission: 'Admission',
+  admission: 'Newly admitted',
   treatment: 'Treatment underway',
   planning: 'Discharge planning',
   discharge: 'Discharge day',
@@ -75,6 +75,8 @@ export const moduleRequestSchema = z.object({ context: nurseContextSchema, reque
 // The component catalog lives in sidebar/catalog.
 export const sidebarViewSchema = z.object({
   patientId: z.string(),
+  // For the sidebar's patient header
+  patient: z.object({ name: z.string(), mrn: z.string() }),
   context: nurseContextSchema,
   stage: stageAssessmentSchema,
   components: z.array(uiComponentSchema),

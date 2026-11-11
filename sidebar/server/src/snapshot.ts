@@ -97,6 +97,8 @@ export function toSnapshot(chart: PatientChart, practitioners: Practitioner[]) {
         ...chart.orders.filter((item) => ['Labs', 'Imaging', 'Cardiology'].includes(item.category) && item.status === 'active').map((item) => ({ id: item.id, display: item.display, status: 'ordered', category: item.category })),
         ...chart.reports.filter((item) => item.status !== 'final').map((item) => ({ id: item.id, display: item.display, status: item.status as string, category: item.category as string })),
       ],
+      // Booked visits, oldest first, for the appointments calendar
+      appointments: chart.encounters.filter((item) => item.status === 'planned').sort((a, b) => a.startedAt.localeCompare(b.startedAt)).map((item) => ({ id: item.id, department: item.department, reason: item.reason, provider: names.get(item.providerId) ?? item.providerId, at: item.startedAt })),
       // Booked visits plus referral and equipment orders: what has to be lined up before the patient leaves
       followUps: [
         ...chart.encounters.filter((item) => item.status === 'planned').map((item) => ({ id: item.id, label: `${item.department} visit`, detail: `Booked ${item.startedAt.slice(5, 10).replace('-', '/')} ${item.startedAt.slice(11, 16)} · ${item.reason}`, done: true })),
@@ -149,6 +151,7 @@ export function chartForPrompt(snapshot: PatientSnapshot) {
     // Counted here so no model has to count
     dischargeChecklistSummary: { done: snapshot.tasks.filter((task) => task.completed).length, total: snapshot.tasks.length, open: snapshot.tasks.filter((task) => !task.completed).map((task) => task.label) },
     followUpsAndServices: detail.followUps,
+    appointments: detail.appointments,
     teaching: detail.education.slice(0, 8),
     notes: detail.notes.map(({ id, type, author, role, createdAt, text }) => (newestByAuthor.has(id) || createdAt >= twoDays ? { id, type, author, role, createdAt, text } : { id, type, author, role, createdAt })),
   };
