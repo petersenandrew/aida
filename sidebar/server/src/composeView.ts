@@ -168,8 +168,9 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, hidden
     if (modules.length === 0) throw new Error('no module matched a catalog component');
   } catch (error) {
     if (isAbort(error)) throw error;
-    ctx.warnings.push(`compose-view failed (${error instanceof Error ? error.message : String(error)}); showing rule-built modules`);
-    modules = fallbackView(ctx, hidden, kept);
+    // Modules that streamed before the answer broke were each checked; keep them
+    ctx.warnings.push(`compose-view failed (${error instanceof Error ? error.message : String(error)}); ${streamed.length ? `keeping the ${streamed.length} module(s) that streamed` : 'showing rule-built modules'}`);
+    modules = streamed.length ? streamed : fallbackView(ctx, hidden, kept);
   }
   let checked = checkModules(ctx, modules).filter((component) => !hidden.includes(component.module));
 

@@ -127,6 +127,7 @@ export function createModelClient(id: string): ModelClient {
           ...(cachedPrefix ? [{ type: 'text' as const, text: cachedPrefix, providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' as const } } } }] : []),
           { type: 'text' as const, text: prompt },
         ] }];
+        let streamedItems = 0;
         const attempt = async () => {
           // Room for thinking as well as the answer: the larger models think before writing
           const call = { model, system, messages, abortSignal, maxOutputTokens: 16000, providerOptions };
@@ -134,7 +135,10 @@ export function createModelClient(id: string): ModelClient {
           let usage: Awaited<ReturnType<typeof generateText>>['usage'];
           if (onItem) {
             const stream = streamText(call);
-            const push = arrayItems(onItem);
+            const push = arrayItems((item) => {
+              streamedItems++;
+              onItem(item);
+            });
             for await (const chunk of stream.textStream) push(chunk);
             [text, usage] = await Promise.all([stream.text, stream.usage]);
           } else {
@@ -145,11 +149,12 @@ export function createModelClient(id: string): ModelClient {
           return { object: parsed.data, usage: { inputTokens: usage.inputTokens, cachedInputTokens: usage.inputTokenDetails?.cacheReadTokens, outputTokens: usage.outputTokens } };
         };
         // Without a schema-constrained grammar a long answer occasionally has a stray character; with
-        // the prefix cached, one more try costs little
+        // the prefix cached, one more try costs little. Not once items have streamed: the caller
+        // already has them, and asking again would mean waiting for the whole answer twice.
         try {
           return await attempt();
         } catch (error) {
-          if (!(error instanceof ModelOutputError)) throw error;
+          if (!(error instanceof ModelOutputError) || streamedItems > 0) throw error;
           console.log(`${task}: ${error.message}; asking again`);
           return await attempt();
         }
