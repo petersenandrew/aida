@@ -1,11 +1,10 @@
-import { zodSchema } from 'ai';
 import { z } from 'zod';
 import type { ModuleIntent } from '@app/contracts/sidebar';
 import { uiComponentSchema, type UiComponent } from '@app/sidebar-catalog';
 import type { ModelClient } from './model';
 import { fallbackView, type ModuleContext } from './modules';
 import { researchBrief } from './research';
-import { chartForPrompt } from './snapshot';
+import { chartForPrompt, promptJson } from './snapshot';
 
 // The model generates the sidebar: it decides what each module is about and fills it from the chart,
 // briefed with what nurses told us they need at this point in their workflow (research.ts). The
@@ -32,15 +31,64 @@ const componentGuide = [
   'calendar: dated events, such as follow-up appointments and home health visits from chart.appointments, with "time" when known and "detail" for who it is with.',
 ].join('\n');
 
-// The exact JSON shape of every component, from the catalog. The model answers in plain JSON rather
-// than schema-constrained output (the union of every component is too large for Anthropic's
+// The exact shape of every component, from the catalog. The model answers in plain JSON rather than
+// schema-constrained output (the union of every component is too large for Anthropic's
 // structured-output grammar), so it needs the shapes spelled out; each module is checked afterwards.
-let shapes: Promise<string> | undefined;
+// Written TypeScript-style, with the fields every card shares given once and the fields the server
+// sets left out: JSON Schema for each component came to about 7k tokens on every call, this to under 2k.
+const serverSet = 'Set by the server; leave out.';
+type Shape = Record<string, z.ZodTypeAny>;
+const components = uiComponentSchema.options as unknown as z.ZodObject<Shape>[];
+const itemShape = (component: z.ZodObject<Shape>) => ((component.shape.items as z.ZodArray<z.ZodObject<Shape>>).element).shape;
+const shared = (shapes: Shape[]) => new Set(Object.keys(shapes[0]).filter((key) => shapes.every((shape) => key in shape)));
+const sharedCard = shared(components.map((component) => component.shape));
+const sharedItem = shared(components.map(itemShape));
+
+function typeText(type: z.ZodTypeAny, indent: string): string {
+  if (type instanceof z.ZodString) return 'string';
+  if (type instanceof z.ZodNumber) return 'number';
+  if (type instanceof z.ZodBoolean) return 'boolean';
+  if (type instanceof z.ZodLiteral) return JSON.stringify(type.value);
+  if (type instanceof z.ZodEnum) return (type.options as string[]).map((option) => JSON.stringify(option)).join(' | ');
+  if (type instanceof z.ZodTuple) return `[${(type.items as z.ZodTypeAny[]).map((item) => typeText(item, indent)).join(', ')}]`;
+  if (type instanceof z.ZodArray) {
+    const { minLength, maxLength } = type._def;
+    const bounds = minLength && maxLength ? ` (${minLength.value} to ${maxLength.value})` : minLength ? ` (at least ${minLength.value})` : maxLength ? ` (at most ${maxLength.value})` : '';
+    return `${typeText(type.element, indent)}[]${bounds}`;
+  }
+  if (type instanceof z.ZodObject) return `{\n${fieldLines(type.shape, `${indent}  `)}${indent}}`;
+  return 'unknown';
+}
+
+function fieldLines(shape: Shape, indent: string, skip = new Set<string>()): string {
+  return Object.entries(shape).filter(([key]) => !skip.has(key)).map(([key, type]) => {
+    const optional = type instanceof z.ZodOptional;
+    const inner: z.ZodTypeAny = optional ? type.unwrap() : type;
+    const note = type.description ?? inner.description;
+    if (note === serverSet) return '';
+    return `${indent}${key}${optional ? '?' : ''}: ${typeText(inner, indent)}${note ? ` // ${note}` : ''}\n`;
+  }).join('');
+}
+
+const only = (shape: Shape, keys: Set<string>) => Object.fromEntries(Object.entries(shape).filter(([key]) => keys.has(key)));
+
+let shapes: string | undefined;
 function componentShapes() {
-  shapes ??= Promise.all((uiComponentSchema.options as z.ZodTypeAny[]).map(async (option) => {
-    const { $schema: _schema, additionalProperties: _extra, ...shape } = await zodSchema(option).jsonSchema as Record<string, unknown>;
-    return JSON.stringify(shape).replace(/,?"additionalProperties":false/g, '');
-  })).then((list) => list.join('\n'));
+  shapes ??= [
+    'Every module has these fields, then its component\'s own:',
+    '  type: the component\'s name',
+    fieldLines(only(components[0].shape, sharedCard), '  ', new Set(['type', 'items'])).trimEnd(),
+    'Every item in "items" has, besides its component\'s own fields:',
+    fieldLines(only(itemShape(components[0]), sharedItem), '  ').trimEnd(),
+    ...components.map((component) => {
+      const { items, ...own } = component.shape;
+      return [
+        `${(component.shape.type as z.ZodLiteral<string>).value}: ${component.description ?? ''}`,
+        fieldLines(own, '  ', sharedCard).trimEnd(),
+        `  items: {\n${fieldLines(itemShape(component), '    ', sharedItem)}  }[]${typeText(items, '').match(/ \(.*\)$/)?.[0] ?? ''}`,
+      ].filter(Boolean).join('\n');
+    }),
+  ].join('\n');
   return shapes;
 }
 
@@ -150,7 +198,7 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, hidden
       task: 'compose-view',
       system: await viewSystem(),
       // The chart is the same on every tab, so it's cached and the next tab only pays for the brief
-      cachedPrefix: JSON.stringify({ chart: chartForPrompt(ctx.snapshot) }),
+      cachedPrefix: promptJson({ chart: chartForPrompt(ctx.snapshot) }),
       prompt: [
         'Brief for this tab:',
         researchBrief(ctx.context, ctx.stage.stage),
@@ -217,7 +265,7 @@ export async function composeModule(model: ModelClient, ctx: ModuleContext, requ
         '',
         'Answer with only a JSON object {"module": {...}} matching one of the shapes above. No text before or after it.',
       ].join('\n'),
-      cachedPrefix: JSON.stringify({ chart: chartForPrompt(ctx.snapshot) }),
+      cachedPrefix: promptJson({ chart: chartForPrompt(ctx.snapshot) }),
       prompt: JSON.stringify({ request, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale } }),
       schema: z.object({ module: z.unknown() }),
       format: 'json-text',

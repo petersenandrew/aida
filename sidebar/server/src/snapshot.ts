@@ -112,6 +112,10 @@ export function toSnapshot(chart: PatientChart, practitioners: Practitioner[]) {
   };
 }
 
+// JSON for a prompt without null or empty-string fields: a missing field reads the same to the model
+// (no "endedAt" is still running) and every one left out is input tokens saved on each call
+export const promptJson = (value: unknown) => JSON.stringify(value, (_key, entry) => (entry === null || entry === '' ? undefined : entry));
+
 // The chart as the compose model reads it: every record keeps its id so the model can cite it, but
 // long histories are cut to what's recent. Notes go in full for each author's newest note and
 // anything from the last 48 hours; older ones are listed by type, author and time.

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { stageAssessmentSchema, type DischargeStage, type StageAssessment } from '@app/contracts/sidebar';
 import type { ModelClient } from './model';
-import type { PatientSnapshot } from './snapshot';
+import { promptJson, type PatientSnapshot } from './snapshot';
 
 type Indicator = {
   id: string;
@@ -110,7 +110,7 @@ export async function assessDischargeStage(model: ModelClient, snapshot: Patient
       'A rule-based estimate is included. Keep its stage unless the indicators or notes clearly point to another, such as a progress note saying the patient goes home today.',
       'Answer with JSON matching the schema.',
     ].join(' '),
-    prompt: JSON.stringify({ stages: stageDefinitions, ruleBasedEstimate: { stage: ruleBased.stage, rationale: ruleBased.rationale }, indicators, snapshot: compact }),
+    prompt: promptJson({ stages: stageDefinitions, ruleBasedEstimate: { stage: ruleBased.stage, rationale: ruleBased.rationale }, indicators, snapshot: compact }),
     schema: judgementSchema,
     fallback: () => ({ stage: ruleBased.stage, confidencePercent: ruleBased.confidence * 100, rationale: ruleBased.rationale }),
   });
