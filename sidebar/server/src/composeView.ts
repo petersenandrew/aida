@@ -11,6 +11,11 @@ import { chartForPrompt } from './snapshot';
 // briefed with what nurses told us they need at this point in their workflow (research.ts). The
 // catalog's components are the only fixed part. The server then checks what came back (checkModules)
 // and falls back to rule-built modules (modules.ts) when there is no model or the call fails.
+//
+// For speed a view is several calls rather than one long answer: a short plan of the modules, then
+// one call per module, each started as soon as its line of the plan is written, so they run side
+// by side. Every call sends the same system prompt and chart first, so providers that cache
+// (Anthropic) pay for the chart once per patient.
 
 const maxModules = 6;
 // However many the nurse keeps, the model still adds a couple of its own
@@ -62,18 +67,16 @@ const rules = [
   'Write times like "10/31 08:30", or "today 08:30" on the day of chart.now. Keep drug names, doses and numbers exactly as charted.',
 ].map((rule) => `- ${rule}`).join('\n');
 
-// The same for every patient and tab, so it caches with the chart that follows it. What changes per
-// tab (the research brief) comes after the chart, in viewPrompt.
-async function viewSystem() {
+// The same for every call, patient and tab, so it caches with the chart that follows it. What changes
+// per call (the tab's brief and what to write) comes after the chart, in the prompt.
+async function system() {
   return [
-    'You generate the AI sidebar a hospital nurse sees beside the EHR chart. It is a stack of modules: each answers one question the nurse has right now, drawn as one of the components below and filled only with facts from "chart". The user message gives the chart, then a brief from co-design sessions with nurses on what they want to see on the tab they have open, then the nurse\'s own pinned and removed modules.',
+    'You write the AI sidebar a hospital nurse sees beside the EHR chart. It is a stack of modules: each answers one question the nurse has right now, drawn as one of the components below and filled only with facts from "chart". The user message gives the chart, then a brief from co-design sessions with nurses on what they want to see on the tab they have open, then what to write.',
     '',
-    'How to build it:',
-    `- ${maxModules - 2} to ${maxModules} modules in total, the most important first. Build what the brief's task for this tab asks for, filled from what this patient's chart actually shows. Skip a module the chart has nothing for; never pad with general facts.`,
-    '- Easy to scan: titles of 1 to 3 words. Each line under 12 words, the fact first ("Commode delivery: not confirmed", not "The vendor has not yet confirmed the delivery window for the commode"). At most 5 items per module (6 tiles in a metricGrid). Never say the same fact in two modules.',
+    'How to write a module:',
+    '- Build what the brief\'s task for this tab asks for, filled from what this patient\'s chart actually shows. Never pad with general facts.',
+    '- Easy to scan: titles of 1 to 3 words. Each line under 12 words, the fact first ("Commode delivery: not confirmed", not "The vendor has not yet confirmed the delivery window for the commode"). At most 5 items per module (6 tiles in a metricGrid).',
     '- Cite the one or two records that state each fact most directly, not every related record.',
-    '- "nurse.kept" are modules the nurse pinned or locked. Generate each of them first, with the same "module" id and "title", answering its "about" from the current chart. They count toward the total.',
-    '- Generate nothing with an id in "nurse.removed" or about the same thing.',
     rules,
     '',
     'Components, when to use each:',
@@ -82,15 +85,25 @@ async function viewSystem() {
     'Their exact JSON shapes:',
     await componentShapes(),
     '',
-    `Example of the answer's shape (placeholders, not facts): ${example}`,
-    '',
-    'Answer with only a JSON object {"modules": [...]}, each module matching one of the shapes above. No text before or after it.',
+    `Example modules (placeholders, not facts): ${example}`,
   ].join('\n');
 }
 
-// Loose on purpose: each module is checked on its own below, so one malformed module is dropped
-// instead of failing the whole view
-const viewSchema = z.object({ modules: z.array(z.unknown()).min(1) });
+const chartPrefix = (ctx: ModuleContext) => JSON.stringify({ chart: chartForPrompt(ctx.snapshot) });
+const brief = (ctx: ModuleContext) => ['Brief for this tab:', researchBrief(ctx.context, ctx.stage.stage), '', JSON.stringify({ stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale } })].join('\n');
+
+// One line of the plan: what a module is about and how it's drawn, before it's written
+const plannedSchema = z.object({ type: z.string(), module: z.string(), category: z.string(), title: z.string(), about: z.string() });
+// What a module call is told to write: the plan's line, or a kept module's intent (no type yet)
+type ModuleSpec = ModuleIntent & { type?: string; category?: string };
+type Peer = { title: string; about: string };
+
+// Promises the view awaits later; this keeps one that fails first (say, when the nurse leaves the
+// tab) from counting as unhandled in the meantime
+const settleLater = <T>(promise: Promise<T>) => {
+  promise.catch(() => {});
+  return promise;
+};
 
 // Small models write null for a field they leave out; the catalog expects it missing
 const withoutNulls = (value: unknown): unknown => (Array.isArray(value) ? value.map(withoutNulls)
@@ -128,112 +141,139 @@ function parseModules(ctx: ModuleContext, raw: unknown[]): UiComponent[] {
   });
 }
 
-// onModule gets each module as soon as the model has written it and it passes the checks, so the
-// sidebar can show it before the rest are done. The returned list, checked again as a whole, is final.
+// onModule gets each module as soon as it is written and passes the checks, so the sidebar can show
+// it before the rest are done. The returned list is final: kept modules in the nurse's order, then
+// the model's own in the plan's order.
 export async function composeView(model: ModelClient, ctx: ModuleContext, hidden: string[], kept: ModuleIntent[], onModule?: (component: UiComponent) => void): Promise<UiComponent[]> {
   const keptIds = kept.map((item) => item.id);
   const room = Math.max(minOwn, maxModules - kept.length);
-  const streamed: UiComponent[] = [];
-  // The whole answer is checked again at the end, which logs its warnings; these would repeat them
-  const quiet: ModuleContext = { ...ctx, warnings: [] };
-  const onItem = onModule && ((item: unknown) => {
-    const [parsed] = parseModules(quiet, [item]);
-    const [component] = parsed ? checkModules(ctx, [parsed]) : [];
-    if (!component || hidden.includes(component.module) || streamed.some((shown) => shown.module === component.module)) return;
-    if (!keptIds.includes(component.module) && streamed.filter((shown) => !keptIds.includes(shown.module)).length >= room) return;
-    streamed.push(component);
-    onModule(component);
+  const planned: ModuleSpec[] = [];
+  const own: Promise<UiComponent | null>[] = [];
+  const show = (component: UiComponent | null) => {
+    if (component) onModule?.(component);
+    return component;
+  };
+  // What the rest of the view covers, so a module doesn't repeat another's facts
+  const peers = (): Peer[] => [...kept, ...planned].map(({ title, about }) => ({ title, about }));
+  const write = (spec: ModuleSpec) => settleLater(writeModule(model, ctx, `module:${spec.id}`, specAsk(spec, peers().filter((peer) => peer.title !== spec.title)), spec).then(show));
+
+  // Kept modules are written once the plan has started answering: by then the provider has cached
+  // the chart, so they don't each pay for it
+  let begin!: () => void;
+  const begun = new Promise<void>((resolve) => {
+    begin = resolve;
   });
-  let modules: UiComponent[];
+  const keptModules = kept.map((intent) => settleLater(begun.then(() => write(intent))));
+
   try {
-    const { object } = await model.generateObject({
-      task: 'compose-view',
-      system: await viewSystem(),
-      // The chart is the same on every tab, so it's cached and the next tab only pays for the brief
-      cachedPrefix: JSON.stringify({ chart: chartForPrompt(ctx.snapshot) }),
+    await model.generateObject({
+      task: 'plan-view',
+      system: await system(),
+      cachedPrefix: chartPrefix(ctx),
       prompt: [
-        'Brief for this tab:',
-        researchBrief(ctx.context, ctx.stage.stage),
+        brief(ctx),
         '',
-        JSON.stringify({ stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale }, nurse: { kept, removed: hidden } }),
+        JSON.stringify({ nurse: { kept, removed: hidden } }),
+        '',
+        `Plan the modules to add: ${Math.max(minOwn, room - 2)} to ${room}, the most important first. Plan what the brief's task asks for that this patient's chart actually has; skip a module the chart has nothing for. Never plan two modules about the same thing.`,
+        '"nurse.kept" are modules the nurse pinned or locked; they are written separately, so plan neither them nor anything about the same thing. Plan nothing with an id in "nurse.removed" or about the same thing.',
+        'Each line of the plan: "type" (a component above), "module", "category", "title" and "about", as the rules above describe them.',
+        'Answer with only a JSON object {"plan": [{"type": ..., "module": ..., "category": ..., "title": ..., "about": ...}, ...]}. No text before or after it.',
       ].join('\n'),
-      schema: viewSchema,
+      schema: z.object({ plan: z.array(z.unknown()) }),
       format: 'json-text',
       // Low effort: the brief says what to build, so deep thinking adds time, not quality
       effort: 'low',
-      onItem,
-      fallback: () => ({ modules: fallbackView(ctx, hidden, kept) }),
+      // Each module is written as soon as its line of the plan is
+      onItem: (item) => {
+        begin();
+        const parsed = plannedSchema.safeParse(withoutNulls(item));
+        if (!parsed.success) {
+          ctx.warnings.push(`dropped a line of the plan: ${parsed.error.issues.slice(0, 2).map((issue) => `${issue.path.join('.')} ${issue.message}`).join('; ')}`);
+          return;
+        }
+        const { module, ...line } = parsed.data;
+        const id = slug(module);
+        if (planned.length >= room || hidden.includes(id) || keptIds.includes(id) || planned.some((spec) => spec.id === id)) return;
+        const spec: ModuleSpec = { id, ...line };
+        planned.push(spec);
+        own.push(write(spec));
+      },
+      // Without a model there is no plan; the rules build the view below
+      fallback: () => ({ plan: [] }),
     });
-    modules = parseModules(ctx, object.modules);
-    if (modules.length === 0) throw new Error('no module matched a catalog component');
   } catch (error) {
     if (isAbort(error)) throw error;
-    // Modules that streamed before the answer broke were each checked; keep them
-    ctx.warnings.push(`compose-view failed (${error instanceof Error ? error.message : String(error)}); ${streamed.length ? `keeping the ${streamed.length} module(s) that streamed` : 'showing rule-built modules'}`);
-    modules = streamed.length ? streamed : fallbackView(ctx, hidden, kept);
-  }
-  let checked = checkModules(ctx, modules).filter((component) => !hidden.includes(component.module));
-
-  // A kept module the model skipped is generated on its own, so the nurse's pins never vanish
-  const missing = kept.filter((intent) => !checked.some((component) => component.module === intent.id));
-  if (missing.length) {
-    ctx.warnings.push(`compose-view left out kept module(s) ${missing.map((item) => item.id).join(', ')}; generating them one by one`);
-    const filled = await Promise.all(missing.map((intent) => composeModule(model, ctx, intent.about, intent)));
-    checked = [...checked, ...filled.filter((component): component is UiComponent => component !== null)];
+    // Lines that streamed before the answer broke are already being written; keep them
+    ctx.warnings.push(`plan-view failed (${error instanceof Error ? error.message : String(error)}); ${planned.length ? `writing the ${planned.length} module(s) planned before it broke` : 'showing rule-built modules'}`);
+  } finally {
+    begin();
   }
 
-  // A small model sometimes leaves too few usable modules; rule-built ones fill the gap
-  const own = checked.filter((component) => !keptIds.includes(component.module));
-  if (own.length < minOwnUsable) {
-    const taken = [...hidden, ...checked.map((component) => component.module)];
-    const extra = checkModules(ctx, fallbackView(ctx, taken, []).filter((component) => !taken.includes(component.module))).slice(0, minOwnUsable - own.length);
-    if (extra.length) ctx.warnings.push(`compose-view gave ${own.length} usable module(s); added rule-built ${extra.map((component) => component.module).join(', ')}`);
-    own.push(...extra);
+  const done = (list: (UiComponent | null)[]) => list.filter((component): component is UiComponent => component !== null);
+  const keptDone = done(await Promise.all(keptModules));
+  const mine = done(await Promise.all(own));
+
+  // With no plan the rules build the model's part of the view; a small model sometimes leaves too
+  // few usable modules, and rule-built ones fill the gap
+  const want = planned.length ? minOwnUsable : room;
+  if (mine.length < want) {
+    const taken = [...hidden, ...keptIds, ...mine.map((component) => component.module)];
+    const extra = checkModules(ctx, fallbackView(ctx, taken, []).filter((component) => !taken.includes(component.module))).slice(0, want - mine.length);
+    if (extra.length && planned.length) ctx.warnings.push(`compose-view gave ${mine.length} usable module(s); added rule-built ${extra.map((component) => component.module).join(', ')}`);
+    mine.push(...extra);
   }
 
-  // Kept modules first in the nurse's order, then the model's own, up to the limit
-  return [...keptIds.flatMap((id) => checked.filter((component) => component.module === id)), ...own.slice(0, room)];
+  return [...keptIds.flatMap((id) => keptDone.filter((component) => component.module === id)), ...mine.slice(0, room)];
 }
 
-// One module the nurse asked for in their own words, or a kept module the view left out
-export async function composeModule(model: ModelClient, ctx: ModuleContext, request: string, intent?: ModuleIntent): Promise<UiComponent | null> {
+// What a module call is asked to write: a line of the plan (type and category set), or a kept
+// module (the model picks them). The server sets "module", "title" and "about", so the model doesn't
+// spend time writing them out again.
+function specAsk(spec: ModuleSpec, peers: Peer[]) {
+  return [
+    `Write this module: ${JSON.stringify({ title: spec.title, about: spec.about, ...(spec.type ? { type: spec.type, category: spec.category } : {}) })}`,
+    spec.type ? 'Use its type and category.' : 'It is one the nurse pinned: answer its "about" from the current chart, with the component that fits best.',
+    peers.length ? `The other modules in this view, whose facts it shouldn't repeat: ${JSON.stringify(peers)}` : '',
+    'Answer with only the module\'s JSON object, e.g. {"type": ..., "category": ..., "items": [...]}: its "type", "category" and the rest of its shape above, without "module", "title" and "about", which are set. No text before or after it.',
+  ].filter(Boolean).join('\n');
+}
+
+// One module the nurse asked for in their own words
+export function composeModule(model: ModelClient, ctx: ModuleContext, request: string): Promise<UiComponent | null> {
+  return writeModule(model, ctx, 'module:ask', [
+    `The nurse asked: ${JSON.stringify(request)}. Write one module that answers it. If the chart has nothing for the request, say so in a textBlock.`,
+    'Answer with only the module\'s JSON object, matching one of the shapes above. No text before or after it.',
+  ].join('\n'));
+}
+
+// One call for one module. "fixed" is the id, title and about it must have, from the plan or a kept module.
+async function writeModule(model: ModelClient, ctx: ModuleContext, task: string, ask: string, fixed?: ModuleIntent): Promise<UiComponent | null> {
   try {
     const { object } = await model.generateObject({
-      task: intent ? `module:${intent.id}` : 'module:ask',
-      system: [
-        'You generate one module of the AI sidebar a hospital nurse sees beside the EHR chart, answering "request" with one of the components below, filled only with facts from "chart".',
-        '',
-        researchBrief(ctx.context, ctx.stage.stage),
-        '',
-        'How to build it:',
-        intent ? `- Use "module" id "${intent.id}" and title "${intent.title}".` : '- If the chart has nothing for the request, say so in a "note".',
-        rules,
-        '',
-        'Components, when to use each:',
-        componentGuide,
-        '',
-        'Their exact JSON shapes:',
-        await componentShapes(),
-        '',
-        'Answer with only a JSON object {"module": {...}} matching one of the shapes above. No text before or after it.',
-      ].join('\n'),
-      cachedPrefix: JSON.stringify({ chart: chartForPrompt(ctx.snapshot) }),
-      prompt: JSON.stringify({ request, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale } }),
-      schema: z.object({ module: z.unknown() }),
+      task,
+      system: await system(),
+      cachedPrefix: chartPrefix(ctx),
+      prompt: [brief(ctx), '', ask].join('\n'),
+      // Checked against the catalog below, where a mismatch is logged
+      schema: z.record(z.string(), z.unknown()),
       format: 'json-text',
       effort: 'low',
       // Without a model there is nothing to write a free-form module with; the rules' own modules
       // stand in for kept ones that share their id
-      fallback: () => ({ module: (intent && fallbackView(ctx, [], [intent]).find((component) => component.module === intent.id)) || null }),
+      fallback: (): Record<string, unknown> => (fixed && fallbackView(ctx, [], [fixed]).find((component) => component.module === fixed.id)) || {},
     });
-    if (!object.module) return null;
-    const [parsed] = parseModules(ctx, [object.module]);
+    if (!object.type) {
+      if (Object.keys(object).length) ctx.warnings.push(`${fixed ? fixed.id : 'requested module'}: the answer had no "type"`);
+      return null;
+    }
+    const [parsed] = parseModules(ctx, [fixed ? { ...object, module: fixed.id, title: fixed.title, about: fixed.about } : object]);
     if (!parsed) return null;
-    const [component] = checkModules(ctx, [intent ? { ...parsed, module: intent.id, title: intent.title } : parsed]);
+    const [component] = checkModules(ctx, [parsed]);
     return component ?? null;
   } catch (error) {
     if (isAbort(error)) throw error;
-    ctx.warnings.push(`${intent ? intent.id : 'requested module'} failed (${error instanceof Error ? error.message : String(error)})`);
+    ctx.warnings.push(`${fixed ? fixed.id : 'requested module'} failed (${error instanceof Error ? error.message : String(error)})`);
     return null;
   }
 }
