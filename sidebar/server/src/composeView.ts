@@ -60,13 +60,14 @@ function typeText(type: z.ZodTypeAny, indent: string): string {
   return 'unknown';
 }
 
-function fieldLines(shape: Shape, indent: string, skip = new Set<string>()): string {
+// "bare" leaves out the descriptions, for shared fields already described once above
+function fieldLines(shape: Shape, indent: string, skip = new Set<string>(), bare = false): string {
   return Object.entries(shape).filter(([key]) => !skip.has(key)).map(([key, type]) => {
     const optional = type instanceof z.ZodOptional;
     const inner: z.ZodTypeAny = optional ? type.unwrap() : type;
     const note = type.description ?? inner.description;
     if (note === serverSet) return '';
-    return `${indent}${key}${optional ? '?' : ''}: ${typeText(inner, indent)}${note ? ` // ${note}` : ''}\n`;
+    return `${indent}${key}${optional ? '?' : ''}: ${typeText(inner, indent)}${note && !bare ? ` // ${note}` : ''}\n`;
   }).join('');
 }
 
@@ -85,7 +86,8 @@ function componentShapes() {
       return [
         `${(component.shape.type as z.ZodLiteral<string>).value}: ${component.description ?? ''}`,
         fieldLines(own, '  ', sharedCard).trimEnd(),
-        `  items: {\n${fieldLines(itemShape(component), '    ', sharedItem)}  }[]${typeText(items, '').match(/ \(.*\)$/)?.[0] ?? ''}`,
+        // The shared item fields are repeated bare: listed only once, the model left "sources" off metric tiles
+        `  items: {\n${fieldLines(itemShape(component), '    ', sharedItem)}${fieldLines(only(itemShape(component), sharedItem), '    ', undefined, true)}  }[]${typeText(items, '').match(/ \(.*\)$/)?.[0] ?? ''}`,
       ].filter(Boolean).join('\n');
     }),
   ].join('\n');
