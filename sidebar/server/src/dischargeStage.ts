@@ -92,10 +92,15 @@ const judgementSchema = stageAssessmentSchema.pick({ stage: true }).extend({
 });
 
 // Depends on the chart only, so callers can reuse the result while the nurse switches tabs.
+const checkIndicators = (snapshot: PatientSnapshot) => dischargeIndicators.map((indicator) => ({ id: indicator.id, label: indicator.label, ...indicator.check(snapshot) }));
+
+// The rules' stage, known at once, for work that can start before the model has judged it
+export const ruleBasedStage = (snapshot: PatientSnapshot) => fallbackStage(snapshot, checkIndicators(snapshot));
+
 export async function assessDischargeStage(model: ModelClient, snapshot: PatientSnapshot): Promise<StageAssessment> {
   // The full records stay out so the prompt fits a small model's context
   const { detail: _detail, ...compact } = snapshot;
-  const indicators = dischargeIndicators.map((indicator) => ({ id: indicator.id, label: indicator.label, ...indicator.check(snapshot) }));
+  const indicators = checkIndicators(snapshot);
   // The rules' answer anchors the model, which small models need; the model's job is to catch what the rules miss
   const ruleBased = fallbackStage(snapshot, indicators);
   const { object: result } = await model.generateObject({

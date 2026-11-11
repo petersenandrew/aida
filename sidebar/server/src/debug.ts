@@ -31,13 +31,15 @@ export function traced(model: ModelClient, steps: DebugStep[], label: string, pa
       const started = performance.now();
       const base = { task: request.task, model: model.id, cached: false, system: request.system, prompt: [request.cachedPrefix, request.prompt].filter(Boolean).join('\n\n') };
       try {
-        const result = await model.generateObject({ ...request, abortSignal });
+        // The caller's own signal, if any, stops the call too
+        const signal = request.abortSignal ? AbortSignal.any([abortSignal, request.abortSignal]) : abortSignal;
+        const result = await model.generateObject({ ...request, abortSignal: signal });
         const done: DebugStep = { ...base, ms: performance.now() - started, ...result.usage, output: result.object };
         record(steps, label, done);
         emit({ patientId, kind: 'done', step, message: `${request.task} · ${Math.round(done.ms)} ms${tokens(done)}` });
         return result;
       } catch (error) {
-        if (abortSignal.aborted) {
+        if (abortSignal.aborted || request.abortSignal?.aborted) {
           console.log(`[${label}] ${request.task} · ${model.id} · cancelled after ${Math.round(performance.now() - started)} ms`);
           emit({ patientId, kind: 'done', step, message: `${request.task} · cancelled` });
           throw error;

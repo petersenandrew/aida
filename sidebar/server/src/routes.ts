@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
 import { Router, type Response } from 'express';
 import type { NurseContext, PatientChart } from '@app/contracts';
-import { moduleRequestSchema, moduleResponseSchema, sidebarViewSchema, viewRequestSchema, type ChartSource, type DebugStep, type StageAssessment } from '@app/contracts/sidebar';
+import { moduleRequestSchema, moduleResponseSchema, sidebarViewSchema, viewRequestSchema, type ChartSource, type DebugStep, type ModuleIntent, type StageAssessment } from '@app/contracts/sidebar';
 import type { UiComponent } from '@app/sidebar-catalog';
 import { composeModule, composeView } from './composeView';
 import { debugEnabled, emit, record, subscribe, traced } from './debug';
-import { assessDischargeStage } from './dischargeStage';
+import { assessDischargeStage, ruleBasedStage } from './dischargeStage';
 import { EhrNotFoundError, ehrClient } from './ehrClient';
-import type { SidebarModels } from './model';
+import type { ModelClient, SidebarModels } from './model';
 import type { ModuleContext } from './modules';
 import { toSnapshot } from './snapshot';
 import { chartSources, markNew, recordTimes, resolveSources } from './sources';
@@ -84,17 +84,25 @@ export function createSidebarRouter(models: SidebarModels) {
       const key = JSON.stringify(snapshot);
       emit({ patientId, kind: 'done', step: `${requestId}:chart`, message: `Chart fetched · snapshot ${key.length.toLocaleString()} chars` });
       const cached = stages.get(patientId);
-      let stage: StageAssessment;
+      // ctx starts with the stage known now: the cached one, or the rules' while the model judges it
+      let assessing: Promise<StageAssessment>;
+      let known: StageAssessment;
       if (!refresh && cached?.key === key) {
-        stage = cached.stage;
-        record(steps, label, { task: 'discharge-stage', model: models.stage.id, cached: true, ms: 0, output: stage });
-        emit({ patientId, kind: 'info', message: `discharge-stage reused from cache (chart unchanged): ${stage.stage}` });
+        known = cached.stage;
+        assessing = Promise.resolve(known);
+        record(steps, label, { task: 'discharge-stage', model: models.stage.id, cached: true, ms: 0, output: known });
+        emit({ patientId, kind: 'info', message: `discharge-stage reused from cache (chart unchanged): ${known.stage}` });
       } else {
-        stage = await assessDischargeStage(traced(models.stage, steps, label, patientId, requestId, cancel.signal), snapshot);
+        known = ruleBasedStage(snapshot);
+        assessing = assessDischargeStage(traced(models.stage, steps, label, patientId, requestId, cancel.signal), snapshot).then((stage) => {
+          stages.set(patientId, { key, stage });
+          return stage;
+        });
+        // Awaited by the route; this only keeps a failure from going unhandled if the route fails first
+        assessing.catch(() => {});
       }
-      stages.set(patientId, { key, stage });
-      const ctx: ModuleContext = { snapshot, stage, context, warnings: [] };
-      return { chart, key, chartVersion: createHash('sha1').update(key).digest('hex').slice(0, 12), stage, ctx, model: traced(models.compose, steps, label, patientId, requestId, cancel.signal) };
+      const ctx: ModuleContext = { snapshot, stage: known, context, warnings: [] };
+      return { chart, key, chartVersion: createHash('sha1').update(key).digest('hex').slice(0, 12), assessing, ctx, model: traced(models.compose, steps, label, patientId, requestId, cancel.signal) };
     } };
     emit({ patientId, kind: 'info', message: `Request ${requestId} for ${what}${refresh ? ' (refresh)' : ''}` });
     run(job).then((body) => {
@@ -142,13 +150,14 @@ export function createSidebarRouter(models: SidebarModels) {
     // ?refresh=true is the sidebar's refresh button: skip the caches and ask the models again.
     // ?stream=1 sends each module as soon as it's written, then the finished view.
     handle(res, patientId, placeOf(context), req.query.refresh === 'true', async (job) => {
-      const { chart, key, chartVersion, stage, ctx, model } = await job.load(context);
+      const { chart, key, chartVersion, assessing, ctx, model } = await job.load(context);
       const times = recordTimes(chart);
       const viewKey = JSON.stringify([patientId, context.activity, context.subtab, [...hidden].sort(), kept]);
       const cached = views.get(viewKey);
-      // A view built from an older stage (e.g. after a refresh on another tab) is stale even if the chart isn't
+      // A view built from an older stage (e.g. after a refresh on another tab) is stale even if the
+      // chart isn't. With the chart unchanged the stage is cached, so this await doesn't wait.
       let view: Built;
-      if (!job.refresh && cached?.key === key && cached.stage === stage) {
+      if (!job.refresh && cached?.key === key && cached.stage === await assessing) {
         view = cached;
         record(job.steps, job.label, { task: 'compose-view', model: model.id, cached: true, ms: 0, output: { components: view.components } });
         emit({ patientId, kind: 'info', message: 'compose-view reused from cache (chart and stage unchanged)' });
@@ -158,9 +167,11 @@ export function createSidebarRouter(models: SidebarModels) {
           const { components: [resolved], sources } = resolveSources([component], index);
           job.send!({ event: 'module', component: markNew([resolved], times, seenThrough)[0], sources });
         });
-        view = { key, stage, ...finish(job, patientId, ctx, chart, await composeView(model, ctx, hidden, kept, onModule)) };
+        const { stage, ctx: used, components } = await composeWhileAssessing(patientId, model, ctx, assessing, hidden, kept, onModule);
+        view = { key, stage, ...finish(job, patientId, used, chart, components) };
         views.set(viewKey, view);
       }
+      const { stage } = view;
       // Marked after the cache: what is new depends on the nurse, not just the chart
       const components = markNew(view.components, times, seenThrough);
       return sidebarViewSchema.parse({ patientId, patient: { name: ctx.snapshot.patient.name, mrn: chart.patient.mrn }, context, stage, components, sources: view.sources, chartVersion, asOf: ctx.snapshot.asOf, generatedAt: view.generatedAt });
@@ -177,7 +188,8 @@ export function createSidebarRouter(models: SidebarModels) {
     const { patientId } = req.params;
     const { context, request, seenThrough } = parsed.data;
     handle(res, patientId, `module "${request.slice(0, 40)}"`, false, async (job) => {
-      const { chart, chartVersion, ctx, model } = await job.load(context);
+      const { chart, chartVersion, assessing, ctx, model } = await job.load(context);
+      ctx.stage = await assessing;
       const component = await composeModule(model, ctx, request);
       const built = finish(job, patientId, ctx, chart, component ? [component] : []);
       const [marked] = markNew(built.components, recordTimes(chart), seenThrough);
@@ -194,5 +206,34 @@ type Job = {
   refresh: boolean;
   // Adds a line to a streamed answer; undefined when the request isn't streamed
   send?: (event: object) => void;
-  load: (context: NurseContext) => Promise<{ chart: PatientChart; key: string; chartVersion: string; stage: StageAssessment; ctx: ModuleContext; model: ReturnType<typeof traced> }>;
+  // ctx.stage is the stage known at once; "assessing" settles with the model's judgement
+  load: (context: NurseContext) => Promise<{ chart: PatientChart; key: string; chartVersion: string; assessing: Promise<StageAssessment>; ctx: ModuleContext; model: ReturnType<typeof traced> }>;
 };
+
+// Composes with the stage known at once while the model judges it, so the stage call doesn't hold up
+// the view. Modules wait until the stage is settled: when the model agrees, they go out and the
+// compose carries on; when it doesn't, that compose is stopped and redone with the model's stage.
+async function composeWhileAssessing(patientId: string, model: ModelClient, ctx: ModuleContext, assessing: Promise<StageAssessment>, hidden: string[], kept: ModuleIntent[], onModule?: (component: UiComponent) => void) {
+  const early = new AbortController();
+  const held: UiComponent[] = [];
+  let settled = false;
+  const draft = composeView({ id: model.id, generateObject: (request) => model.generateObject({ ...request, abortSignal: early.signal }) }, ctx, hidden, kept,
+    onModule && ((component) => (settled ? onModule(component) : held.push(component))));
+  draft.catch(() => {});
+  let stage: StageAssessment;
+  try {
+    stage = await assessing;
+  } catch (error) {
+    early.abort();
+    throw error;
+  }
+  if (stage.stage === ctx.stage.stage) {
+    settled = true;
+    if (onModule) held.forEach(onModule);
+    return { stage, ctx, components: await draft };
+  }
+  early.abort();
+  emit({ patientId, kind: 'info', message: `discharge-stage is ${stage.stage}, not the rules' ${ctx.stage.stage}; composing again` });
+  const redo: ModuleContext = { ...ctx, stage, warnings: [] };
+  return { stage, ctx: redo, components: await composeView(model, redo, hidden, kept, onModule) };
+}
