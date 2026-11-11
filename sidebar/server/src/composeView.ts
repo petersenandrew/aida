@@ -30,7 +30,7 @@ const isAbort = (error: unknown) => error instanceof Error && error.name === 'Ab
 const componentGuide = [
   'infoRow: label and value rows with the same fields on every row, for scanning facts that share attributes: the discharge plan (estimated discharge, destination, discharge order, equipment), pertinent labs with the value before as "detail", orders, lines. "status" draws a colored dot and word under the value, e.g. {"label": "Delivered", "tone": "good"}. Write "Not available" when a needed value is missing.',
   'list: several related points under one topic, one point per item, bullets unless order matters. For current medications (text "Acetaminophen · 500 mg tablet", details ["Dose: 1,000 mg · Oral", "Every 8 hours"]), blockers, or the plan from the notes. Tone "warning" or "critical" colors the bullet for what needs action.',
-  'metricGrid: 2 to 6 key values as tiles, such as the latest vitals or the labs being watched. "value" is the number alone and "unit" its unit; "at" is when it was measured. Don\'t add an empty tile to even out the count.',
+  'metricGrid: 2 to 6 key values as tiles, such as the latest vitals or the labs being watched. "value" is the number alone and "unit" its unit; leave out "at": the server takes it from the reading cited. Don\'t add an empty tile to even out the count.',
   'textBlock: 1 to 4 short paragraphs of connected information, main message first, e.g. what changed since yesterday: "The latest temperature changed from **37.8 °C to 37.2 °C**." Bold the key values with **double asterisks**. Use a list instead when the points are independent.',
   'checklist: actionable to-dos, one clear action each, with "detail" for the owner, deadline or when it was done. For discharge tasks, services to arrange, or checks before the patient leaves.',
   'tracker: 3 to 6 steps in a real order, each done, current or pending, with "status" ("Completed", "Started", "Not started") and "at" when known. For discharge milestones or a process that moves through stages. Mark "planned" when "at" is a plan. Never invent a time.',
@@ -287,7 +287,7 @@ const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 const trendPoints = 12;
 function checkModules(ctx: ModuleContext, modules: UiComponent[]): UiComponent[] {
   const observations = new Map(
-    [...ctx.snapshot.detail.vitalHistory, ...ctx.snapshot.detail.labHistory].flatMap((series) => series.points.map((point) => [point.id, series] as const)),
+    [...ctx.snapshot.detail.vitalHistory, ...ctx.snapshot.detail.labHistory].flatMap((series) => series.points.map((point) => [point.id, { series, at: point.at }] as const)),
   );
   const seen = new Set<string>();
   return modules.map((component) => {
@@ -296,10 +296,13 @@ function checkModules(ctx: ModuleContext, modules: UiComponent[]): UiComponent[]
     seen.add(id);
     if (component.type !== 'metricGrid') return { ...component, module: id };
     const items = component.items.map((item) => {
-      const series = item.sources.map((ref) => observations.get(ref)).find(Boolean);
+      const cited = item.sources.map((ref) => observations.get(ref)).find(Boolean);
       // A unit that doesn't match means the tile cited some other reading
-      if (!series || series.points.length < 2 || (item.unit && series.unit !== item.unit)) return item;
-      return { ...item, trend: { low: series.low, high: series.high, points: series.points.slice(-trendPoints).map(({ at, value }) => ({ at, value })) } };
+      if (!cited || (item.unit && cited.series.unit !== item.unit)) return item;
+      // When it was measured comes from the reading, so the model doesn't spend time writing it out
+      const { series, at } = cited;
+      if (series.points.length < 2) return { ...item, at };
+      return { ...item, at, trend: { low: series.low, high: series.high, points: series.points.slice(-trendPoints).map((point) => ({ at: point.at, value: point.value })) } };
     });
     return { ...component, module: id, items };
   });
