@@ -5,6 +5,8 @@ import type { UiComponent } from '@app/sidebar-catalog';
 import { logDebug } from './debugLog';
 
 let requestCount = 0;
+// How long the nurse stays on a tab before its view is asked for
+const settleMs = 300;
 
 // The modules of a view still being written, shown as they arrive
 export type PartialView = { components: UiComponent[]; sources: Record<string, ChartSource> };
@@ -42,7 +44,9 @@ export function useSidebarView(patientId: string | null, context: NurseContext, 
     setError('');
     setPartial(null);
     logDebug('start', `${refresh ? 'Refreshing' : 'Waiting for'} the view for ${[context.activity, context.subtab].filter(Boolean).join(' / ')}`, step);
-    fetch(`/api/sidebar/patients/${encodeURIComponent(patientId)}/view?stream=1${refresh ? '&refresh=true' : ''}`, {
+    // Asks once the nurse has stayed on the tab a moment: the server is billed for the whole chart as
+    // soon as it asks the model, so a tab the nurse only passes through shouldn't cost a view
+    const timer = setTimeout(() => fetch(`/api/sidebar/patients/${encodeURIComponent(patientId)}/view?stream=1${refresh ? '&refresh=true' : ''}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ context, hidden: hiddenRef.current, kept: keptRef.current, seenThrough: seenRef.current }),
@@ -91,8 +95,11 @@ export function useSidebarView(patientId: string | null, context: NurseContext, 
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
+      }), refresh ? 0 : settleMs);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [patientId, context, refreshToken]);
   return { view, partial, loading, error, debug, refreshToken, refresh: () => setRefreshToken((token) => token + 1) };
 }

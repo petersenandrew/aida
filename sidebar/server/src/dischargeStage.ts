@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { stageAssessmentSchema, type DischargeStage, type StageAssessment } from '@app/contracts/sidebar';
 import type { ModelClient } from './model';
-import type { PatientSnapshot } from './snapshot';
+import { promptJson, type PatientSnapshot } from './snapshot';
 
 type Indicator = {
   id: string;
@@ -92,10 +92,15 @@ const judgementSchema = stageAssessmentSchema.pick({ stage: true }).extend({
 });
 
 // Depends on the chart only, so callers can reuse the result while the nurse switches tabs.
+const checkIndicators = (snapshot: PatientSnapshot) => dischargeIndicators.map((indicator) => ({ id: indicator.id, label: indicator.label, ...indicator.check(snapshot) }));
+
+// The rules' stage, known at once, for work that can start before the model has judged it
+export const ruleBasedStage = (snapshot: PatientSnapshot) => fallbackStage(snapshot, checkIndicators(snapshot));
+
 export async function assessDischargeStage(model: ModelClient, snapshot: PatientSnapshot): Promise<StageAssessment> {
   // The full records stay out so the prompt fits a small model's context
   const { detail: _detail, ...compact } = snapshot;
-  const indicators = dischargeIndicators.map((indicator) => ({ id: indicator.id, label: indicator.label, ...indicator.check(snapshot) }));
+  const indicators = checkIndicators(snapshot);
   // The rules' answer anchors the model, which small models need; the model's job is to catch what the rules miss
   const ruleBased = fallbackStage(snapshot, indicators);
   const { object: result } = await model.generateObject({
@@ -105,7 +110,7 @@ export async function assessDischargeStage(model: ModelClient, snapshot: Patient
       'A rule-based estimate is included. Keep its stage unless the indicators or notes clearly point to another, such as a progress note saying the patient goes home today.',
       'Answer with JSON matching the schema.',
     ].join(' '),
-    prompt: JSON.stringify({ stages: stageDefinitions, ruleBasedEstimate: { stage: ruleBased.stage, rationale: ruleBased.rationale }, indicators, snapshot: compact }),
+    prompt: promptJson({ stages: stageDefinitions, ruleBasedEstimate: { stage: ruleBased.stage, rationale: ruleBased.rationale }, indicators, snapshot: compact }),
     schema: judgementSchema,
     fallback: () => ({ stage: ruleBased.stage, confidencePercent: ruleBased.confidence * 100, rationale: ruleBased.rationale }),
   });

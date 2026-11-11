@@ -1,11 +1,10 @@
-import { zodSchema } from 'ai';
 import { z } from 'zod';
 import type { ModuleIntent } from '@app/contracts/sidebar';
 import { uiComponentSchema, type UiComponent } from '@app/sidebar-catalog';
 import type { ModelClient } from './model';
 import { fallbackView, type ModuleContext } from './modules';
 import { researchBrief } from './research';
-import { chartForPrompt } from './snapshot';
+import { chartForPrompt, promptJson } from './snapshot';
 
 // The model generates the sidebar: it decides what each module is about and fills it from the chart,
 // briefed with what nurses told us they need at this point in their workflow (research.ts). The
@@ -25,22 +24,73 @@ const isAbort = (error: unknown) => error instanceof Error && error.name === 'Ab
 const componentGuide = [
   'infoRow: label and value rows with the same fields on every row, for scanning facts that share attributes: the discharge plan (estimated discharge, destination, discharge order, equipment), pertinent labs with the value before as "detail", orders, lines. "status" draws a colored dot and word under the value, e.g. {"label": "Delivered", "tone": "good"}. Write "Not available" when a needed value is missing.',
   'list: several related points under one topic, one point per item, bullets unless order matters. For current medications (text "Acetaminophen · 500 mg tablet", details ["Dose: 1,000 mg · Oral", "Every 8 hours"]), blockers, or the plan from the notes. Tone "warning" or "critical" colors the bullet for what needs action.',
-  'metricGrid: 2 to 6 key values as tiles, such as the latest vitals or the labs being watched. "value" is the number alone and "unit" its unit; "at" is when it was measured. Don\'t add an empty tile to even out the count.',
+  'metricGrid: 2 to 6 key values as tiles, such as the latest vitals or the labs being watched. "value" is the number alone and "unit" its unit; leave out "at": the server takes it from the reading cited. Don\'t add an empty tile to even out the count.',
   'textBlock: 1 to 4 short paragraphs of connected information, main message first, e.g. what changed since yesterday: "The latest temperature changed from **37.8 °C to 37.2 °C**." Bold the key values with **double asterisks**. Use a list instead when the points are independent.',
   'checklist: actionable to-dos, one clear action each, with "detail" for the owner, deadline or when it was done. For discharge tasks, services to arrange, or checks before the patient leaves.',
   'tracker: 3 to 6 steps in a real order, each done, current or pending, with "status" ("Completed", "Started", "Not started") and "at" when known. For discharge milestones or a process that moves through stages. Mark "planned" when "at" is a plan. Never invent a time.',
   'calendar: dated events, such as follow-up appointments and home health visits from chart.appointments, with "time" when known and "detail" for who it is with.',
 ].join('\n');
 
-// The exact JSON shape of every component, from the catalog. The model answers in plain JSON rather
-// than schema-constrained output (the union of every component is too large for Anthropic's
+// The exact shape of every component, from the catalog. The model answers in plain JSON rather than
+// schema-constrained output (the union of every component is too large for Anthropic's
 // structured-output grammar), so it needs the shapes spelled out; each module is checked afterwards.
-let shapes: Promise<string> | undefined;
+// Written TypeScript-style, with the fields every card shares given once and the fields the server
+// sets left out: JSON Schema for each component came to about 7k tokens on every call, this to under 2k.
+const serverSet = 'Set by the server; leave out.';
+type Shape = Record<string, z.ZodTypeAny>;
+const components = uiComponentSchema.options as unknown as z.ZodObject<Shape>[];
+const itemShape = (component: z.ZodObject<Shape>) => ((component.shape.items as z.ZodArray<z.ZodObject<Shape>>).element).shape;
+const shared = (shapes: Shape[]) => new Set(Object.keys(shapes[0]).filter((key) => shapes.every((shape) => key in shape)));
+const sharedCard = shared(components.map((component) => component.shape));
+const sharedItem = shared(components.map(itemShape));
+
+function typeText(type: z.ZodTypeAny, indent: string): string {
+  if (type instanceof z.ZodString) return 'string';
+  if (type instanceof z.ZodNumber) return 'number';
+  if (type instanceof z.ZodBoolean) return 'boolean';
+  if (type instanceof z.ZodLiteral) return JSON.stringify(type.value);
+  if (type instanceof z.ZodEnum) return (type.options as string[]).map((option) => JSON.stringify(option)).join(' | ');
+  if (type instanceof z.ZodTuple) return `[${(type.items as z.ZodTypeAny[]).map((item) => typeText(item, indent)).join(', ')}]`;
+  if (type instanceof z.ZodArray) {
+    const { minLength, maxLength } = type._def;
+    const bounds = minLength && maxLength ? ` (${minLength.value} to ${maxLength.value})` : minLength ? ` (at least ${minLength.value})` : maxLength ? ` (at most ${maxLength.value})` : '';
+    return `${typeText(type.element, indent)}[]${bounds}`;
+  }
+  if (type instanceof z.ZodObject) return `{\n${fieldLines(type.shape, `${indent}  `)}${indent}}`;
+  return 'unknown';
+}
+
+// "bare" leaves out the descriptions, for shared fields already described once above
+function fieldLines(shape: Shape, indent: string, skip = new Set<string>(), bare = false): string {
+  return Object.entries(shape).filter(([key]) => !skip.has(key)).map(([key, type]) => {
+    const optional = type instanceof z.ZodOptional;
+    const inner: z.ZodTypeAny = optional ? type.unwrap() : type;
+    const note = type.description ?? inner.description;
+    if (note === serverSet) return '';
+    return `${indent}${key}${optional ? '?' : ''}: ${typeText(inner, indent)}${note && !bare ? ` // ${note}` : ''}\n`;
+  }).join('');
+}
+
+const only = (shape: Shape, keys: Set<string>) => Object.fromEntries(Object.entries(shape).filter(([key]) => keys.has(key)));
+
+let shapes: string | undefined;
 function componentShapes() {
-  shapes ??= Promise.all((uiComponentSchema.options as z.ZodTypeAny[]).map(async (option) => {
-    const { $schema: _schema, additionalProperties: _extra, ...shape } = await zodSchema(option).jsonSchema as Record<string, unknown>;
-    return JSON.stringify(shape).replace(/,?"additionalProperties":false/g, '');
-  })).then((list) => list.join('\n'));
+  shapes ??= [
+    'Every module has these fields, then its component\'s own:',
+    '  type: the component\'s name',
+    fieldLines(only(components[0].shape, sharedCard), '  ', new Set(['type', 'items'])).trimEnd(),
+    'Every item in "items" has, besides its component\'s own fields:',
+    fieldLines(only(itemShape(components[0]), sharedItem), '  ').trimEnd(),
+    ...components.map((component) => {
+      const { items, ...own } = component.shape;
+      return [
+        `${(component.shape.type as z.ZodLiteral<string>).value}: ${component.description ?? ''}`,
+        fieldLines(own, '  ', sharedCard).trimEnd(),
+        // The shared item fields are repeated bare: listed only once, the model left "sources" off metric tiles
+        `  items: {\n${fieldLines(itemShape(component), '    ', sharedItem)}${fieldLines(only(itemShape(component), sharedItem), '    ', undefined, true)}  }[]${typeText(items, '').match(/ \(.*\)$/)?.[0] ?? ''}`,
+      ].filter(Boolean).join('\n');
+    }),
+  ].join('\n');
   return shapes;
 }
 
@@ -150,7 +200,7 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, hidden
       task: 'compose-view',
       system: await viewSystem(),
       // The chart is the same on every tab, so it's cached and the next tab only pays for the brief
-      cachedPrefix: JSON.stringify({ chart: chartForPrompt(ctx.snapshot) }),
+      cachedPrefix: promptJson({ chart: chartForPrompt(ctx.snapshot) }),
       prompt: [
         'Brief for this tab:',
         researchBrief(ctx.context, ctx.stage.stage),
@@ -168,8 +218,9 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, hidden
     if (modules.length === 0) throw new Error('no module matched a catalog component');
   } catch (error) {
     if (isAbort(error)) throw error;
-    ctx.warnings.push(`compose-view failed (${error instanceof Error ? error.message : String(error)}); showing rule-built modules`);
-    modules = fallbackView(ctx, hidden, kept);
+    // Modules that streamed before the answer broke were each checked; keep them
+    ctx.warnings.push(`compose-view failed (${error instanceof Error ? error.message : String(error)}); ${streamed.length ? `keeping the ${streamed.length} module(s) that streamed` : 'showing rule-built modules'}`);
+    modules = streamed.length ? streamed : fallbackView(ctx, hidden, kept);
   }
   let checked = checkModules(ctx, modules).filter((component) => !hidden.includes(component.module));
 
@@ -216,7 +267,7 @@ export async function composeModule(model: ModelClient, ctx: ModuleContext, requ
         '',
         'Answer with only a JSON object {"module": {...}} matching one of the shapes above. No text before or after it.',
       ].join('\n'),
-      cachedPrefix: JSON.stringify({ chart: chartForPrompt(ctx.snapshot) }),
+      cachedPrefix: promptJson({ chart: chartForPrompt(ctx.snapshot) }),
       prompt: JSON.stringify({ request, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale } }),
       schema: z.object({ module: z.unknown() }),
       format: 'json-text',
@@ -246,7 +297,7 @@ const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 const trendPoints = 12;
 function checkModules(ctx: ModuleContext, modules: UiComponent[]): UiComponent[] {
   const observations = new Map(
-    [...ctx.snapshot.detail.vitalHistory, ...ctx.snapshot.detail.labHistory].flatMap((series) => series.points.map((point) => [point.id, series] as const)),
+    [...ctx.snapshot.detail.vitalHistory, ...ctx.snapshot.detail.labHistory].flatMap((series) => series.points.map((point) => [point.id, { series, at: point.at }] as const)),
   );
   const seen = new Set<string>();
   return modules.map((component) => {
@@ -255,10 +306,13 @@ function checkModules(ctx: ModuleContext, modules: UiComponent[]): UiComponent[]
     seen.add(id);
     if (component.type !== 'metricGrid') return { ...component, module: id };
     const items = component.items.map((item) => {
-      const series = item.sources.map((ref) => observations.get(ref)).find(Boolean);
+      const cited = item.sources.map((ref) => observations.get(ref)).find(Boolean);
       // A unit that doesn't match means the tile cited some other reading
-      if (!series || series.points.length < 2 || (item.unit && series.unit !== item.unit)) return item;
-      return { ...item, trend: { low: series.low, high: series.high, points: series.points.slice(-trendPoints).map(({ at, value }) => ({ at, value })) } };
+      if (!cited || (item.unit && cited.series.unit !== item.unit)) return item;
+      // When it was measured comes from the reading, so the model doesn't spend time writing it out
+      const { series, at } = cited;
+      if (series.points.length < 2) return { ...item, at };
+      return { ...item, at, trend: { low: series.low, high: series.high, points: series.points.slice(-trendPoints).map((point) => ({ at: point.at, value: point.value })) } };
     });
     return { ...component, module: id, items };
   });
