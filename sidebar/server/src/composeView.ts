@@ -182,8 +182,8 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, hidden
       ].join('\n'),
       schema: z.object({ plan: z.array(z.unknown()) }),
       format: 'json-text',
-      // Low effort: the brief says what to build, so deep thinking adds time, not quality
-      effort: 'low',
+      // No thinking: the brief says what to build, so thinking adds time, not quality
+      effort: 'none',
       // Each module is written as soon as its line of the plan is
       onItem: (item) => {
         begin();
@@ -258,7 +258,8 @@ async function writeModule(model: ModelClient, ctx: ModuleContext, task: string,
       // Checked against the catalog below, where a mismatch is logged
       schema: z.record(z.string(), z.unknown()),
       format: 'json-text',
-      effort: 'low',
+      // One module from a plan's line is copying facts from the chart, not reasoning
+      effort: 'none',
       // Without a model there is nothing to write a free-form module with; the rules' own modules
       // stand in for kept ones that share their id
       fallback: (): Record<string, unknown> => (fixed && fallbackView(ctx, [], [fixed]).find((component) => component.module === fixed.id)) || {},
