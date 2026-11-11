@@ -14,8 +14,8 @@ export type ModuleLayout = {
 };
 
 const emptyLayout: ModuleLayout = { locked: [], pinned: {}, hidden: {}, collapsed: [] };
-// v2: layouts from when modules were a fixed library hold ids that no longer mean anything
-const storageKey = (patientId: string) => `aida-sidebar-layout-v2:${patientId}`;
+// v3: layouts from before the card redesign hold ids and component shapes that no longer exist
+const storageKey = (patientId: string) => `aida-sidebar-layout-v3:${patientId}`;
 
 export const pageKeyOf = (context: NurseContext) => `${context.activity}/${context.subtab ?? ''}`;
 

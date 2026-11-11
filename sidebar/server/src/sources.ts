@@ -86,15 +86,12 @@ export function recordTimes(chart: PatientChart) {
 // Marks a fact new when a record it cites was charted after the chart time the nurse had already
 // seen. The server decides this, not the model, so "new" means new to this nurse: nothing is new
 // the first time they open the patient (seenThrough is null), and a result that comes back while
-// they work is.
+// they work is. Each card's "updated" time is the newest record it cites.
 export function markNew(components: UiComponent[], times: Map<string, string>, seenThrough: string | null): UiComponent[] {
   const fresh = (refs: string[]) => (seenThrough && refs.some((ref) => (times.get(ref) ?? '') > seenThrough) ? true : undefined);
   return components.map((component) => {
-    if (component.type === 'stat') return { ...component, changed: fresh(component.sources) };
-    if (component.type === 'fields' || component.type === 'checklist' || component.type === 'timeline' || component.type === 'bullets') {
-      return { ...component, items: component.items.map((item) => ({ ...item, changed: fresh(item.sources) })) } as UiComponent;
-    }
-    return component;
+    const updatedAt = component.items.flatMap((item) => item.sources.map((ref) => times.get(ref) ?? '')).sort().at(-1) || undefined;
+    return { ...component, updatedAt, items: component.items.map((item) => ({ ...item, changed: fresh(item.sources) })) } as UiComponent;
   });
 }
 
@@ -114,9 +111,6 @@ export function resolveSources(components: UiComponent[], index: Map<string, Cha
     if (valid.length === 0) unsourced += 1;
     return valid;
   };
-  const checkAll = <T extends { sources: string[] }>(facts: T[]) => facts.map((fact) => ({ ...fact, sources: check(fact.sources) }));
-  const resolved = components.map((component) => ('items' in component ? { ...component, items: checkAll(component.items as { sources: string[] }[]) }
-    : 'series' in component ? { ...component, series: checkAll(component.series) }
-    : { ...component, sources: check(component.sources) })) as UiComponent[];
+  const resolved = components.map((component) => ({ ...component, items: component.items.map((item) => ({ ...item, sources: check(item.sources) })) })) as UiComponent[];
   return { components: resolved, sources, invalid, unsourced };
 }

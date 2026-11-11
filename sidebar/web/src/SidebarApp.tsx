@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { RefreshCw, Snowflake, Sparkles } from 'lucide-react';
 import type { NurseContext, OpenSourceMessage } from '@app/contracts';
-import { dischargeStageLabels, moduleResponseSchema, sidebarErrorSchema, type ChartSource, type ModuleIntent } from '@app/contracts/sidebar';
+import { dischargeStageLabels, dischargeStageSchema, moduleResponseSchema, sidebarErrorSchema, type ChartSource, type ModuleIntent, type StageAssessment } from '@app/contracts/sidebar';
 import type { UiComponent } from '@app/sidebar-catalog';
-import { EmptyState, SubTabs } from '@app/ui';
+import { EmptyState } from '@app/ui';
 import { DebugPanel } from './DebugPanel';
 import { logDebug, useDebugStream } from './debugLog';
-import { ModuleBody, type OpenSource } from './GeneratedView';
-import { ModuleCard } from './ModuleCard';
+import { stamp, type OpenSource, type Tools } from './GeneratedView';
+import { ModuleCard, StackedCard } from './ModuleCard';
 import { pageKeyOf, useModuleLayout, type ModuleLayout } from './useModuleLayout';
 import { ehrOrigin, useNurseContext } from './useNurseContext';
+import { useMarks } from './useMarks';
 import { useSidebarView } from './useSidebarView';
 
-const tabs = ['Summary'];
 const patientId = new URLSearchParams(location.search).get('patientId');
 logDebug('info', `Sidebar opened for ${patientId ?? 'no patient'}`);
 
@@ -46,7 +46,6 @@ function writeSeen(id: string | null, asOf: string) {
 }
 
 export function SidebarApp() {
-  const [tab, setTab] = useState(tabs[0]);
   const context = useNurseContext();
   const [frozen, setFrozen] = useState<Frozen | null>(null);
   useEffect(() => {
@@ -72,6 +71,8 @@ export function SidebarApp() {
   const [undo, setUndo] = useState<{ title: string; layout: ModuleLayout } | null>(null);
   const undoTimer = useRef<number | undefined>(undefined);
   const [asked, setAsked] = useState<Record<string, Asked>>({});
+  const checks = useMarks('checks', patientId);
+  const cleared = useMarks('cleared', patientId);
 
   const openSource: OpenSource = (location, recordId) => {
     const message: OpenSourceMessage = { type: 'aida:open-source', location, recordId };
@@ -104,18 +105,31 @@ export function SidebarApp() {
     return streaming ? null : asked[id] ?? null;
   };
 
+  const today = (view?.asOf ?? '').slice(0, 10);
+  const cards = order.map((id) => {
+    const content = contentOf(id);
+    return { id, content, intent: content ? intentOf(content.component) : kept.find((item) => item.id === id)! };
+  });
+  // A link to a card brings it out of the stack if needed, scrolls to it and flashes it
+  const focusCard = (id: string) => {
+    if (collapsed.includes(id)) modules.toggleCollapsed(id);
+    requestAnimationFrame(() => {
+      const card = document.getElementById(`card-${id}`);
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.remove('flash');
+      void card.offsetWidth;
+      card.classList.add('flash');
+    });
+  };
+  const tools = (sources: Record<string, ChartSource>): Tools => ({
+    sources, onOpenSource: openSource, today, checks, cleared, focusCard,
+    cards: cards.flatMap(({ id, content }) => (content ? [{ module: id, title: content.component.title, refs: content.component.items.flatMap((item) => item.sources) }] : [])),
+  });
+  const updatedText = view && `Updated ${new Date(view.generatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+
   return <main className="sidebar-app">
-    <SubTabs label="Sidebar tabs" tabs={tabs} selected={tab} onChange={setTab} />
-    {patientId && <div className="sidebar-toolbar">
-      {view && <span className={`stage-chip stage-${view.stage.stage}`} title={`${view.stage.rationale} (${Math.round(view.stage.confidence * 100)}% confidence)`}>{dischargeStageLabels[view.stage.stage]}</span>}
-      <span className="toolbar-status" role="status">{loading ? `Loading ${tabLabel(viewContext)}…` : view && `Updated ${new Date(view.generatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}</span>
-      <button className={frozen?.reason === 'manual' ? 'toolbar-button on' : 'toolbar-button'} onClick={toggleFreeze} aria-pressed={frozen?.reason === 'manual'} title={frozen?.reason === 'manual' ? 'Unfreeze: follow the EHR again' : 'Freeze: stop updating until you ask'}>
-        <Snowflake size={13} /> {frozen?.reason === 'manual' ? 'Frozen' : 'Freeze'}
-      </button>
-      <button className="toolbar-button" onClick={refresh} disabled={loading} title="Ask the AI again for this tab, ignoring saved answers">
-        <RefreshCw size={13} className={loading ? 'spinning' : undefined} /> Refresh
-      </button>
-    </div>}
+    {view && <PatientHeader name={view.patient.name} mrn={view.patient.mrn} stage={view.stage} />}
     <div className={loading ? 'loading-bar active' : 'loading-bar'} />
     {frozen?.reason === 'source' && <div className="frozen-banner" role="status">
       <span>Paused on <b>{tabLabel(frozen.context)}</b> while you check the source</span>
@@ -128,38 +142,65 @@ export function SidebarApp() {
         <button onClick={toggleFreeze}>Unfreeze</button>
       </span>
     </div>}
-    {!patientId ? <EmptyState icon="?" title="No patient selected" detail="Open the sidebar from a patient chart." />
-      : error && !view ? <EmptyState icon="!" title="Unable to load the sidebar" detail={error} />
-      // While the next tab loads, the previous tab's cards stay visible but faded so they don't read as
-      // current, until the new tab's first module arrives
-      : view || streaming ? <>
-        {error && <p className="module-status error">Couldn't update: {error}</p>}
-        <div className={loading && !streaming ? 'module-grid stale-view' : 'module-grid'} aria-busy={loading}>
-          {order.map((id) => {
-            const content = contentOf(id);
-            const intent = content ? intentOf(content.component) : kept.find((item) => item.id === id)!;
-            const isLocked = locked.some((item) => item.id === id);
-            return <ModuleCard key={id} title={intent.title} about={intent.about} component={content?.component ?? null}
-              pinned={pinned.some((item) => item.id === id)} locked={isLocked} collapsed={collapsed.includes(id)}
+    <div className="sidebar-scroll">
+      {!patientId ? <EmptyState icon="?" title="No patient selected" detail="Open the sidebar from a patient chart." />
+        : error && !view ? <EmptyState icon="!" title="Unable to load the sidebar" detail={error} />
+        // While the next tab loads, the previous tab's cards stay visible but faded so they don't read as
+        // current, until the new tab's first module arrives
+        : view || streaming ? <>
+          {error && <p className="module-status error">Couldn't update: {error}</p>}
+          <div className={loading && !streaming ? 'module-list stale-view' : 'module-list'} aria-busy={loading}>
+            {cards.filter((card) => !collapsed.includes(card.id)).map(({ id, content, intent }) => <ModuleCard key={id} id={id} title={intent.title} about={intent.about}
+              component={content?.component ?? null} tools={tools(content?.sources ?? {})}
+              pinned={pinned.some((item) => item.id === id)} locked={locked.some((item) => item.id === id)}
               status={content ? undefined : loading ? 'Regenerating…' : "Couldn't regenerate this module for the current chart."}
-              onPin={() => modules.togglePin(page, intent)} onLock={() => modules.toggleLock(intent)} onCollapse={() => modules.toggleCollapsed(id)} onRemove={() => remove(id, intent.title)}>
-              {content && <ModuleBody component={content.component} sources={content.sources} onOpenSource={openSource} />}
-            </ModuleCard>;
-          })}
-          {streaming && <div className="module-writing" role="status">Writing the next module…</div>}
-        </div>
-        <AskModule context={viewContext} seenThrough={seenThrough} onModule={(component, sources) => {
-          setAsked((current) => ({ ...current, [component.module]: { component, sources } }));
-          modules.keep(page, intentOf(component));
-        }} />
-      </>
-      : loading && <EmptyState icon="…" title="Reading the chart" />}
+              onPin={() => modules.togglePin(page, intent)} onLock={() => modules.toggleLock(intent)} onStack={() => modules.toggleCollapsed(id)} onRemove={() => remove(id, intent.title)} />)}
+            {streaming && <div className="module-writing" role="status">Writing the next module…</div>}
+          </div>
+          {cards.some((card) => collapsed.includes(card.id)) && <div className="wallet" aria-label="Stacked modules">
+            {cards.filter((card) => collapsed.includes(card.id)).map(({ id, content, intent }) => <StackedCard key={id} title={intent.title} category={content?.component.category ?? 'discharge'}
+              updated={content?.component.updatedAt && `Updated ${stamp(content.component.updatedAt, today)}`} onOpen={() => modules.toggleCollapsed(id)} />)}
+          </div>}
+          <AskModule context={viewContext} seenThrough={seenThrough} onModule={(component, sources) => {
+            setAsked((current) => ({ ...current, [component.module]: { component, sources } }));
+            modules.keep(page, intentOf(component));
+          }} />
+        </>
+        : loading && <EmptyState icon="…" title="Reading the chart" />}
+      {debugEnabled && <DebugPanel steps={debug} />}
+    </div>
     {undo && <div className="undo-bar" role="status">
       <span>Removed <b>{undo.title}</b></span>
       <button onClick={() => { modules.restore(undo.layout); setUndo(null); }}>Undo</button>
     </div>}
-    {debugEnabled && <DebugPanel steps={debug} />}
+    {patientId && <footer className="sidebar-footer">
+      <span>Generated by <b>AiDA</b></span>
+      <span className="toolbar-status" role="status">{loading ? `Loading ${tabLabel(viewContext)}…` : updatedText}</span>
+      <button className={frozen?.reason === 'manual' ? 'icon-button on' : 'icon-button'} onClick={toggleFreeze} aria-pressed={frozen?.reason === 'manual'} title={frozen?.reason === 'manual' ? 'Unfreeze: follow the EHR again' : 'Freeze: stop updating until you ask'}>
+        <Snowflake size={14} />
+      </button>
+      <button className="icon-button" onClick={refresh} disabled={loading} title="Ask the AI again for this tab, ignoring saved answers">
+        <RefreshCw size={14} className={loading ? 'spinning' : undefined} />
+      </button>
+    </footer>}
   </main>;
+}
+
+// The patient's name and MRN, and where they are on the way to discharge as four dots
+function PatientHeader({ name, mrn, stage }: { name: string; mrn: string; stage: StageAssessment }) {
+  const step = dischargeStageSchema.options.indexOf(stage.stage);
+  return <header className="patient-header">
+    <div>
+      <h1>{name}</h1>
+      <span>MRN {mrn}</span>
+    </div>
+    <div className="patient-stage" title={`${stage.rationale} (${Math.round(stage.confidence * 100)}% confidence)`}>
+      <b>{dischargeStageLabels[stage.stage]}</b>
+      <span className="stage-dots" aria-label={`Stage ${step + 1} of ${dischargeStageSchema.options.length}`}>
+        {dischargeStageSchema.options.map((option, index) => <i key={option} className={index <= step ? 'on' : undefined} />)}
+      </span>
+    </div>
+  </header>;
 }
 
 // Asks the model for one more module in the nurse's own words. It's pinned to this page, so later

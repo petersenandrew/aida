@@ -163,7 +163,7 @@ export function createSidebarRouter(models: SidebarModels) {
       }
       // Marked after the cache: what is new depends on the nurse, not just the chart
       const components = markNew(view.components, times, seenThrough);
-      return sidebarViewSchema.parse({ patientId, context, stage, components, sources: view.sources, chartVersion, asOf: ctx.snapshot.asOf, generatedAt: view.generatedAt });
+      return sidebarViewSchema.parse({ patientId, patient: { name: ctx.snapshot.patient.name, mrn: chart.patient.mrn }, context, stage, components, sources: view.sources, chartVersion, asOf: ctx.snapshot.asOf, generatedAt: view.generatedAt });
     }, req.query.stream === '1');
   });
 
