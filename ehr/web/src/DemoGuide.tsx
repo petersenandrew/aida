@@ -1,11 +1,11 @@
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 
-export type DemoStep = 'patient' | 'summary' | 'discharge';
+export type DemoStep = 'patient' | 'chart' | 'sidebar';
 
 const steps: { id: DemoStep; title: string; detail: string }[] = [
   { id: 'patient', title: 'Open a patient', detail: 'Pick a patient from the list to open their chart.' },
-  { id: 'summary', title: 'Review the Summary', detail: 'The Summary shows the patient at a glance: overview, SBAR and the discharge checklist.' },
-  { id: 'discharge', title: 'Plan the discharge', detail: 'The Discharge navigator brings together discharge status, orders, instructions and the summary.' },
+  { id: 'chart', title: 'Summary or Discharge', detail: 'Look over the Summary Overview, or the Discharge navigator. Then click the ✨ AI button at the top right.' },
+  { id: 'sidebar', title: 'AI sidebar', detail: 'The sidebar reads the chart and builds a view for the page you\'re on. Switch between Summary and Navigators to watch it adapt.' },
 ];
 
 // The demo's coach card: which step we're on, with buttons to move between steps or leave the demo

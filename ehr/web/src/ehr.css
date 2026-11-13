@@ -568,27 +568,31 @@ th.io-total-col { color: #26394b; font-weight: 400; }
 .global-toolbar .demo-toggle-on { background: var(--color-primary); color: var(--color-text-on-accent); }
 .global-toolbar .demo-toggle-on:hover { background: var(--color-primary-hover); }
 .demo-mode .global-toolbar > button:not(.demo-toggle),
-.demo-mode .workspace-tabs > *,
+.demo-mode .workspace-tabs > *:not(.sidebar-launch),
 .demo-mode .user-avatar,
 .demo-mode .storyboard,
 .demo-mode .storyboard-placeholder,
 .demo-mode .storyboard-pull-tab,
 .demo-mode .compare-pull-tab,
-.demo-mode .compare-pane,
+.demo-mode:not(.demo-step-sidebar) .compare-pane,
+.demo-mode .compare-resize-handle,
+.demo-mode .compare-tabs .tab:not([aria-label="Sidebar activity tab"]),
 .demo-mode .tab-arrows,
 .demo-mode .tab-add-button,
-.demo-mode .patient-content .page-toolbar > button,
-.demo-mode .activity-tabs .tab:not([aria-label="Summary activity tab"], [aria-label="Navigators activity tab"]),
-.demo-step-discharge .patient-content .subtabs button:not(.selected-subtab) { opacity: .35; filter: grayscale(1); pointer-events: none; }
+.demo-mode .page-toolbar > button,
+.demo-mode .patient-content .activity-tabs .tab:not([aria-label="Summary activity tab"], [aria-label="Navigators activity tab"]),
+.demo-mode .patient-content .subtabs button:not(.selected-subtab) { opacity: .35; filter: grayscale(1); pointer-events: none; }
 /* The next thing to click */
-.demo-step-patient .list-table tbody tr,
-.demo-step-summary .activity-tabs .tab[aria-label="Navigators activity tab"] { animation: demo-pulse 1.6s ease-in-out infinite; }
+.demo-step-patient .list-table tbody tr { animation: demo-pulse 1.6s ease-in-out infinite; }
+.demo-step-chart .sidebar-launch { animation: demo-pulse-ring 1.6s ease-in-out infinite; }
 @keyframes demo-pulse { 50% { box-shadow: inset 0 0 0 2px var(--color-primary); } }
+@keyframes demo-pulse-ring { 50% { box-shadow: 0 0 0 3px var(--color-primary); } }
 @media (prefers-reduced-motion: reduce) {
-  .demo-step-patient .list-table tbody tr,
-  .demo-step-summary .activity-tabs .tab[aria-label="Navigators activity tab"] { animation: none; box-shadow: inset 0 0 0 2px var(--color-primary); }
+  .demo-step-patient .list-table tbody tr { animation: none; box-shadow: inset 0 0 0 2px var(--color-primary); }
+  .demo-step-chart .sidebar-launch { animation: none; box-shadow: 0 0 0 3px var(--color-primary); }
 }
-.demo-guide { position: fixed; z-index: 30; right: 24px; bottom: 24px; width: 300px; padding: 12px 14px; border: 1px solid var(--color-border); border-top: 3px solid var(--color-primary); border-radius: 4px; background: var(--color-surface); box-shadow: var(--shadow-overlay); font-size: 13px; }
+/* Bottom left, clear of the sidebar on the right */
+.demo-guide { position: fixed; z-index: 30; left: 24px; bottom: 24px; width: 300px; padding: 12px 14px; border: 1px solid var(--color-border); border-top: 3px solid var(--color-primary); border-radius: 4px; background: var(--color-surface); box-shadow: var(--shadow-overlay); font-size: 13px; }
 .demo-guide-header { display: flex; align-items: center; justify-content: space-between; color: var(--color-text-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .demo-guide-close { display: grid; place-items: center; padding: 2px; border: 0; background: transparent; color: var(--color-text-muted); }
 .demo-guide-steps { display: flex; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }

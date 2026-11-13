@@ -11,7 +11,7 @@ import { ModuleCard, StackedCard } from './ModuleCard';
 import { pageKeyOf, useModuleLayout, type ModuleLayout } from './useModuleLayout';
 import { ehrOrigin, useNurseContext } from './useNurseContext';
 import { useMarks } from './useMarks';
-import { useSidebarView } from './useSidebarView';
+import { sidebarApi, useSidebarView } from './useSidebarView';
 
 const patientId = new URLSearchParams(location.search).get('patientId');
 logDebug('info', `Sidebar opened for ${patientId ?? 'no patient'}`);
@@ -217,7 +217,7 @@ function AskModule({ context, seenThrough, onModule }: { context: NurseContext; 
     const step = `ask-${Date.now()}`;
     logDebug('start', `Asking for a module: ${request}`, step);
     try {
-      const response = await fetch(`/api/sidebar/patients/${encodeURIComponent(patientId)}/modules`, {
+      const response = await fetch(`${sidebarApi}/patients/${encodeURIComponent(patientId)}/modules`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ context, request: request.trim(), seenThrough }),

@@ -4,6 +4,9 @@ import { sidebarErrorSchema, viewStreamEventSchema, type ChartSource, type Debug
 import type { UiComponent } from '@app/sidebar-catalog';
 import { logDebug } from './debugLog';
 
+// ?demo=1 (set by the EHR's demo mode) asks the demo API, which shows rule-built views without calling a model
+export const sidebarApi = new URLSearchParams(location.search).get('demo') === '1' ? '/api/sidebar/demo' : '/api/sidebar';
+
 let requestCount = 0;
 // How long the nurse stays on a tab before its view is asked for
 const settleMs = 300;
@@ -46,7 +49,7 @@ export function useSidebarView(patientId: string | null, context: NurseContext, 
     logDebug('start', `${refresh ? 'Refreshing' : 'Waiting for'} the view for ${[context.activity, context.subtab].filter(Boolean).join(' / ')}`, step);
     // Asks once the nurse has stayed on the tab a moment: the server is billed for the whole chart as
     // soon as it asks the model, so a tab the nurse only passes through shouldn't cost a view
-    const timer = setTimeout(() => fetch(`/api/sidebar/patients/${encodeURIComponent(patientId)}/view?stream=1${refresh ? '&refresh=true' : ''}`, {
+    const timer = setTimeout(() => fetch(`${sidebarApi}/patients/${encodeURIComponent(patientId)}/view?stream=1${refresh ? '&refresh=true' : ''}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ context, hidden: hiddenRef.current, kept: keptRef.current, seenThrough: seenRef.current }),

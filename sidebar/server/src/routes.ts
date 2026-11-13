@@ -16,7 +16,8 @@ type Built = { key: string; stage: StageAssessment; components: UiComponent[]; s
 
 const placeOf = (context: NurseContext) => [context.activity, context.subtab].filter(Boolean).join(' / ');
 
-export function createSidebarRouter(models: SidebarModels) {
+// cacheViews: false composes every view afresh, so the demo replays its stream on each visit
+export function createSidebarRouter(models: SidebarModels, { cacheViews = true } = {}) {
   const sidebarRouter = Router();
   // Latest stage per patient, reused until the chart snapshot changes
   const stages = new Map<string, { key: string; stage: StageAssessment }>();
@@ -157,7 +158,7 @@ export function createSidebarRouter(models: SidebarModels) {
       // A view built from an older stage (e.g. after a refresh on another tab) is stale even if the
       // chart isn't. With the chart unchanged the stage is cached, so this await doesn't wait.
       let view: Built;
-      if (!job.refresh && cached?.key === key && cached.stage === await assessing) {
+      if (cacheViews && !job.refresh && cached?.key === key && cached.stage === await assessing) {
         view = cached;
         record(job.steps, job.label, { task: 'compose-view', model: model.id, cached: true, ms: 0, output: { components: view.components } });
         emit({ patientId, kind: 'info', message: 'compose-view reused from cache (chart and stage unchanged)' });
