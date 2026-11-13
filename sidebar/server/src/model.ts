@@ -97,9 +97,36 @@ export interface ModelClient {
 export type SidebarModels = { stage: ModelClient; compose: ModelClient };
 
 // Offline stand-in: answers every request with the step's rule-based fallback.
-const stubModel: ModelClient = {
+export const stubModel: ModelClient = {
   id: 'stub',
   generateObject: async (request) => ({ object: request.fallback() }),
+};
+
+const pause = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
+  if (signal?.aborted) return reject(new DOMException('Cancelled', 'AbortError'));
+  const timer = setTimeout(resolve, ms);
+  signal?.addEventListener('abort', () => {
+    clearTimeout(timer);
+    reject(new DOMException('Cancelled', 'AbortError'));
+  }, { once: true });
+});
+
+// Demo mode's stand-in: the stub's rule-built answers, paced like a live model. It "thinks" for a
+// moment, then streams the answer's array one element at a time.
+export const demoModel: ModelClient = {
+  id: 'demo',
+  generateObject: async ({ fallback, onItem, abortSignal }) => {
+    const object = fallback();
+    await pause(1200, abortSignal);
+    const items = Object.values(object as object).find(Array.isArray) as unknown[] | undefined;
+    if (onItem && items) {
+      for (const [index, item] of items.entries()) {
+        if (index > 0) await pause(450, abortSignal);
+        onItem(item);
+      }
+    }
+    return { object };
+  },
 };
 
 export const ollamaUrl = process.env.SIDEBAR_SERVER_OLLAMA_URL ?? 'http://127.0.0.1:11434/v1';

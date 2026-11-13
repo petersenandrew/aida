@@ -7,7 +7,8 @@ const sidebarOrigin = new URL(sidebarUrl).origin;
 // The sidebar is a separate app. The EHR only hosts it in a frame, passes the patient in the URL,
 // and posts what the nurse has open so the sidebar can adapt to it. The sidebar can ask the EHR to
 // open the tab a fact came from.
-export function SidebarFrame({ patientId, context, onOpenSource }: { patientId: string; context: NurseContext; onOpenSource: (location: NurseContext, recordId?: string) => void }) {
+// In demo mode the sidebar shows rule-built views instead of calling a model.
+export function SidebarFrame({ patientId, context, demo = false, onOpenSource }: { patientId: string; context: NurseContext; demo?: boolean; onOpenSource: (location: NurseContext, recordId?: string) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const postContext = () => {
     const message: NurseContextMessage = { type: 'aida:nurse-context', context };
@@ -24,5 +25,5 @@ export function SidebarFrame({ patientId, context, onOpenSource }: { patientId: 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [onOpenSource]);
-  return <iframe ref={frame} className="sidebar-frame" title="Sidebar" src={`${sidebarUrl}/?patientId=${encodeURIComponent(patientId)}`} onLoad={postContext} />;
+  return <iframe ref={frame} className="sidebar-frame" title="Sidebar" src={`${sidebarUrl}/?patientId=${encodeURIComponent(patientId)}${demo ? '&demo=1' : ''}`} onLoad={postContext} />;
 }

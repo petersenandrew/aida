@@ -1,11 +1,13 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { createSidebarModels } from './model';
+import { createSidebarModels, demoModel, stubModel } from './model';
 import { createSidebarRouter } from './routes';
 
 const app = express();
 app.use(express.json());
+// Demo mode never calls a model: rule-built views, streamed in as if one were writing them
+app.use('/api/sidebar/demo', createSidebarRouter({ stage: stubModel, compose: demoModel }, { cacheViews: false }));
 app.use('/api/sidebar', createSidebarRouter(createSidebarModels()));
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(error);
