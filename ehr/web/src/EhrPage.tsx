@@ -1,6 +1,6 @@
 import { AppWindow, BedSingle, Bell, Calendar, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardCheck, ClipboardList, Clock, Download, FlaskConical, IdCard, Inbox, LayoutGrid, Lightbulb, List, Lock, LogOut, MessageSquare, Pill, Pin, Plus, Presentation, Printer, RefreshCw, Search, Stethoscope, User, UserSearch, Wrench, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import type { NurseContext, Patient, PatientChart, PatientList as PatientListData, Practitioner, Task, WorklistItem } from '@app/contracts';
+import type { NurseContext, Patient, PatientChart, PatientList as PatientListData, PatientStage, Practitioner, Task, WorklistItem } from '@app/contracts';
 import { EmptyState, Panel, TabbedPanel, Toast } from '@app/ui';
 import { ActivityPage, ActivitySubTabs, ActivityTabButton, TabStrip, WindowPicker } from './activityChrome';
 import { activitySubTabs, allActivities, defaultActivities, defaultCompareActivities, type Activity, type ActivityTabLocation } from './activityTabs';
@@ -57,11 +57,15 @@ type StoryboardState = { open: boolean };
 export function EhrPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [selectedId, setSelectedId] = useState('');
-  // Epic "My Lists": the demo has one list per discharge stage
+  // Epic "My Lists": the demo has one list with both patients
   const [lists, setLists] = useState<PatientListData[]>([]);
   const [listId, setListId] = useState('');
   const [openPatientIds, setOpenPatientIds] = useState<string[]>([]);
   const [chart, setChart] = useState<PatientChart | null>(null);
+  // Where each patient's stay stands; the stage menu moves the open patient to another stage
+  const [patientStages, setPatientStages] = useState<PatientStage[]>([]);
+  // Bumped when the open patient's chart changes on the server, to load it again
+  const [chartVersion, setChartVersion] = useState(0);
   const [practitioners, setPractitioners] = useState<Map<string, string>>(new Map());
   const [activity, setActivity] = useState<Activity>('Summary');
   const [centerSubtab, setCenterSubtab] = useState('');
@@ -90,7 +94,7 @@ export function EhrPage() {
   // The step follows from what's on screen, so the usual controls move through it as well as the guide.
   const [demo, setDemo] = useState(false);
   // The AI sidebar: its tag sits in the compare pane's tab row, its panel in the compare pane
-  const { aida, nodes: aidaNodes, shown: aidaShown } = useAida({
+  const { aida, nodes: aidaNodes, shown: aidaShown, chartChanged: aidaChartChanged, taskChanged: aidaTaskChanged } = useAida({
     // The selected patient at once, not after their chart arrives: the sidebar server reads the chart
     // itself, and the sidebar mustn't keep showing the previous patient meanwhile
     patientId: !showPatientList && selectedId ? selectedId : null,
@@ -110,6 +114,9 @@ export function EhrPage() {
     void fetchJson<Patient[]>('/api/ehr/patients', { headers: ehrFetchHeaders() })
       .then(setPatients)
       .catch((error: Error) => setNotice(`Unable to load patients: ${error.message}`));
+    void fetchJson<PatientStage[]>('/api/ehr/patient-stages', { headers: ehrFetchHeaders() })
+      .then(setPatientStages)
+      .catch((error: Error) => setNotice(`Unable to load patient stages: ${error.message}`));
     void fetchJson<PatientListData[]>('/api/ehr/patient-lists', { headers: ehrFetchHeaders() })
       .then((items) => {
         setLists(items);
@@ -125,7 +132,7 @@ export function EhrPage() {
       .then((loaded) => { if (current) setChart(loaded); })
       .catch((error: Error) => setNotice(`Unable to load chart: ${error.message}`));
     return () => { current = false; };
-  }, [selectedId]);
+  }, [selectedId, chartVersion]);
   const compare = compareByPatient[selectedId] ?? defaultCompare();
   const currentList = lists.find((item) => item.id === listId);
   const listPatients = currentList ? currentList.patientIds.flatMap((id) => patients.filter((patient) => patient.id === id)) : patients;
@@ -136,7 +143,24 @@ export function EhrPage() {
     setChart((current) => current ? { ...current, tasks: current.tasks.map((item) => item.id === updated.id ? updated : item) } : current);
     return updated;
   };
-  const toggleTask = (task: Task) => patchTask(task.id, !task.completed).catch((error: Error) => announce(`Unable to update the task: ${error.message}`));
+  // The stage menu: the open patient's chart becomes their stay at that stage, and the sidebar
+  // checks what changed
+  const openStage = patientStages.find((item) => item.patientId === selectedId);
+  const changeStage = async (stage: number) => {
+    const id = selectedId;
+    try {
+      const updated = await fetchJson<PatientStage>(`/api/ehr/patients/${id}/stage`, { method: 'PUT', headers: { 'content-type': 'application/json', ...ehrFetchHeaders() }, body: JSON.stringify({ stage }) });
+      setPatientStages((current) => current.map((item) => item.patientId === id ? updated : item));
+      setChartVersion((version) => version + 1);
+      aidaChartChanged(id);
+    } catch (error) {
+      announce(`Unable to change the stage: ${(error as Error).message}`);
+    }
+  };
+  // A task ticked in the EHR's own checklist: the sidebar shows it as the nurse's action
+  const toggleTask = (task: Task) => patchTask(task.id, !task.completed)
+    .then((updated) => aidaTaskChanged(updated.id, updated.completed, updated.completedAt))
+    .catch((error: Error) => announce(`Unable to update the task: ${error.message}`));
   const updateCompare = (change: Partial<ComparePaneState>) => {
     const current = compareByPatient[selectedId] ?? defaultCompare();
     setCompareByPatient((all) => ({ ...all, [selectedId]: { ...current, ...change } }));
@@ -317,8 +341,8 @@ export function EhrPage() {
 
   return <div className={demoStep ? `hyperspace demo-mode demo-step-${demoStep}` : 'hyperspace'}>
     <header className="hyperspace-header"><div className="hyperspace-bars">
-    <nav className="global-toolbar"><button className="ehr-menu-button" onClick={() => announce('EHR menu opened')}>EHR <ChevronDown size={12} /></button><button onClick={() => announce('Patient Lookup is not available in the demo')}><UserSearch size={14} /> Patient Lookup</button><button onClick={() => announce('My Tools is not available in the demo')}><Wrench size={13} /> My Tools <ChevronDown size={12} /></button><button onClick={() => announce('Remind Me is not available in the demo')}><Pin size={13} /> Remind Me</button><button onClick={() => announce('Reporting is not available in the demo')}><ChartColumn size={13} /> Reporting</button><span className="toolbar-spacer" /><button className={demo ? 'demo-toggle demo-toggle-on' : 'demo-toggle'} onClick={toggleDemo} aria-pressed={demo}><Presentation size={14} /> Demo</button><button aria-label="Downloads" onClick={() => announce('Downloads are not available in the demo')}><Download size={14} /></button><button aria-label="Refresh" onClick={() => announce('Refreshed')}><RefreshCw size={14} /></button><button aria-label="Tips" onClick={() => announce('Tips are not available in the demo')}><Lightbulb size={14} /></button><button onClick={() => announce('Printing is disabled in the demo')}><Printer size={14} /> Print <ChevronDown size={12} /></button><button onClick={() => announce('Secure is not available in the demo')}><Lock size={13} /> Secure</button><button onClick={() => announce('Demo logout is disabled')}><LogOut size={14} /> Log Out</button></nav>
-    <div className="workspace-tabs"><button className="workspace-tab icon-tab" onClick={() => announce('Schedule is not available in the demo')} aria-label="Schedule" title="Schedule"><Calendar size={15} /></button><button className={showPatientList ? 'workspace-tab icon-tab selected-workspace' : 'workspace-tab icon-tab'} onClick={() => setShowPatientList(true)} aria-label="Patient Lists" title="Patient Lists"><List size={15} /></button><button className="workspace-tab icon-tab" onClick={() => announce('Unit Manager is not available in the demo')} aria-label="Unit Manager" title="Unit Manager"><AppWindow size={15} /></button><button className="workspace-tab icon-tab" onClick={() => announce('Handoff is not available in the demo')} aria-label="Handoff" title="Handoff"><IdCard size={15} /></button>{openPatientIds.map((id) => { const patient = patients.find((item) => item.id === id); const list = lists.find((item) => item.patientIds.includes(id)); return patient ? <button key={id} className={id === selectedId && !showPatientList ? 'workspace-tab patient-tab selected-workspace' : 'workspace-tab patient-tab'} onClick={() => openChart(id)} title={list?.name}><span><Stethoscope size={13} /> {patientName(patient)}{list && <span className="tab-stage">{list.name.split(' · ')[0]}</span>}</span> <span className="workspace-tab-close" onClick={(event) => { event.stopPropagation(); closePatient(id); }}><X size={12} /></span></button> : null; })}<span className="toolbar-spacer" />{chart && !showPatientList && <AidaSlot node={aidaNodes.launcher} className="aida-launcher" />}<button className="status-pill" onClick={() => announce('Results inbox is not available in the demo')} aria-label="Results"><FlaskConical size={13} /> 1</button><button className="status-pill" onClick={() => announce('Chart Completion is not available in the demo')}>Chart Completion <strong>2</strong></button><button className="status-pill" onClick={() => announce('Bed board is not available in the demo')} aria-label="Bed board"><BedSingle size={13} /> 4</button><button className="status-pill" onClick={() => announce('In Basket is not available in the demo')} aria-label="In Basket"><Inbox size={13} /> 24</button><button className="status-pill" onClick={() => announce('Messages are not available in the demo')} aria-label="Messages"><MessageSquare size={13} /></button><button className="status-pill" onClick={() => announce('Notifications are not available in the demo')} aria-label="Notifications"><Bell size={13} /></button><span className="product-label">Inpatient Nursing</span></div>
+    <nav className="global-toolbar"><button className="ehr-menu-button" onClick={() => announce('EHR menu opened')}>EHR <ChevronDown size={12} /></button><button onClick={() => announce('Patient Lookup is not available in the demo')}><UserSearch size={14} /> Patient Lookup</button><button onClick={() => announce('My Tools is not available in the demo')}><Wrench size={13} /> My Tools <ChevronDown size={12} /></button><button onClick={() => announce('Remind Me is not available in the demo')}><Pin size={13} /> Remind Me</button><button onClick={() => announce('Reporting is not available in the demo')}><ChartColumn size={13} /> Reporting</button><span className="toolbar-spacer" /><button className={demo ? 'demo-toggle demo-toggle-on' : 'demo-toggle'} onClick={toggleDemo} aria-pressed={demo}><Presentation size={14} /> Demo</button><label className="stage-menu" title={openStage && !showPatientList ? "Moves this patient's chart to that point in their stay" : 'Open a patient to change their stage'}>Stage <select value={openStage && !showPatientList ? openStage.stage : ''} disabled={!openStage || showPatientList} onChange={(event) => void changeStage(Number(event.target.value))}>{openStage && !showPatientList ? openStage.stages.map((name, index) => <option key={name} value={index}>{index + 1} · {name}</option>) : <option value="">—</option>}</select></label><button aria-label="Downloads" onClick={() => announce('Downloads are not available in the demo')}><Download size={14} /></button><button aria-label="Refresh" onClick={() => announce('Refreshed')}><RefreshCw size={14} /></button><button aria-label="Tips" onClick={() => announce('Tips are not available in the demo')}><Lightbulb size={14} /></button><button onClick={() => announce('Printing is disabled in the demo')}><Printer size={14} /> Print <ChevronDown size={12} /></button><button onClick={() => announce('Secure is not available in the demo')}><Lock size={13} /> Secure</button><button onClick={() => announce('Demo logout is disabled')}><LogOut size={14} /> Log Out</button></nav>
+    <div className="workspace-tabs"><button className="workspace-tab icon-tab" onClick={() => announce('Schedule is not available in the demo')} aria-label="Schedule" title="Schedule"><Calendar size={15} /></button><button className={showPatientList ? 'workspace-tab icon-tab selected-workspace' : 'workspace-tab icon-tab'} onClick={() => setShowPatientList(true)} aria-label="Patient Lists" title="Patient Lists"><List size={15} /></button><button className="workspace-tab icon-tab" onClick={() => announce('Unit Manager is not available in the demo')} aria-label="Unit Manager" title="Unit Manager"><AppWindow size={15} /></button><button className="workspace-tab icon-tab" onClick={() => announce('Handoff is not available in the demo')} aria-label="Handoff" title="Handoff"><IdCard size={15} /></button>{openPatientIds.map((id) => { const patient = patients.find((item) => item.id === id); const stage = patientStages.find((item) => item.patientId === id); return patient ? <button key={id} className={id === selectedId && !showPatientList ? 'workspace-tab patient-tab selected-workspace' : 'workspace-tab patient-tab'} onClick={() => openChart(id)} title={stage ? `Stage ${stage.stage + 1} · ${stage.stages[stage.stage]}` : undefined}><span><Stethoscope size={13} /> {patientName(patient)}{stage && <span className="tab-stage">Stage {stage.stage + 1}</span>}</span> <span className="workspace-tab-close" onClick={(event) => { event.stopPropagation(); closePatient(id); }}><X size={12} /></span></button> : null; })}<span className="toolbar-spacer" />{chart && !showPatientList && <AidaSlot node={aidaNodes.launcher} className="aida-launcher" />}<button className="status-pill" onClick={() => announce('Results inbox is not available in the demo')} aria-label="Results"><FlaskConical size={13} /> 1</button><button className="status-pill" onClick={() => announce('Chart Completion is not available in the demo')}>Chart Completion <strong>2</strong></button><button className="status-pill" onClick={() => announce('Bed board is not available in the demo')} aria-label="Bed board"><BedSingle size={13} /> 4</button><button className="status-pill" onClick={() => announce('In Basket is not available in the demo')} aria-label="In Basket"><Inbox size={13} /> 24</button><button className="status-pill" onClick={() => announce('Messages are not available in the demo')} aria-label="Messages"><MessageSquare size={13} /></button><button className="status-pill" onClick={() => announce('Notifications are not available in the demo')} aria-label="Notifications"><Bell size={13} /></button><span className="product-label">Inpatient Nursing</span></div>
     </div><button className="user-avatar" onClick={() => announce('Alex Rivera, RN')} aria-label="Alex Rivera, RN" title="Alex Rivera, RN">AR</button></header>
     {notice && <Toast message={notice} />}
     {demoStep && <DemoGuide step={demoStep} onBack={demoStep === 'chart' ? () => setShowPatientList(true) : demoStep === 'sidebar' ? closeCompare : undefined} onNext={demoStep === 'chart' ? openSidebar : undefined} onExit={() => setDemo(false)} />}

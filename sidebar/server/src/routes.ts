@@ -12,7 +12,7 @@ import { topicAvailable, type ModuleContext } from './modules';
 import { buildCards, chartPatient, stagesOf } from './payload';
 import { optionalTopics } from './research';
 import { toSnapshot, type PatientSnapshot } from './snapshot';
-import { chartSources, recordTimes, resolveSources } from './sources';
+import { chartSources, recordTimes, recordVersions, resolveSources } from './sources';
 
 const placeOf = (tab: NurseContext) => [tab.activity, tab.subtab].filter(Boolean).join(' / ');
 const stageIndex = (stage: StageAssessment) => dischargeStages.indexOf(stage.stage);
@@ -115,7 +115,7 @@ export function createSidebarRouter(models: SidebarModels, { cacheViews = true }
     const { components, invalid, dropped } = resolveSources(composed, index);
     const problems = [...ctx.warnings, ...(dropped ? [`Citations: dropped ${dropped} fact(s) without a valid source${invalid.length ? `; ids not in the chart: ${invalid.join(', ')}` : ''}`] : [])];
     for (const message of problems) console.log(`[${job.label}] ${message}`);
-    return buildCards(components, ctx.snapshot, index, recordTimes(chart));
+    return buildCards(components, ctx.snapshot, index, recordTimes(chart), recordVersions(chart));
   }
 
   // The sidebar's cards for the nurse's tab, in the component's payload shape
@@ -169,6 +169,7 @@ export function createSidebarRouter(models: SidebarModels, { cacheViews = true }
         cards,
         optionalTopics: optionalTopics(context).map((topic) => ({ topic, available: topicAvailable(ctx, topic) })),
         detectedStage: stageIndex(detected),
+        asOf: snapshot.asOf,
       });
     }, true);
   });

@@ -22,6 +22,10 @@ type AidaController = {
   setActive: (active: boolean) => void;
   // Stops a running composition; false when none was running
   cancel: () => boolean;
+  // A task the nurse changed in the EHR itself, shown as their action rather than an update
+  setTask: (taskId: string, done: boolean, timestamp?: string | null) => void;
+  // The chart changed while frozen: Unfreeze regenerates instead of only releasing Freeze
+  markStale: () => void;
   getState: () => AidaState;
   subscribe: (callback: (state: AidaState) => void) => () => void;
   destroy: () => void;
@@ -29,6 +33,53 @@ type AidaController = {
 type ComposeRequest = { patientId: string; context: 'overview' | 'discharge'; tab: NurseContext | null; stage: number; initial: boolean; lockedCards: { id: string; title: string; about: string }[]; removedCardIds: string[] };
 type CardsRequest = { patientId: string; context: 'overview' | 'discharge'; tab: NurseContext | null; stage: number; topics: string[]; existingCards: { id: string; title: string; about: string }[]; signal: AbortSignal };
 type TaskAck = { done: boolean; timestamp: string; origin: 'Sidebar' };
+// A row of the first load's retrieval list: one per step the sidebar server reports
+type RetrievalItem = { topic: string; state: 'active' | 'done'; result?: string; activeResult?: string };
+type Report = (status: string | { stage: number; label: string } | { items: RetrievalItem[] }) => void;
+
+// The first load's retrieval list, built from the server's actual progress: patient records, the care
+// stage, organizing for the tab, and each card as it is prepared. The step in progress stays last.
+function retrievalList(report: Report) {
+  const items: RetrievalItem[] = [];
+  const show = () => report({ items: items.map((item) => ({ ...item })) });
+  const finish = (topic: string, result: string) => {
+    const item = items.find((entry) => entry.topic === topic);
+    if (item) Object.assign(item, { state: 'done', result });
+  };
+  const start = (topic: string, activeResult: string) => {
+    if (!items.some((entry) => entry.topic === topic)) items.push({ topic, state: 'active', activeResult });
+  };
+  // Keeps the step in progress at the end of the list, below the finished ones
+  const activeLast = () => items.sort((a, b) => Number(a.state === 'active') - Number(b.state === 'active'));
+  show();
+  return {
+    progress(message: string) {
+      if (/^Retrieving patient records/.test(message)) start('Patient records', 'Retrieving...');
+      else {
+        finish('Patient records', 'Retrieved');
+        if (/^Identifying care stage/.test(message)) start('Care stage', 'Identifying...');
+        else if (/^Organizing information/.test(message)) start('Information for this tab', 'Organizing...');
+        else {
+          const prepared = message.match(/^Prepared (.+)$/);
+          if (prepared) items.push({ topic: prepared[1], state: 'done', result: 'Prepared' });
+        }
+      }
+      activeLast();
+      show();
+    },
+    stage(label: string) {
+      finish('Patient records', 'Retrieved');
+      if (items.some((entry) => entry.topic === 'Care stage')) finish('Care stage', label);
+      else items.push({ topic: 'Care stage', state: 'done', result: label });
+      activeLast();
+      show();
+    },
+    done() {
+      for (const item of items) if (item.state === 'active') Object.assign(item, { state: 'done', result: 'Done' });
+      show();
+    },
+  };
+}
 
 type Options = {
   patientId: string | null;
@@ -71,6 +122,8 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   const requested = useRef<{ patientId: string; tab: NurseContext } | null>(null);
   // The stage check after a checklist write, stopped when the nurse switches patients
   const stageCheck = useRef<AbortController | null>(null);
+  // A patient whose chart changed while the sidebar couldn't act on it yet (hidden or busy)
+  const staleData = useRef<string | null>(null);
   useEffect(() => () => stageCheck.current?.abort(), [patientId]);
 
   const api = (path: string) => `${sidebarUrl}/api/sidebar${latest.current.demo ? '/demo' : ''}${path}`;
@@ -87,7 +140,8 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
         launcherContainer: nodes.launcher,
         // The EHR's compare pane owns the width (33–50% while aida shows)
         manageLayout: false,
-        composeSidebar: async (request: ComposeRequest, { signal, report }: { signal: AbortSignal; report: (status: string | { stage: number; label: string }) => void }) => {
+        composeSidebar: async (request: ComposeRequest, { signal, report }: { signal: AbortSignal; report: Report }) => {
+          const list = retrievalList(report);
           const response = await fetchRetry(api(`/patients/${encodeURIComponent(request.patientId)}/compose`), {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
@@ -105,11 +159,18 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
             buffer = done ? '' : lines.pop()!;
             for (const line of lines.filter(Boolean)) {
               const event = composeEventSchema.parse(JSON.parse(line));
-              if (event.event === 'progress') report(event.message);
+              if (event.event === 'progress') {
+                report(event.message);
+                list.progress(event.message);
+              }
               // The header shows the detected stage while the cards are still being written
-              else if (event.event === 'stage') report({ stage: event.stage, label: event.label });
+              else if (event.event === 'stage') {
+                report({ stage: event.stage, label: event.label });
+                list.stage(event.label);
+              }
               else if (event.event === 'error') throw new Error(event.error);
               else {
+                list.done();
                 lastPayload.current = event.payload;
                 remember(event.payload.stages.flatMap((stage) => stage.records));
                 return event.payload;
@@ -167,31 +228,86 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     if (next.open && next.selected) queueMicrotask(() => syncPatient.current());
   }), [aida]);
 
-  // Proposes the stage the chart points to when it differs from the one shown, once per change
+  // Proposes the stage the chart points to when it differs from the one shown, once per change. When
+  // the chart points back to the stage shown, an earlier proposal is withdrawn.
   const propose = (detected: number) => {
     if (!aida) return;
     const current = aida.getState();
-    if (current.loading || detected === current.shownStage || proposed.current.get(current.patientId) === detected) return;
+    if (current.loading) return;
+    if (detected === current.shownStage) {
+      proposed.current.delete(current.patientId);
+      if (current.stage !== current.shownStage) aida.proposeStage(detected);
+      return;
+    }
+    if (proposed.current.get(current.patientId) === detected) return;
     proposed.current.set(current.patientId, detected);
     aida.proposeStage(detected);
   };
   const afterCompose = () => {
     if (lastPayload.current) propose(lastPayload.current.detectedStage);
   };
-  // After a checklist write the chart has changed; the stage may have too
-  async function checkStage() {
-    const id = latest.current.patientId;
-    if (!id) return;
+  // The stage the chart points to now, or null when the check failed or was overtaken
+  async function detectStage(id: string) {
     stageCheck.current?.abort();
     const abort = new AbortController();
     stageCheck.current = abort;
     try {
       const response = await fetchRetry(api(`/patients/${encodeURIComponent(id)}/stage`), { signal: abort.signal });
-      if (response.ok && latest.current.patientId === id) propose(((await response.json()) as { stage: number }).stage);
+      if (!response.ok || latest.current.patientId !== id) return null;
+      return ((await response.json()) as { stage: number }).stage;
     } catch {
-      // The proposal waits for the next composition
+      return null;
     }
   }
+  // After a checklist write the chart has changed; the stage may have too. A failed check leaves the
+  // proposal to the next composition.
+  async function checkStage() {
+    const id = latest.current.patientId;
+    if (!id) return;
+    const detected = await detectStage(id);
+    if (detected !== null) propose(detected);
+  }
+  // The chart changed in the EHR (the demo's stage menu). The stage is checked again: a new one is
+  // proposed, and the Regenerate it offers brings in the new data. At the same stage the sidebar
+  // regenerates, marking what changed in the chart. Frozen, both wait for Unfreeze.
+  async function refreshData() {
+    const id = staleData.current;
+    staleData.current = null;
+    if (!aida || !id || latest.current.patientId !== id) return;
+    const detected = await detectStage(id);
+    const current = aida.getState();
+    if (detected === null || latest.current.patientId !== id || current.patientId !== id) return;
+    if (current.loading) {
+      staleData.current = id;
+      return;
+    }
+    propose(detected);
+    if (detected !== current.shownStage || current.frozen) return;
+    sourceTab.current = null;
+    requested.current = { patientId: id, tab: latest.current.tab };
+    aida.load({ patientId: id, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
+  }
+  const chartChanged = (id: string) => {
+    proposed.current.delete(id);
+    if (!aida) return;
+    const current = aida.getState();
+    // A composition reading the old chart is stopped and asked for again once it has stopped
+    if (current.loading && requested.current?.patientId === id) {
+      if (aida.cancel()) interrupted.current = true;
+      return;
+    }
+    // Another patient's session: this patient's chart is read fresh when they are shown
+    if (current.patientId !== id) return;
+    if (current.frozen) aida.markStale();
+    staleData.current = id;
+    if (current.open && current.selected) void refreshData();
+  };
+  // The nurse changed a task in the EHR itself
+  const taskChanged = (taskId: string, done: boolean, timestamp: string | null) => {
+    if (!aida || aida.getState().patientId !== latest.current.patientId) return;
+    aida.setTask(taskId, done, timestamp);
+    void checkStage();
+  };
 
   // Loads the patient once the sidebar is shown: switching patients starts a new session, which stops
   // everything the previous patient's session was running. Before the screen is painted, so the
@@ -260,10 +376,13 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
       sourceTab.current = null;
       requested.current = { patientId: id, tab: latest.current.tab };
       aida.load({ patientId: id, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
+    } else if (staleData.current && staleData.current === latest.current.patientId) {
+      pendingTab.current = false;
+      void refreshData();
     } else if (pendingTab.current) applyTab();
   }, [state?.loading, shown]);
 
-  return { aida, state, nodes, shown };
+  return { aida, state, nodes, shown, chartChanged, taskChanged };
 }
 
 // Puts one of the component's nodes into the React tree here
