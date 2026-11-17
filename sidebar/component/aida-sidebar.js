@@ -25,7 +25,7 @@ export async function mountAidaSidebar(container,options={}){
  const $=selector=>root.querySelector(selector),e=value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
  const categories=CATEGORIES,asset=(node,name)=>{const entry=manifest[node+'-'+name];if(!entry)throw Error('Missing aida asset '+node+'-'+name);return new URL('assets/'+entry.file,base).href;};
  const icons={updatedNode:asset('405-1778','imgGroup7'),checked:asset('363-8580','imgProperty1Checked'),empty:asset('363-8580','imgProperty1No'),bullet:asset('363-9014','imgFrame170'),arrow:asset('363-8580','imgFrame143'),expand:asset('363-9127','imgEvaExpandFill'),ornament:asset('363-9127','imgGroup9'),complete:asset('363-9589','imgGroup'),tick:asset('363-9589','imgFrame84'),current:asset('363-9589','imgGroup2'),pending:asset('363-9589','imgGroup3')};
- const state={patient:{id:'',name:'',mrn:'',stages:[{label:'',records:[]}]},stage:0,shownStage:0,context:'overview',shownContext:'overview',cards:[],flags:{},hidden:[],extra:[],checks:{},frozen:false,stacked:false,expanded:[],menu:null,chart:{},dates:{},events:[],sidebarOpen:true,sidebarSelected:true,tagUpdated:false,stageNotice:null,regenerating:false,regenerationDone:false,regenerationStep:'',addOpen:false,addSelection:[],addOptions:[],externalOptions:[],loading:null,retrievalItems:[],retrievalStep:'',drag:null,normalHeights:{},updates:{},summaryIds:[],simulationRecords:[],detached:false};
+ const state={patient:{id:'',name:'',mrn:'',stages:[{label:'',records:[]}]},stage:0,shownStage:0,context:'overview',shownContext:'overview',cards:[],flags:{},hidden:[],extra:[],checks:{},frozen:false,stacked:false,expanded:[],menu:null,chart:{},dates:{},events:[],sidebarOpen:true,sidebarSelected:true,tagUpdated:false,stageNotice:null,regenerating:false,regenerationDone:false,regenerationStep:'',addOpen:false,addSelection:[],addOptions:[],externalOptions:[],tab:null,raw:null,optionalTopics:[],notFound:[],addPending:false,loading:null,retrievalItems:[],retrievalStep:'',drag:null,normalHeights:{},updates:{},summaryIds:[],simulationRecords:[],detached:false};
  const snapshot=(patient,index)=>patient.stages.slice(0,index+1).flatMap(s=>s.records);
 
 let rendering=false;
@@ -112,14 +112,37 @@ function installData(payload,{track=true}={}){
  const old=new Map(state.cards.map(c=>[c.id,c]));
  if(!same){state.flags={};state.hidden=[];state.extra=[];state.checks={};state.updates={};state.summaryIds=[];state.expanded=[];state.chart={};state.dates={};state.frozen=false;state.stageNotice=null;state.stacked=false;state.tagUpdated=false;state.simulationRecords=[];}
  if(same&&data.context===state.shownContext&&!state.regenerating){const incoming=new Map(data.cards.map(c=>[c.id,c]));data.cards=[...state.cards.filter(c=>incoming.has(c.id)).map(c=>incoming.get(c.id)),...data.cards.filter(c=>!old.has(c.id))];}
+ // aida: keep the composition as supplied, so Add Card can merge cards into it
+ state.raw=payload;state.optionalTopics=Array.isArray(payload.optionalTopics)?payload.optionalTopics:[];if(!same)state.notFound=[];
  state.patient=data.patient;state.stage=state.shownStage=data.stage;state.context=state.shownContext=data.context;state.cards=data.cards;state.externalOptions=data.optionalCards;
  if(same&&track)for(const card of data.cards){const previous=old.get(card.id);if(previous&&JSON.stringify(previous)!==JSON.stringify(card)){const fields=diffFields(previous,card);if(Object.values(fields).some(a=>a.length))recordChange(card,`${card.title} has updated information.`,card.records,fields);}}
 }
 function showDialog(title,body){const d=$('#dialog');d.innerHTML=`<div class="dialog-head"><h2>${e(title)}</h2><button data-action="close-dialog" aria-label="Close dialog">×</button></div>${body}`;if(!d.open)d.show();}
 function showSource(card,group){if(options.onSourceNavigate&&group){Promise.resolve().then(()=>options.onSourceNavigate({patientId:state.patient.id,title:group.label,sourceKey:group.key,recordIds:group.records.map(r=>r.id)})).catch(report);return;}showDialog('Source records',`<p class="dialog-sub">${e(state.patient.name)} · ${e(card.title)}</p>${card.records.map(r=>`<div class="source-record"><b>${e(r.label)}</b><p>${e(r.value)}${r.detail?' · '+e(r.detail):''}</p><small>${e(r.id)}${r.timestamp||r.date?' · '+stamp(r.timestamp||r.date):''}</small></div>`).join('')}`);}
-function showAdd(){if(state.loading||state.regenerating)return;state.addOptions=state.externalOptions.map(card=>({topic:card.title,card,records:card.records,exists:sorted().some(c=>c.id===card.id)}));state.addSelection=[];state.addOpen=true;state.menu=null;render();}
+function showAdd(){if(state.loading||state.regenerating)return;
+ // aida: optional topics are written on demand through requestCards; Not found stays visible and unavailable
+ state.addOptions=typeof options.requestCards==='function'?state.optionalTopics.map(o=>({topic:o.topic,records:o.available&&!state.notFound.includes(o.topic)?[o]:[],exists:false})):state.externalOptions.map(card=>({topic:card.title,card,records:card.records,exists:sorted().some(c=>c.id===card.id)}));state.addSelection=[];state.addOpen=true;state.menu=null;render();}
 function closeAdd(){state.addOpen=false;state.addSelection=[];render();$('.shell-footer [data-action=add]')?.focus({preventScroll:true});}
-function applyAdd(){for(const key of state.addSelection){if(key.startsWith('restore:')){const id=key.slice(8),card=state.hidden.find(c=>c.id===id);state.hidden=state.hidden.filter(c=>c.id!==id);if(card&&!state.cards.some(c=>c.id===id))state.cards.push(card);}else{const option=state.addOptions[+key.slice(6)];if(option&&!option.exists&&!state.cards.some(c=>c.id===option.card.id)){state.cards.push(option.card);state.extra.push(option.card.id);}}}closeAdd();}
+async function applyAdd(){
+ if(state.addPending)return;
+ for(const key of state.addSelection){if(key.startsWith('restore:')){const id=key.slice(8),card=state.hidden.find(c=>c.id===id);state.hidden=state.hidden.filter(c=>c.id!==id);if(card&&!state.cards.some(c=>c.id===id))state.cards.push(card);}else{const option=state.addOptions[+key.slice(6)];if(option?.card&&!option.exists&&!state.cards.some(c=>c.id===option.card.id)){state.cards.push(option.card);state.extra.push(option.card.id);}}}
+ // aida: topics go to the host, which writes source-backed cards for them; an existing card it extends is updated, not duplicated
+ const topics=state.addSelection.filter(key=>key.startsWith('topic:')).map(key=>state.addOptions[+key.slice(6)]).filter(o=>o&&!o.card).map(o=>o.topic);
+ if(topics.length&&typeof options.requestCards==='function'){
+  state.addPending=true;state.addSelection=state.addSelection.filter(key=>key.startsWith('topic:'));render();const patientId=state.patient.id;
+  try{
+   const result=await options.requestCards({patientId,context:state.shownContext,tab:state.tab,stage:state.shownStage,topics,existingCards:sorted().filter(c=>c.type!=='summary').map(c=>({id:c.id,title:c.title,about:c.about||c.title}))});
+   if(destroyed||state.patient.id!==patientId)return;
+   const notFound=Array.isArray(result?.notFound)?result.notFound:[];state.notFound=[...new Set([...state.notFound,...notFound])];
+   const incoming=Array.isArray(result?.cards)?result.cards:[];
+   if(incoming.length){const raw=state.raw,records=new Map(raw.stages[raw.stage].records.map(r=>[r.id,r]));for(const r of result.records||[])records.set(r.id,r);
+    installData({...raw,stages:raw.stages.map((s,i)=>i===raw.stage?{...s,records:[...records.values()]}:s),cards:[...raw.cards.map(c=>incoming.find(n=>n.id===c.id)||c),...incoming.filter(n=>!raw.cards.some(c=>c.id===n.id))]});
+    for(const card of incoming){state.hidden=state.hidden.filter(c=>c.id!==card.id);if(!state.extra.includes(card.id))state.extra.push(card.id);}}
+   state.addPending=false;
+   if(notFound.length){notify(`No source-backed information found for ${notFound.join(', ')}.`);showAdd();return;}
+  }catch(error){state.addPending=false;if(!destroyed){report(error);showAdd();}return;}
+ }
+ closeAdd();}
 function toggleFlag(id,key){state.flags[id]={...flag(id),[key]:!flag(id)[key]};state.menu=null;render();}
 const MOTION={notice:260,stack:380,progress:300,complete:650};
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -136,7 +159,7 @@ async function compose({initial=false,request={}}={}){
   if(!initial){await retractNotice();if(token!==currentRequest)return;state.stageNotice=null;}
   state.retrievalStep=state.regenerationStep='Retrieving patient records ...';render(false);
   if(!initial){await animateShell($('.regeneration-region'),[{height:'0px',opacity:0},{height:'86px',opacity:1}],MOTION.progress);await changeStackMode(true);}
-  const payload=await options.composeSidebar({patientId:state.patient.id,context:state.context,stage:state.stage,lockedCardIds:state.cards.filter(c=>flag(c.id).lock).map(c=>c.id),optionalCardIds:[...state.extra],...request},{signal:requestAbort.signal,report:progress});
+  const payload=await options.composeSidebar({patientId:state.patient.id,context:state.context,stage:state.stage,lockedCardIds:state.cards.filter(c=>flag(c.id).lock).map(c=>c.id),optionalCardIds:[...state.extra],/* aida: */tab:state.tab,initial,removedCardIds:state.hidden.map(c=>c.id),lockedCards:state.cards.filter(c=>flag(c.id).lock).map(c=>({id:c.id,title:c.title,about:c.about||c.title})),...request},{signal:requestAbort.signal,report:progress});
   if(destroyed||token!==currentRequest)return;
   installData(payload);state.loading=initial?null:'regenerate';state.regenerating=!initial;state.regenerationDone=true;state.regenerationStep='Information organized. Sidebar ready.';render(false);
   if(!initial){await pause(MOTION.complete);if(destroyed||token!==currentRequest)return;await animateShell($('.regeneration-region'),[{height:'86px',opacity:1},{height:'0px',opacity:0}],MOTION.progress);}
@@ -177,8 +200,10 @@ listen('change',ev=>{if(!ev.target.matches('[data-add-key]'))return;const key=ev
 listen('keydown',ev=>{if(ev.key==='Escape'&&state.addOpen){closeAdd();return;}if(ev.key==='Escape'&&$('#dialog').open){$('#dialog').close();return;}if(ev.key==='Escape'&&state.menu){state.menu=null;render();}if(['Enter',' '].includes(ev.key)&&ev.target.matches('.card')&&state.stacked&&!state.regenerating&&!state.addOpen){ev.preventDefault();toggleOpen(ev.target.dataset.cardId);render();}});
 const controller={
  setData(payload){if(state.loading||state.regenerating){++currentRequest;requestAbort?.abort();state.loading=null;state.regenerating=false;}installData(payload);render(false);},
- load(request={}){const next=request.patientId||state.patient.id,previous=state.patient.id||state.requestPatientId;if(next&&previous&&next!==previous){++currentRequest;requestAbort?.abort();state.patient={id:'',name:'',mrn:'',stages:[{label:'',records:[]}]};state.stage=state.shownStage=0;state.cards=[];state.flags={};state.hidden=[];state.extra=[];state.checks={};state.updates={};state.summaryIds=[];state.expanded=[];state.chart={};state.dates={};state.frozen=false;state.stageNotice=null;state.stacked=false;state.menu=null;state.addOpen=false;state.loading=null;state.regenerating=false;state.tagUpdated=false;state.externalOptions=[];state.simulationRecords=[];state.sidebarOpen=true;state.sidebarSelected=true;}state.requestPatientId=next;return compose({initial:!state.patient.id,request});},
- async setContext(context){if(!['overview','discharge'].includes(context))throw Error('Unknown information context');if(state.loading||state.regenerating)throw Error('Wait for the current request');if(context===state.context)return;state.context=context;if(state.frozen){emit();return;}await compose();},
+ load(request={}){const next=request.patientId||state.patient.id,previous=state.patient.id||state.requestPatientId;if(next&&previous&&next!==previous){++currentRequest;requestAbort?.abort();state.patient={id:'',name:'',mrn:'',stages:[{label:'',records:[]}]};state.stage=state.shownStage=0;state.cards=[];state.flags={};state.hidden=[];state.extra=[];state.checks={};state.updates={};state.summaryIds=[];state.expanded=[];state.chart={};state.dates={};state.frozen=false;state.stageNotice=null;state.stacked=false;state.menu=null;state.addOpen=false;state.loading=null;state.regenerating=false;state.tagUpdated=false;state.externalOptions=[];state.simulationRecords=[];state.sidebarOpen=true;state.sidebarSelected=true;}state.requestPatientId=next;/* aida: */if(request.tab)state.tab=request.tab;if(request.context)state.context=request.context;return compose({initial:!state.patient.id,request});},
+ async setContext(context,tab=state.tab){if(!['overview','discharge'].includes(context))throw Error('Unknown information context');if(state.loading||state.regenerating)throw Error('Wait for the current request');
+ // aida: any EHR tab change regenerates (Freeze holds it), not only a change of information context
+ const sameTab=JSON.stringify(tab)===JSON.stringify(state.tab);if(context===state.context&&sameTab)return;state.context=context;state.tab=tab;if(state.frozen){emit();return;}await compose();},
  proposeStage(index){if(!Number.isInteger(index)||!state.patient.stages[index])throw Error('Unknown proposed stage');if(state.loading||state.regenerating)throw Error('Wait for the current request');state.stage=index;if(!state.frozen)state.stageNotice={kind:'stage',target:index};render();},
  open(){state.sidebarOpen=true;state.sidebarSelected=true;state.tagUpdated=false;render();},close(){state.sidebarOpen=false;state.sidebarSelected=false;render();},
  setActive(active){state.sidebarSelected=Boolean(active);emit();},getState:publicState,getCards:()=>structuredClone(sorted()),
