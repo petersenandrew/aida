@@ -158,18 +158,46 @@ function repair(module: unknown): unknown {
     if (!entry || typeof entry !== 'object') return entry;
     const item: Loose = { sources: [], ...(entry as Loose) };
     if (type === 'calendar' && typeof item.date === 'string') item.date = item.date.slice(0, 10);
-    if (type === 'tracker' && typeof item.status === 'string') item.status = trackerStates[item.status.toLowerCase().replace(/\s+/g, '-')] ?? item.status;
+    if (type === 'tracker' && typeof item.status === 'string') {
+      const status = item.status.toLowerCase().replace(/\s+/g, '-');
+      item.status = trackerStates[status] ?? status;
+    }
+    // A number written where the template takes text, like a metric value of 84 for "84"
+    for (const [key, value] of Object.entries(item)) if (typeof value === 'number') item[key] = String(value);
     return item;
   }) };
 }
 
-// The modules that match a catalog component; the rest are logged and dropped
+// An Info Row card written with List items (a "title", or a "label" with no "value") is a List, the
+// label becoming the item's line. Not when the items are tasks ("done"): those belong in the checklist.
+function retype(module: unknown): unknown {
+  const { type, items } = (module ?? {}) as Loose;
+  if (type !== 'info' || !Array.isArray(items) || !items.length) return module;
+  const listItems = items.every((item) => item && typeof item === 'object' && ('title' in item || 'label' in item) && !('value' in item) && !('done' in item));
+  if (!listItems) return module;
+  return { ...(module as Loose), type: 'list', items: items.map(({ label, ...item }: Loose) => ({ title: label, ...item })) };
+}
+
+const describeIssues = (issues: z.ZodIssue[]) => issues.slice(0, 2).map((issue) => `${issue.path.join('.')} ${issue.message}`).join('; ');
+
+// The modules that match a catalog component; the rest are logged and dropped. When only some of a
+// module's items are malformed, those items are dropped and the rest of the card kept.
 function parseModules(ctx: ModuleContext, raw: unknown[]): UiComponent[] {
   return raw.flatMap((item, index) => {
-    const parsed = uiComponentSchema.safeParse(repair(withoutNulls(item)));
+    const module = retype(repair(withoutNulls(item)));
+    const name = String((item as { module?: unknown })?.module ?? `#${index + 1}`);
+    const parsed = uiComponentSchema.safeParse(module);
     if (parsed.success) return [parsed.data];
-    const name = (item as { module?: unknown })?.module ?? `#${index + 1}`;
-    ctx.warnings.push(`dropped module ${String(name)}: ${parsed.error.issues.slice(0, 2).map((issue) => `${issue.path.join('.')} ${issue.message}`).join('; ')}`);
+    const badItems = new Set(parsed.error.issues.map((issue) => (issue.path[0] === 'items' && typeof issue.path[1] === 'number' ? issue.path[1] : -1)));
+    const items = (module as Loose).items;
+    if (!badItems.has(-1) && Array.isArray(items)) {
+      const kept = uiComponentSchema.safeParse({ ...(module as Loose), items: items.filter((_entry, at) => !badItems.has(at)) });
+      if (kept.success) {
+        ctx.warnings.push(`${name}: dropped ${badItems.size} of ${items.length} malformed item(s): ${describeIssues(parsed.error.issues)}`);
+        return [kept.data];
+      }
+    }
+    ctx.warnings.push(`dropped module ${name}: ${describeIssues(parsed.error.issues)}`);
     return [];
   });
 }
@@ -231,14 +259,16 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, remove
   // Discharge Navigation always shows the EHR's discharge checklist, copied from the chart by the
   // server rather than written by the model: it is the EHR's own task list, kept in sync when ticked
   const own = checked.filter((component) => !lockedIds.includes(component.module));
+  // Counted before the server's checklist, which isn't the model's work
+  const written = own.length;
   const checklist = ctx.workflow === 'discharge' && !removed.includes(dischargeChecklistId) && !checked.some((component) => component.type === 'checklist') && ruleCard(ctx, dischargeChecklistId);
   if (checklist) own.unshift(...checkModules(ctx, [checklist]));
 
   // A small model sometimes leaves too few usable modules; rule-built ones fill the gap
-  if (own.length < minOwnUsable) {
-    const taken = [...removed, ...checked.map((component) => component.module)];
-    const extra = checkModules(ctx, fallbackView(ctx, taken, []).filter((component) => !taken.includes(component.module))).slice(0, minOwnUsable - own.length);
-    if (extra.length) ctx.warnings.push(`compose-view gave ${own.length} usable module(s); added rule-built ${extra.map((component) => component.module).join(', ')}`);
+  if (written < minOwnUsable) {
+    const taken = [...removed, ...checked.map((component) => component.module), ...own.map((component) => component.module)];
+    const extra = checkModules(ctx, fallbackView(ctx, taken, []).filter((component) => !taken.includes(component.module))).slice(0, minOwnUsable - written);
+    if (extra.length) ctx.warnings.push(`compose-view gave ${written} usable module(s); added rule-built ${extra.map((component) => component.module).join(', ')}`);
     own.push(...extra);
   }
 
