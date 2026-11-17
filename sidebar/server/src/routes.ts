@@ -129,7 +129,7 @@ export function createSidebarRouter(models: SidebarModels, { cacheViews = true }
       const { chart, snapshot, key, detecting, model } = await job.load();
       // A stage the nurse confirmed is composed for at once. On first load the stage is the
       // detected one: composing starts with the rules' estimate while the model judges it.
-      let ctx: ModuleContext = { snapshot, stage: stage === null ? ruleBasedStage(snapshot) : confirmed(snapshot, stage), workflow: context, tab, warnings: [] };
+      let ctx: ModuleContext = { snapshot, stage: stage === null ? ruleBasedStage(snapshot) : confirmed(snapshot, stage), workflow: context, tab, known: new Set(chartSources(chart).keys()), warnings: [] };
       if (stage === null) job.progress('Identifying care stage ...');
       const viewKey = JSON.stringify([patientId, context, tab.activity, tab.subtab, stage, [...removedCardIds].sort(), lockedCards]);
       const cached = cacheViews ? views.get(viewKey) : undefined;
@@ -173,7 +173,7 @@ export function createSidebarRouter(models: SidebarModels, { cacheViews = true }
     const { context, tab, stage, topics, existingCards } = parsed.data;
     handle(res, patientId, `add ${topics.join(', ')}`, async (job) => {
       const { chart, snapshot, model } = await job.load();
-      const ctx: ModuleContext = { snapshot, stage: confirmed(snapshot, stage), workflow: context, tab, warnings: [] };
+      const ctx: ModuleContext = { snapshot, stage: confirmed(snapshot, stage), workflow: context, tab, known: new Set(chartSources(chart).keys()), warnings: [] };
       const written = await Promise.all(topics.map((topic) => composeModule(model, ctx, topic, undefined, existingCards)));
       // Two topics can land on the same card; keep one
       const unique = written.filter((component, index): component is UiComponent => component !== null && written.findIndex((other) => other?.module === component.module) === index);

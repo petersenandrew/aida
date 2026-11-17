@@ -14,6 +14,8 @@ export type ModuleContext = {
   stage: StageAssessment;
   workflow: Workflow;
   tab: NurseContext;
+  // Every record id a fact may cite (sources.ts); a fact citing none of them is dropped
+  known: Set<string>;
   // Problems worth logging, such as a card dropped for an unresolved citation
   warnings: string[];
 };

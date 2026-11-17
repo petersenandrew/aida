@@ -101,7 +101,7 @@ const example = JSON.stringify({ modules: [
 ] });
 
 const rules = [
-  'Every patient fact must be in "chart" and cite the "id" of each record that directly states it, copied exactly. No source, no patient fact: leave out what you can\'t cite. Never present inference, estimates or general medical knowledge as recorded data. Never invent values, names, dates, ids or plans.',
+  'Every item\'s "sources" lists the "id" of each chart record that states it, copied exactly from "chart", e.g. "sources": ["anne-4-tsk-006"]. An item without "sources" is thrown away: no source, no patient fact. Never present inference, estimates or general medical knowledge as recorded data. Never invent values, names, dates, ids or plans.',
   '"module" is a short kebab-case id for the topic, like "discharge-barriers". "about" is the question the card answers, in under 12 words and without today\'s values, so it can be regenerated later: e.g. "Is the discharge order signed, when, and to where".',
   '"category" comes from the card\'s whole content and purpose, never its template or urgency: background, clinical, care, education, discharge, or updates for documented changes.',
   'The EHR already shows, outside the sidebar: patient name, sex, age, DOB, MRN, language, unit and bed, code status, isolation, allergies, admission date and hospital day, reason for admission, attending, expected discharge, care team and active problems. Don\'t spend a card only repeating these unchanged. Include them where a card needs them as context, a task depends on them, or they changed.',
@@ -287,15 +287,24 @@ export async function composeModule(model: ModelClient, ctx: ModuleContext, requ
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'module';
 
-// What the server checks in every generated card: ids are clean and unique. Citations are checked
-// afterwards for every card (resolveSources in sources.ts), and metric tiles take their values and
-// trends from the readings they cite (payload.ts).
-function checkModules(_ctx: ModuleContext, modules: UiComponent[]): UiComponent[] {
+// What the server checks in every generated card: ids are clean and unique, and every fact cites a
+// chart record. A citation to no record is removed, a fact left with none is dropped, and a card left
+// with no facts is omitted, here rather than later, so cards that won't survive don't count as usable
+// and rule-built ones take their place. Metric tiles take their values and trends from the readings
+// they cite (payload.ts).
+function checkModules(ctx: ModuleContext, modules: UiComponent[]): UiComponent[] {
   const seen = new Set<string>();
-  return modules.map((component) => {
+  return modules.flatMap((component) => {
+    const unknown = new Set<string>();
+    const items = component.items
+      .map((item) => ({ ...item, sources: item.sources.filter((ref) => ctx.known.has(ref) || !unknown.add(ref)) }))
+      .filter((item) => item.sources.length);
+    const dropped = component.items.length - items.length;
+    if (dropped) ctx.warnings.push(`${component.module}: dropped ${dropped} of ${component.items.length} fact(s) without a valid source${unknown.size ? ` (ids not in the chart: ${[...unknown].join(', ')})` : ''}`);
+    if (!items.length) return [];
     let id = slug(component.module);
     for (let n = 2; seen.has(id); n++) id = `${slug(component.module)}-${n}`;
     seen.add(id);
-    return { ...component, module: id };
+    return [{ ...component, module: id, items } as UiComponent];
   });
 }
