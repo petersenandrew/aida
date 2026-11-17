@@ -83,34 +83,23 @@ export function recordTimes(chart: PatientChart) {
   return times;
 }
 
-// Marks a fact new when a record it cites was charted after the chart time the nurse had already
-// seen. The server decides this, not the model, so "new" means new to this nurse: nothing is new
-// the first time they open the patient (seenThrough is null), and a result that comes back while
-// they work is. Each card's "updated" time is the newest record it cites.
-export function markNew(components: UiComponent[], times: Map<string, string>, seenThrough: string | null): UiComponent[] {
-  const fresh = (refs: string[]) => (seenThrough && refs.some((ref) => (times.get(ref) ?? '') > seenThrough) ? true : undefined);
-  return components.map((component) => {
-    const updatedAt = component.items.flatMap((item) => item.sources.map((ref) => times.get(ref) ?? '')).sort().at(-1) || undefined;
-    return { ...component, updatedAt, items: component.items.map((item) => ({ ...item, changed: fresh(item.sources) })) } as UiComponent;
-  });
-}
-
-// Checks every citation against the chart. Ids that match no record are removed, which leaves the
-// item flagged as unsourced in the sidebar rather than linking somewhere wrong.
+// Checks every citation against the chart. Ids that match no record are removed; a fact left with no
+// valid source is dropped (no source, no patient fact), and a card left with no facts is omitted.
 export function resolveSources(components: UiComponent[], index: Map<string, ChartSource>) {
-  const sources: Record<string, ChartSource> = {};
   const invalid: string[] = [];
-  let unsourced = 0;
-  const check = (refs: string[]) => {
-    const valid = refs.filter((ref) => {
-      const source = index.get(ref);
-      if (source) sources[ref] = source;
-      else invalid.push(ref);
-      return Boolean(source);
+  let dropped = 0;
+  const valid = (refs: string[]) => refs.filter((ref) => {
+    if (index.has(ref)) return true;
+    invalid.push(ref);
+    return false;
+  });
+  const resolved = components.flatMap((component) => {
+    const items = component.items.map((item) => ({ ...item, sources: valid(item.sources) })).filter((item) => {
+      if (item.sources.length) return true;
+      dropped += 1;
+      return false;
     });
-    if (valid.length === 0) unsourced += 1;
-    return valid;
-  };
-  const resolved = components.map((component) => ({ ...component, items: component.items.map((item) => ({ ...item, sources: check(item.sources) })) })) as UiComponent[];
-  return { components: resolved, sources, invalid, unsourced };
+    return items.length ? [{ ...component, items } as UiComponent] : [];
+  });
+  return { components: resolved, invalid, dropped };
 }

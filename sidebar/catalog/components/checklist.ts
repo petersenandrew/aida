@@ -3,8 +3,7 @@ import { card, item } from '../module';
 
 export const checklist = card('checklist', {
   items: z.array(item({
-    label: z.string().describe('One clear action.'),
+    title: z.string().describe('One clear task, as charted.'),
     done: z.boolean(),
-    detail: z.string().optional().describe('Owner, deadline or when it was done, e.g. "Case management · due 13:00" or "Completed today 09:41".'),
   })).min(1),
-}).describe('Actionable to-dos the nurse can tick off, with a progress ring. The nurse ticking an item only marks it in the sidebar; it does not change the chart.');
+}).describe('Checklist: tasks from chart.dischargeChecklist, each citing exactly its own task id. Ticking one writes to the EHR checklist, so use it for nothing else.');

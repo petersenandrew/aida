@@ -7,7 +7,6 @@
     "./sidebar": "./sidebar.ts"
   },
   "dependencies": {
-    "@app/sidebar-catalog": "*",
     "zod": "^3.25.76"
   }
 }
