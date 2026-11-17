@@ -107,6 +107,7 @@ Source-ID validation prevents missing/future citations. The EHR/selector must al
 - `setContext(context)`: request new composition unless frozen.
 - `proposeStage(index)`: open the dynamic care-stage notice; during Freeze it retains the proposal for the Unfreeze confirmation. Supply the named snapshot in `stages` first.
 - `open()`, `close()`, `setActive(boolean)`: EHR visibility/focus controls. Opening clears the yellow tag only; it does not mark card updates as read.
+- `cancel()` (aida patch): stop a running composition and keep the cards shown before it. Returns false when none was running. The host calls it when the sidebar is closed or hidden.
 - `resize(percent)`: clamp the panel to 33–50% of the EHR content region.
 - `getState()`, `getCards()`, `subscribe(callback)`: observe current state. `subscribe` returns an unsubscribe function.
 - `destroy()`: cancel requests, remove event listeners, unmount the component/tag/launcher and restore the panel's previous inline layout.

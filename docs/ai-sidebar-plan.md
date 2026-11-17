@@ -34,7 +34,7 @@ source link → onSourceNavigate → openSource (EHR tab)
 ```
 
 1. The EHR imports the component from `EHR_WEB_SIDEBAR_URL` and mounts it closed. Its tag sits in the compare pane's tab row, its launcher in the toolbar, its panel in the compare pane (33–50% of the content width).
-2. When the nurse opens aida, the host calls `load()` with the patient, the open tab and its information context (`workflowOf`: Discharge Navigation on Navigators › Discharge, Patient Overview elsewhere). A tab the nurse stays on for 300 ms calls `setContext(context, tab)`; Freeze holds it.
+2. When the nurse opens aida, the host calls `load()` with the patient, the open tab and its information context (`workflowOf`: Discharge Navigation on Navigators › Discharge, Patient Overview elsewhere). A tab the nurse stays on for 300 ms calls `setContext(context, tab)`; Freeze holds it. While the sidebar is closed or hidden, tab changes wait, and a composition in progress is cancelled (`cancel()`); when it's shown again it asks for the current tab's view, which the server answers from its cache when it has one.
 3. The component calls `composeSidebar`, which the host sends to `POST /compose` with the tab, the stage (null on first load), the locked cards and the removed card ids. Progress lines feed the component's retrieval feedback.
 4. The server answers with `{ patient, stages, stage, context, cards, optionalTopics, detectedStage }`. When `detectedStage` differs from the stage shown, the host calls `proposeStage()` once; the nurse decides through the "New care stage detected" notice.
 

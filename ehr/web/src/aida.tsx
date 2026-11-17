@@ -19,6 +19,8 @@ type AidaController = {
   open: () => void;
   close: () => void;
   setActive: (active: boolean) => void;
+  // Stops a running composition; false when none was running
+  cancel: () => boolean;
   getState: () => AidaState;
   subscribe: (callback: (state: AidaState) => void) => () => void;
   destroy: () => void;
@@ -60,6 +62,8 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   // A tab a source link opened: the sidebar stays on what it showed until the nurse moves on
   const sourceTab = useRef<NurseContext | null>(null);
   const pendingTab = useRef(false);
+  // A composition stopped because the sidebar was closed or hidden, to ask for again when it's shown
+  const interrupted = useRef(false);
 
   const api = (path: string) => `${sidebarUrl}/api/sidebar${latest.current.demo ? '/demo' : ''}${path}`;
   const remember = (list: PayloadRecord[]) => list.forEach((record) => records.current.set(record.id, record));
@@ -201,11 +205,27 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     const timer = window.setTimeout(applyTab, settleMs);
     return () => window.clearTimeout(timer);
   }, [aida, tab.activity, tab.subtab]);
+  // Closing or hiding the sidebar stops a composition in progress. When it's shown again it asks for
+  // the current tab's view, which the sidebar server answers from its cache when it has one.
+  const shown = Boolean(state?.open && state.selected);
   useEffect(() => {
-    if (state && !state.loading && state.open && state.selected && pendingTab.current) applyTab();
-  }, [state?.loading, state?.open, state?.selected]);
+    if (aida && !shown && aida.cancel()) interrupted.current = true;
+  }, [aida, shown]);
+  useEffect(() => {
+    if (!aida || !state || state.loading || !shown) return;
+    if (interrupted.current) {
+      interrupted.current = false;
+      pendingTab.current = false;
+      const current = aida.getState();
+      const { patientId: id } = latest.current;
+      // A new patient is loaded by the effect above
+      if (!id || current.loading || (current.patientId && current.patientId !== id)) return;
+      sourceTab.current = null;
+      aida.load({ patientId: id, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
+    } else if (pendingTab.current) applyTab();
+  }, [state?.loading, shown]);
 
-  return { aida, state, nodes, shown: Boolean(state?.open && state.selected) };
+  return { aida, state, nodes, shown };
 }
 
 // Puts one of the component's nodes into the React tree here

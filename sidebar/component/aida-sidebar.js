@@ -18,7 +18,7 @@ export async function mountAidaSidebar(container,options={}){
  const [manifest,baseCSS,shellCSS]=await Promise.all([fetchText('reference/asset-manifest.json').then(JSON.parse),fetchText('styles.css'),fetchText('sidebar-features.css'),loadFonts(base)]);
  const host=document.createElement('div');host.className='aida-sidebar-component';host.style.cssText='display:block;position:relative;width:100%;height:100%;min-height:0;contain:layout style;';container.append(host);
  const root=host.attachShadow({mode:'open'}),events=new AbortController(),listeners=new Set();
- let destroyed=false,requestAbort=null,currentRequest=0,toastTimer;
+ let destroyed=false,requestAbort=null,currentRequest=0,toastTimer;/* aida: whether the running composition stacked a flat view, to restore it on cancel */let flatBeforeCompose=false;
  const normalizeCSS=css=>css.replace(/url\(['"]?(\.\.?\/[^)'"\s]+)['"]?\)/g,(_,path)=>`url("${new URL(path,base)}")`).replace(/:root/g,':host').replace(/(?<![\/\w-])Rajdhani(?![-\w])/g,'AidaPanelRajdhani').replace(/(?<![\/\w-])Barlow(?![-\w])/g,'AidaPanelBarlow');
  const style=document.createElement('style');style.textContent=normalizeCSS(baseCSS+'\n'+shellCSS)+`\n:host{display:block;font:400 16px/normal AidaPanelBarlow,sans-serif;color:#2a2a2a}.embedded-sidebar{height:100%;width:100%;position:relative;overflow:hidden}.embedded-sidebar .shell-sidebar{position:absolute;inset:0;height:100%;width:100%;margin:0;border-radius:0}.embedded-sidebar #toast{position:absolute}.empty-context{padding:24px;color:#656262;font-size:14px}.embedded-sidebar dialog{position:absolute;max-height:calc(100% - 40px);width:calc(100% - 32px);margin:auto;z-index:20}.task[aria-busy=true]{opacity:.6;cursor:progress}`;root.append(style);
  const surface=document.createElement('section');surface.className='embedded-sidebar';surface.innerHTML='<div id="app"></div><dialog id="dialog" aria-label="Source records"></dialog><div id="toast" role="status" aria-live="polite"></div>';root.append(surface);
@@ -157,7 +157,7 @@ function progress(status){if(destroyed)return;if(typeof status==='string')state.
 async function compose({initial=false,request={}}={}){
  if(state.regenerating||state.loading)return;
  if(typeof options.composeSidebar!=='function')throw Error('Connect composeSidebar to your EHR data and selection service');
- cancelAdd(true);/* aida */const token=++currentRequest,restoreFlat=!state.stacked,wasFrozen=state.frozen;requestAbort=new AbortController();
+ cancelAdd(true);/* aida */const token=++currentRequest,restoreFlat=!state.stacked,wasFrozen=state.frozen;requestAbort=new AbortController();flatBeforeCompose=restoreFlat;
  state.loading=initial?'retrieve':'regenerate';state.regenerating=!initial;state.regenerationDone=false;state.addOpen=false;state.menu=null;
  try{
   if(!initial){await retractNotice();if(token!==currentRequest)return;state.stageNotice=null;}
@@ -210,6 +210,8 @@ const controller={
  // aida: any EHR tab change regenerates (Freeze holds it), not only a change of information context
  const sameTab=JSON.stringify(tab)===JSON.stringify(state.tab);if(context===state.context&&sameTab)return;state.context=context;state.tab=tab;if(state.frozen){emit();return;}await compose();},
  proposeStage(index){if(!Number.isInteger(index)||!state.patient.stages[index])throw Error('Unknown proposed stage');if(state.loading||state.regenerating)throw Error('Wait for the current request');state.stage=index;if(!state.frozen)state.stageNotice={kind:'stage',target:index};render();},
+ // aida: stops a running composition, keeping the cards shown before it, so a hidden sidebar composes nothing
+ cancel(){if(!state.loading&&!state.regenerating)return false;++currentRequest;requestAbort?.abort();if(state.regenerating&&flatBeforeCompose){state.stacked=false;state.expanded=[];}state.loading=null;state.regenerating=false;render(false);return true;},
  open(){state.sidebarOpen=true;state.sidebarSelected=true;state.tagUpdated=false;render();},close(){state.sidebarOpen=false;state.sidebarSelected=false;render();},
  setActive(active){state.sidebarSelected=Boolean(active);emit();},getState:publicState,getCards:()=>structuredClone(sorted()),
  subscribe(callback){listeners.add(callback);callback(publicState());return()=>listeners.delete(callback);},
