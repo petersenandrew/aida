@@ -101,3 +101,11 @@ body.embedded-sidebar{background:#f5f5f5;overflow:hidden}
 .embedded-sidebar .stacked .card:not(.expanded) .heading-block{gap:8px}
 .embedded-sidebar .ring,.embedded-sidebar .ring svg{width:82px;height:82px}
 .embedded-sidebar .care-stage{font-size:14px}
+/* aida: Add Card writing cards in the background, with Cancel */
+.add-pending{flex:none;display:flex;align-items:center;gap:10px;margin:16px 16px 0;padding:10px 12px 10px 16px;border-radius:12px;background:#f4efff;font:500 14px/18px Barlow;color:#3d3d3d}
+.add-pending-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#7500c0;animation:add-pending-pulse 1.8s ease-in-out infinite}
+.add-pending-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.add-pending button{flex:none;border:1px solid #c2a3ff;border-radius:8px;background:#fff;color:#7500c0;font:600 13px Barlow;padding:4px 12px;cursor:pointer}
+.add-pending button:hover,.add-pending button:focus-visible{background:#7500c0;border-color:#7500c0;color:#fff}
+@keyframes add-pending-pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.add-pending-dot{animation:none}}

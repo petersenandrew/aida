@@ -25,7 +25,7 @@ export async function mountAidaSidebar(container,options={}){
  const $=selector=>root.querySelector(selector),e=value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
  const categories=CATEGORIES,asset=(node,name)=>{const entry=manifest[node+'-'+name];if(!entry)throw Error('Missing aida asset '+node+'-'+name);return new URL('assets/'+entry.file,base).href;};
  const icons={updatedNode:asset('405-1778','imgGroup7'),checked:asset('363-8580','imgProperty1Checked'),empty:asset('363-8580','imgProperty1No'),bullet:asset('363-9014','imgFrame170'),arrow:asset('363-8580','imgFrame143'),expand:asset('363-9127','imgEvaExpandFill'),ornament:asset('363-9127','imgGroup9'),complete:asset('363-9589','imgGroup'),tick:asset('363-9589','imgFrame84'),current:asset('363-9589','imgGroup2'),pending:asset('363-9589','imgGroup3')};
- const state={patient:{id:'',name:'',mrn:'',stages:[{label:'',records:[]}]},stage:0,shownStage:0,context:'overview',shownContext:'overview',cards:[],flags:{},hidden:[],extra:[],checks:{},frozen:false,stacked:false,expanded:[],menu:null,chart:{},dates:{},events:[],sidebarOpen:true,sidebarSelected:true,tagUpdated:false,stageNotice:null,regenerating:false,regenerationDone:false,regenerationStep:'',addOpen:false,addSelection:[],addOptions:[],externalOptions:[],tab:null,raw:null,optionalTopics:[],notFound:[],addPending:false,loading:null,retrievalItems:[],retrievalStep:'',drag:null,normalHeights:{},updates:{},summaryIds:[],simulationRecords:[],detached:false};
+ const state={patient:{id:'',name:'',mrn:'',stages:[{label:'',records:[]}]},stage:0,shownStage:0,context:'overview',shownContext:'overview',cards:[],flags:{},hidden:[],extra:[],checks:{},frozen:false,stacked:false,expanded:[],menu:null,chart:{},dates:{},events:[],sidebarOpen:true,sidebarSelected:true,tagUpdated:false,stageNotice:null,regenerating:false,regenerationDone:false,regenerationStep:'',addOpen:false,addSelection:[],addOptions:[],externalOptions:[],tab:null,raw:null,optionalTopics:[],notFound:[],addPending:false,addAbort:null,addingTopics:[],loading:null,retrievalItems:[],retrievalStep:'',drag:null,normalHeights:{},updates:{},summaryIds:[],simulationRecords:[],detached:false};
  const snapshot=(patient,index)=>patient.stages.slice(0,index+1).flatMap(s=>s.records);
 
 let rendering=false;
@@ -126,23 +126,27 @@ function closeAdd(){state.addOpen=false;state.addSelection=[];render();$('.shell
 async function applyAdd(){
  if(state.addPending)return;
  for(const key of state.addSelection){if(key.startsWith('restore:')){const id=key.slice(8),card=state.hidden.find(c=>c.id===id);state.hidden=state.hidden.filter(c=>c.id!==id);if(card&&!state.cards.some(c=>c.id===id))state.cards.push(card);}else{const option=state.addOptions[+key.slice(6)];if(option?.card&&!option.exists&&!state.cards.some(c=>c.id===option.card.id)){state.cards.push(option.card);state.extra.push(option.card.id);}}}
- // aida: topics go to the host, which writes source-backed cards for them; an existing card it extends is updated, not duplicated
+ // aida: topics go to the host, which writes source-backed cards for them; an existing card it extends is updated, not duplicated.
+ // The overlay closes at once and the cards are written in the background, with a Cancel in the pending strip.
  const topics=state.addSelection.filter(key=>key.startsWith('topic:')).map(key=>state.addOptions[+key.slice(6)]).filter(o=>o&&!o.card).map(o=>o.topic);
- if(topics.length&&typeof options.requestCards==='function'){
-  state.addPending=true;state.addSelection=state.addSelection.filter(key=>key.startsWith('topic:'));render();const patientId=state.patient.id;
-  try{
-   const result=await options.requestCards({patientId,context:state.shownContext,tab:state.tab,stage:state.shownStage,topics,existingCards:sorted().filter(c=>c.type!=='summary').map(c=>({id:c.id,title:c.title,about:c.about||c.title}))});
-   if(destroyed||state.patient.id!==patientId)return;
-   const notFound=Array.isArray(result?.notFound)?result.notFound:[];state.notFound=[...new Set([...state.notFound,...notFound])];
-   const incoming=Array.isArray(result?.cards)?result.cards:[];
-   if(incoming.length){const raw=state.raw,records=new Map(raw.stages[raw.stage].records.map(r=>[r.id,r]));for(const r of result.records||[])records.set(r.id,r);
-    installData({...raw,stages:raw.stages.map((s,i)=>i===raw.stage?{...s,records:[...records.values()]}:s),cards:[...raw.cards.map(c=>incoming.find(n=>n.id===c.id)||c),...incoming.filter(n=>!raw.cards.some(c=>c.id===n.id))]});
-    for(const card of incoming){state.hidden=state.hidden.filter(c=>c.id!==card.id);if(!state.extra.includes(card.id))state.extra.push(card.id);}}
-   state.addPending=false;
-   if(notFound.length){notify(`No source-backed information found for ${notFound.join(', ')}.`);showAdd();return;}
-  }catch(error){state.addPending=false;if(!destroyed){report(error);showAdd();}return;}
- }
- closeAdd();}
+ closeAdd();
+ if(!topics.length||typeof options.requestCards!=='function')return;
+ const abort=new AbortController(),patientId=state.patient.id;
+ state.addPending=true;state.addAbort=abort;state.addingTopics=topics;render();
+ try{
+  const result=await options.requestCards({patientId,context:state.shownContext,tab:state.tab,stage:state.shownStage,topics,existingCards:sorted().filter(c=>c.type!=='summary').map(c=>({id:c.id,title:c.title,about:c.about||c.title})),signal:abort.signal});
+  if(abort.signal.aborted||destroyed||state.patient.id!==patientId)return;
+  const notFound=Array.isArray(result?.notFound)?result.notFound:[];state.notFound=[...new Set([...state.notFound,...notFound])];
+  const incoming=Array.isArray(result?.cards)?result.cards:[];
+  if(incoming.length){const raw=state.raw,records=new Map(raw.stages[raw.stage].records.map(r=>[r.id,r]));for(const r of result.records||[])records.set(r.id,r);
+   installData({...raw,stages:raw.stages.map((s,i)=>i===raw.stage?{...s,records:[...records.values()]}:s),cards:[...raw.cards.map(c=>incoming.find(n=>n.id===c.id)||c),...incoming.filter(n=>!raw.cards.some(c=>c.id===n.id))]});
+   for(const card of incoming){state.hidden=state.hidden.filter(c=>c.id!==card.id);if(!state.extra.includes(card.id))state.extra.push(card.id);}}
+  if(notFound.length)notify(`No source-backed information found for ${notFound.join(', ')}.`);
+ }catch(error){if(!abort.signal.aborted&&!destroyed)report(error);}
+ finally{if(state.addAbort===abort){state.addPending=false;state.addAbort=null;state.addingTopics=[];render();}}
+}
+// aida: stops writing Add Card cards; nothing from the request is applied
+function cancelAdd(quiet=false){if(!state.addAbort)return;state.addAbort.abort();state.addPending=false;state.addAbort=null;state.addingTopics=[];if(!quiet){notify('Adding cards cancelled.');render();}}
 function toggleFlag(id,key){state.flags[id]={...flag(id),[key]:!flag(id)[key]};state.menu=null;render();}
 const MOTION={notice:260,stack:380,progress:300,complete:650};
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -153,7 +157,7 @@ function progress(status){if(destroyed)return;if(typeof status==='string')state.
 async function compose({initial=false,request={}}={}){
  if(state.regenerating||state.loading)return;
  if(typeof options.composeSidebar!=='function')throw Error('Connect composeSidebar to your EHR data and selection service');
- const token=++currentRequest,restoreFlat=!state.stacked,wasFrozen=state.frozen;requestAbort=new AbortController();
+ cancelAdd(true);/* aida */const token=++currentRequest,restoreFlat=!state.stacked,wasFrozen=state.frozen;requestAbort=new AbortController();
  state.loading=initial?'retrieve':'regenerate';state.regenerating=!initial;state.regenerationDone=false;state.addOpen=false;state.menu=null;
  try{
   if(!initial){await retractNotice();if(token!==currentRequest)return;state.stageNotice=null;}
@@ -172,13 +176,14 @@ async function changeTask(card,id){const task=card.tasks.find(t=>t.id===id),old=
  try{const result=await options.onChecklistChange(detail);if(!result||typeof result.done!=='boolean')throw Error('EHR acknowledgement must include a boolean done state');if(destroyed||state.patient.id!==detail.patientId)return;state.checks[id]={done:result.done,local:true,origin:result.origin||null,at:result.timestamp?stamp(result.timestamp):''};recordChange(card,`${task.title} was updated.`,[task.source],{tasks:[task.title]});render();}catch(error){if(!destroyed&&state.patient.id===detail.patientId){render();report(error);}}
 }
 function listen(type,handler,extra={}){root.addEventListener(type,handler,{...extra,signal:events.signal});}
+document.addEventListener('pointerdown',ev=>{if(state.addOpen&&!ev.composedPath().includes(host))closeAdd();},{signal:events.signal});/* aida */
 listen('click',ev=>{const card=ev.target.closest('.card');if(!card||state.drag||state.regenerating||state.addOpen)return;const action=ev.target.closest('[data-action]')?.dataset.action;if(['menu','pin','lock','remove'].includes(action))return;if(!state.stacked||state.expanded.includes(card.dataset.cardId))startReview(card.dataset.cardId);},{capture:true});
 listen('pointerout',ev=>{if(state.drag||rendering||state.regenerating||state.addOpen)return;const card=ev.target.closest?.('.card'),next=ev.relatedTarget?.closest?.('.card');if(card?.isConnected&&card.dataset.cardId!==next?.dataset.cardId)finishReview(card.dataset.cardId);});
 listen('focusout',ev=>{if(state.drag||rendering||state.regenerating||state.addOpen)return;const card=ev.target.closest?.('.card'),next=ev.relatedTarget?.closest?.('.card');if(card?.isConnected&&card.dataset.cardId!==next?.dataset.cardId)finishReview(card.dataset.cardId);});
 listen('pointermove',ev=>{if(state.drag||rendering||state.regenerating||state.addOpen)return;const id=ev.target.closest('.card')?.dataset.cardId;for(const [key,update] of Object.entries(state.updates))if(key!==id&&!update.read&&update.reviewVersion===update.version)finishReview(key);});
-listen('click',async ev=>{try{const button=ev.target.closest('[data-action]');if(!button){const c=ev.target.closest('.card');if(c&&state.stacked&&!state.regenerating&&!state.addOpen&&!ev.target.closest('.card-body,.card-footer')&&Date.now()>(state.ignoreClickUntil||0)){toggleOpen(c.dataset.cardId);render();}return;}
+listen('click',async ev=>{try{/* aida: a click outside the Add panel closes it */if(state.addOpen&&!ev.target.closest('.add-panel')&&!ev.target.closest('[data-action=add]')){closeAdd();if(ev.target.closest('.add-overlay'))return;}const button=ev.target.closest('[data-action]');if(!button){const c=ev.target.closest('.card');if(c&&state.stacked&&!state.regenerating&&!state.addOpen&&!ev.target.closest('.card-body,.card-footer')&&Date.now()>(state.ignoreClickUntil||0)){toggleOpen(c.dataset.cardId);render();}return;}
  const action=button.dataset.action,id=button.dataset.id,card=sorted().find(c=>c.id===button.dataset.card);
- if(action==='close-dialog'){$('#dialog').close();return;}if(state.regenerating||state.loading)return;
+ if(action==='close-dialog'){$('#dialog').close();return;}if(action==='cancel-add'){cancelAdd();return;}if(state.regenerating||state.loading)return;
  if(action==='menu'){state.menu=state.menu===card.id?null:card.id;render();}
  else if(action==='pin'||action==='lock')toggleFlag(card.id,action);
  else if(action==='remove'){state.hidden.push(card);state.menu=null;render();}

@@ -75,7 +75,7 @@ The demo has two patients, each seeded at all four stages (`ehr/server/data/seed
 
 ## Add Card
 
-The Add Card list shows the context's optional topics (Value below 2) and the cards the nurse removed. A topic is available when a rule-built card on it has data; otherwise it shows Not found. Picking topics calls `requestCards`, which the host sends to `POST /cards`: one `composeModule` call per topic, told which cards are already shown so it doesn't repeat them. The component merges the returned cards into the current composition (an existing card with the same id is updated) without regenerating the rest or leaving Freeze.
+The Add Card list shows the context's optional topics (Value below 2) and the cards the nurse removed. A topic is available when a rule-built card on it has data; otherwise it shows Not found. Picking topics calls `requestCards`, which the host sends to `POST /cards`: one `composeModule` call per topic, told which cards are already shown so it doesn't repeat them. The overlay closes at once (a click outside it also closes it, like Back) and a strip above the cards shows what is being added, with Cancel, which drops the request and its model calls. The component merges the returned cards into the current composition (an existing card with the same id is updated) without regenerating the rest or leaving Freeze.
 
 ## Card controls
 

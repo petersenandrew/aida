@@ -24,7 +24,7 @@ type AidaController = {
   destroy: () => void;
 };
 type ComposeRequest = { patientId: string; context: 'overview' | 'discharge'; tab: NurseContext | null; stage: number; initial: boolean; lockedCards: { id: string; title: string; about: string }[]; removedCardIds: string[] };
-type CardsRequest = { patientId: string; context: 'overview' | 'discharge'; tab: NurseContext | null; stage: number; topics: string[]; existingCards: { id: string; title: string; about: string }[] };
+type CardsRequest = { patientId: string; context: 'overview' | 'discharge'; tab: NurseContext | null; stage: number; topics: string[]; existingCards: { id: string; title: string; about: string }[]; signal: AbortSignal };
 type TaskAck = { done: boolean; timestamp: string; origin: 'Sidebar' };
 
 type Options = {
@@ -109,6 +109,8 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ context: request.context, tab: request.tab ?? latest.current.tab, stage: request.stage, topics: request.topics, existingCards: request.existingCards }),
+            // Cancel in the sidebar drops the request, which stops the server's model calls
+            signal: request.signal,
           });
           if (!response.ok) throw new Error('Could not retrieve the selected information');
           const result = await response.json() as CardsResponse;
