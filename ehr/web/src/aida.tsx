@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { NurseContext } from '@app/contracts';
 import { composeEventSchema, workflowOf, type CardsResponse, type PayloadRecord, type SidebarPayload } from '@app/contracts/sidebar';
 
@@ -157,7 +157,12 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     };
   }, [nodes]);
 
-  useEffect(() => aida?.subscribe((next) => setState({ ...next })), [aida]);
+  // The component can show itself before React re-renders (its own launcher), so the patient is
+  // checked as it reports the change too; a microtask still runs before the screen is painted
+  useEffect(() => aida?.subscribe((next) => {
+    setState({ ...next });
+    if (next.open && next.selected) queueMicrotask(() => syncPatient.current());
+  }), [aida]);
 
   // Proposes the stage the chart points to when it differs from the one shown, once per change
   const propose = (detected: number) => {
@@ -186,14 +191,21 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   }
 
   // Loads the patient once the sidebar is shown: switching patients starts a new session, which stops
-  // everything the previous patient's session was running
+  // everything the previous patient's session was running. Before the screen is painted, so the
+  // previous patient's cards never show beside the new patient.
   const shown = Boolean(state?.open && state.selected);
-  useEffect(() => {
-    if (!aida || !shown || !patientId || aida.getState().patientId === patientId) return;
+  const syncPatient = useRef(() => {});
+  syncPatient.current = () => {
+    const id = latest.current.patientId;
+    if (!aida || !id) return;
+    const current = aida.getState();
+    // Shown, holding another patient, and not already loading this one
+    if (!current.open || !current.selected || current.patientId === id || (current.loading && requested.current?.patientId === id)) return;
     sourceTab.current = null;
-    requested.current = { patientId, tab: latest.current.tab };
-    aida.load({ patientId, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
-  }, [aida, shown, patientId]);
+    requested.current = { patientId: id, tab: latest.current.tab };
+    aida.load({ patientId: id, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
+  };
+  useLayoutEffect(() => syncPatient.current(), [aida, shown, patientId]);
 
   // Follows the nurse's tab once it settles, and the latest tab always wins: a composition still
   // running for an earlier tab is cancelled, including a patient's first load. A tab a source link

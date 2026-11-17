@@ -90,8 +90,9 @@ export function EhrPage() {
   const [demo, setDemo] = useState(false);
   // The AI sidebar: its tag sits in the compare pane's tab row, its panel in the compare pane
   const { aida, nodes: aidaNodes, shown: aidaShown } = useAida({
-    // Not the previous patient's chart while the selected one is still loading
-    patientId: chart && !showPatientList && chart.patient.id === selectedId ? chart.patient.id : null,
+    // The selected patient at once, not after their chart arrives: the sidebar server reads the chart
+    // itself, and the sidebar mustn't keep showing the previous patient meanwhile
+    patientId: !showPatientList && selectedId ? selectedId : null,
     tab: nurseContext,
     demo,
     onOpenSource: (location, recordId) => openSource(location, recordId),
