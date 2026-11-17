@@ -128,13 +128,18 @@ export function createSidebarRouter(models: SidebarModels, { cacheViews = true }
       job.progress('Retrieving patient records ...');
       const { chart, snapshot, key, detecting, model } = await job.load();
       // A stage the nurse confirmed is composed for at once. On first load the stage is the
-      // detected one: composing starts with the rules' estimate while the model judges it.
-      let ctx: ModuleContext = { snapshot, stage: stage === null ? ruleBasedStage(snapshot) : confirmed(snapshot, stage), workflow: context, tab, known: new Set(chartSources(chart).keys()), warnings: [] };
-      if (stage === null) job.progress('Identifying care stage ...');
-      const viewKey = JSON.stringify([patientId, context, tab.activity, tab.subtab, stage, [...removedCardIds].sort(), lockedCards]);
+      // detected one: composing starts with the rules' estimate while the model judges it. A patient
+      // seen before, with the chart unchanged, already has its detected stage, so the first load
+      // can be answered from the cache too.
+      const known = stages.get(patientId);
+      const seen = stage === null && known?.key === key ? known.stage : null;
+      let ctx: ModuleContext = { snapshot, stage: stage !== null ? confirmed(snapshot, stage) : seen ?? ruleBasedStage(snapshot), workflow: context, tab, known: new Set(chartSources(chart).keys()), warnings: [] };
+      if (stage === null && !seen) job.progress('Identifying care stage ...');
+      const viewStage = stage ?? (seen ? stageIndex(seen) : null);
+      const viewKey = JSON.stringify([patientId, context, tab.activity, tab.subtab, viewStage, [...removedCardIds].sort(), lockedCards]);
       const cached = cacheViews ? views.get(viewKey) : undefined;
       let components: UiComponent[];
-      if (cached?.key === key && stage !== null) {
+      if (cached?.key === key && viewStage !== null) {
         components = cached.components;
         record(job.steps, job.label, { task: 'compose-view', model: model.id, cached: true, ms: 0 });
       } else {

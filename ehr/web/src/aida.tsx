@@ -64,6 +64,9 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   const pendingTab = useRef(false);
   // A composition stopped because the sidebar was closed or hidden, to ask for again when it's shown
   const interrupted = useRef(false);
+  // The stage check after a checklist write, stopped when the nurse switches patients
+  const stageCheck = useRef<AbortController | null>(null);
+  useEffect(() => () => stageCheck.current?.abort(), [patientId]);
 
   const api = (path: string) => `${sidebarUrl}/api/sidebar${latest.current.demo ? '/demo' : ''}${path}`;
   const remember = (list: PayloadRecord[]) => list.forEach((record) => records.current.set(record.id, record));
@@ -167,21 +170,25 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   async function checkStage() {
     const id = latest.current.patientId;
     if (!id) return;
+    stageCheck.current?.abort();
+    const abort = new AbortController();
+    stageCheck.current = abort;
     try {
-      const response = await fetch(api(`/patients/${encodeURIComponent(id)}/stage`));
+      const response = await fetch(api(`/patients/${encodeURIComponent(id)}/stage`), { signal: abort.signal });
       if (response.ok && latest.current.patientId === id) propose(((await response.json()) as { stage: number }).stage);
     } catch {
       // The proposal waits for the next composition
     }
   }
 
-  // Loads the patient once the sidebar is open: switching patients starts a new session
-  const open = Boolean(state?.open);
+  // Loads the patient once the sidebar is shown: switching patients starts a new session, which stops
+  // everything the previous patient's session was running
+  const shown = Boolean(state?.open && state.selected);
   useEffect(() => {
-    if (!aida || !open || !patientId || aida.getState().patientId === patientId) return;
+    if (!aida || !shown || !patientId || aida.getState().patientId === patientId) return;
     sourceTab.current = null;
     aida.load({ patientId, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
-  }, [aida, open, patientId]);
+  }, [aida, shown, patientId]);
 
   // Follows the nurse's tab once it settles. A tab a source link opened is skipped; a change while
   // the sidebar is busy waits for it, and one while it is closed or hidden waits until it is shown,
@@ -207,7 +214,6 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   }, [aida, tab.activity, tab.subtab]);
   // Closing or hiding the sidebar stops a composition in progress. When it's shown again it asks for
   // the current tab's view, which the sidebar server answers from its cache when it has one.
-  const shown = Boolean(state?.open && state.selected);
   useEffect(() => {
     if (aida && !shown && aida.cancel()) interrupted.current = true;
   }, [aida, shown]);
