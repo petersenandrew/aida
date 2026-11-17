@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Check box">
+<mask id="stroke0_0_30" fill="white">
+<path d="M1 11.4C1 5.65636 5.65636 1 11.4 1C17.1436 1 21.8 5.65636 21.8 11.4C21.8 17.1436 17.1436 21.8 11.4 21.8C5.65636 21.8 1 17.1436 1 11.4Z"/>
+</mask>
+<path id="Vector" d="M11.4 1C5.65636 1 1 5.65636 1 11.4C1 17.1436 5.65636 21.8 11.4 21.8C17.1436 21.8 21.8 17.1436 21.8 11.4C21.8 5.65636 17.1436 1 11.4 1Z" stroke-width="4" stroke="#ACACAC" mask="url(#stroke0_0_30)"/>
+</g>
+</svg>
