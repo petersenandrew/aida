@@ -122,8 +122,14 @@ export class SqliteEhrRepo implements EhrRepo {
   }
 
   async updateTask(patientId: string, taskId: string, completed: boolean, practitionerId: string): Promise<Task | null> {
+    // Stamped on the patient's chart clock (their latest charted time, zoneless like the rest of the
+    // chart), so a task done in the demo reads as done "now" for that stay, not on today's date
+    const { now } = this.db.prepare(`SELECT MAX(at) AS now FROM (
+      SELECT effective_at AS at FROM observations WHERE patient_id = ?1
+      UNION ALL SELECT administered_at FROM administrations WHERE patient_id = ?1 AND administered_at IS NOT NULL
+      UNION ALL SELECT created_at FROM notes WHERE patient_id = ?1)`).get(patientId) as { now: string | null };
     const result = this.db.prepare('UPDATE tasks SET completed = ?, completed_by = ?, completed_at = ? WHERE id = ? AND patient_id = ?')
-      .run(completed ? 1 : 0, completed ? practitionerId : null, completed ? new Date().toISOString() : null, taskId, patientId);
+      .run(completed ? 1 : 0, completed ? practitionerId : null, completed ? now ?? new Date().toISOString().slice(0, 19) : null, taskId, patientId);
     if (result.changes === 0) return null;
     const row = this.db.prepare('SELECT * FROM tasks WHERE id = ? AND patient_id = ?').get(taskId, patientId) as Row;
     return taskSchema.parse({ id: row.id, patientId: row.patient_id, label: row.label, completed: Boolean(row.completed), completedBy: row.completed_by, completedAt: row.completed_at });
