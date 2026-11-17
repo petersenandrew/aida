@@ -86,7 +86,7 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
         launcherContainer: nodes.launcher,
         // The EHR's compare pane owns the width (33–50% while aida shows)
         manageLayout: false,
-        composeSidebar: async (request: ComposeRequest, { signal, report }: { signal: AbortSignal; report: (status: string) => void }) => {
+        composeSidebar: async (request: ComposeRequest, { signal, report }: { signal: AbortSignal; report: (status: string | { stage: number; label: string }) => void }) => {
           const response = await fetch(api(`/patients/${encodeURIComponent(request.patientId)}/compose`), {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
@@ -105,6 +105,8 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
             for (const line of lines.filter(Boolean)) {
               const event = composeEventSchema.parse(JSON.parse(line));
               if (event.event === 'progress') report(event.message);
+              // The header shows the detected stage while the cards are still being written
+              else if (event.event === 'stage') report({ stage: event.stage, label: event.label });
               else if (event.event === 'error') throw new Error(event.error);
               else {
                 lastPayload.current = event.payload;

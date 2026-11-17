@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Router, type Response } from 'express';
 import type { NurseContext, PatientChart } from '@app/contracts';
-import { cardsRequestSchema, cardsResponseSchema, composeRequestSchema, dischargeStages, sidebarPayloadSchema, type DebugStep, type LockedCard, type StageAssessment } from '@app/contracts/sidebar';
+import { cardsRequestSchema, cardsResponseSchema, composeRequestSchema, dischargeStageLabels, dischargeStages, sidebarPayloadSchema, type DebugStep, type LockedCard, type StageAssessment } from '@app/contracts/sidebar';
 import type { UiComponent } from '@app/sidebar-catalog';
 import { composeModule, composeView, firstThenRest } from './composeView';
 import { debugEnabled, record, traced } from './debug';
@@ -69,6 +69,9 @@ export function createSidebarRouter(models: SidebarModels, { cacheViews = true }
       progress: (message) => {
         if (stream) res.write(`${JSON.stringify({ event: 'progress', message })}\n`);
       },
+      stage: (assessment) => {
+        if (stream && !res.writableEnded && !cancel.signal.aborted) res.write(`${JSON.stringify({ event: 'stage', stage: stageIndex(assessment), label: dischargeStageLabels[assessment.stage] })}\n`);
+      },
       load: async () => {
         const [chart, practitioners] = await Promise.all([ehrClient.getPatientChart(patientId), ehrClient.getPractitioners()]);
         const snapshot = toSnapshot(chart, practitioners);
@@ -135,6 +138,9 @@ export function createSidebarRouter(models: SidebarModels, { cacheViews = true }
       const seen = stage === null && known?.key === key ? known.stage : null;
       let ctx: ModuleContext = { snapshot, stage: stage !== null ? confirmed(snapshot, stage) : seen ?? ruleBasedStage(snapshot), workflow: context, tab, known: new Set(chartSources(chart).keys()), warnings: [] };
       if (stage === null && !seen) job.progress('Identifying care stage ...');
+      // On a first load the header shows the stage as soon as it's detected, before the cards
+      if (seen) job.stage(seen);
+      else if (stage === null) detecting.then(job.stage, () => {});
       const viewStage = stage ?? (seen ? stageIndex(seen) : null);
       const viewKey = JSON.stringify([patientId, context, tab.activity, tab.subtab, viewStage, [...removedCardIds].sort(), lockedCards]);
       const cached = cacheViews ? views.get(viewKey) : undefined;
@@ -204,6 +210,8 @@ type Job = {
   label: string;
   // A progress line for the component's retrieval feedback; dropped when the request isn't streamed
   progress: (message: string) => void;
+  // The detected care stage, for the component's header while the cards are still being written
+  stage: (assessment: StageAssessment) => void;
   load: () => Promise<{ chart: PatientChart; snapshot: PatientSnapshot; key: string; detecting: Promise<StageAssessment>; model: ModelClient }>;
 };
 

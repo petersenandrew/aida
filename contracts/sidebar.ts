@@ -131,6 +131,8 @@ export const cardsResponseSchema = z.object({
 // payload, or an error
 export const composeEventSchema = z.discriminatedUnion('event', [
   z.object({ event: z.literal('progress'), message: z.string() }),
+  // The detected care stage on a first load, sent as soon as it's known, before the cards
+  z.object({ event: z.literal('stage'), stage: z.number().int().min(0), label: z.string() }),
   z.object({ event: z.literal('payload'), payload: sidebarPayloadSchema }),
   z.object({ event: z.literal('error'), error: z.string(), debug: z.array(debugStepSchema).optional() }),
 ]);
