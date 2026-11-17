@@ -13,7 +13,7 @@ import { chartSources } from '../src/sources';
 // Records the compose model's answer for each view below, for the stub and demo to replay (model.ts).
 // Needs the EHR server running and SIDEBAR_SERVER_COMPOSE_MODEL set to a real model. Views are
 // recorded at the stage the rules detect, the one the stub and demo compose for on first load.
-const patients = ['anne-1', 'anne-4'];
+const patients = ['anne-1', 'anne-2', 'anne-3', 'anne-4'];
 // anySubtab: recorded under the tab alone, so it replays on every subtab of that tab
 const views: { workflow: Workflow; tab: NurseContext; anySubtab: boolean }[] = [
   { workflow: 'overview', tab: { activity: 'Summary', subtab: 'Overview' }, anySubtab: true },

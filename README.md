@@ -182,8 +182,8 @@ Each is set to one of three kinds of value:
 
 ### Recorded views
 
-The stub and demo mode replay a real model's cards for a few views: Anne Brooks at stage 1
-(`anne-1`) and stage 4 (`anne-4`), on Summary and on Navigators › Discharge, at the stage the rules
+The stub and demo mode replay a real model's cards for a few views: Anne Brooks at every stage
+(`anne-1` to `anne-4`), on Summary and on Navigators › Discharge, at the stage the rules
 detect. Every other view is rule-built. Removing or locking cards still works on a recorded view,
 and its cards are checked against the chart like a live answer. To record them again, for example
 after changing the seed data or the prompt, run the EHR server, set `SIDEBAR_SERVER_COMPOSE_MODEL`
