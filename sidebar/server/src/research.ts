@@ -85,6 +85,8 @@ export function researchBrief(workflow: Workflow, tab: NurseContext, stage: Disc
     `Search the chart for these information needs, most important first, and cover what this chart has: ${initialTopics(workflow).join('; ')}.`,
     `The nurse has ${page} open: promote information directly relevant to what that tab shows, without dropping important safety information.`,
     `Care stage: ${stage}. It prioritizes ${stagePriorities[stage]}.`,
+    // The server adds the EHR's discharge checklist itself in this context (composeView.ts)
+    ...(workflow === 'discharge' ? ['The discharge checklist is added from the EHR as its own card: don\'t write a checklist card, and don\'t repeat its tasks elsewhere.'] : []),
   ].join('\n');
 }
 

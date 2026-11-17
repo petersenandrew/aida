@@ -624,6 +624,15 @@ export function topicCard(ctx: ModuleContext, topic: string, shown: string[]): U
   return null;
 }
 
+// The EHR's discharge checklist, which the server always adds in the Discharge Navigation context
+export const dischargeChecklistId = 'discharge-checklist';
+
+// One rule-built card by id, or null when the chart has nothing for it
+export function ruleCard(ctx: ModuleContext, id: string): UiComponent | null {
+  const module = ruleModules.find((item) => item.id === id);
+  return module ? renderModule(module, ctx) : null;
+}
+
 // Whether the chart has anything for a topic, by whether any rule-built card on it has content
 export function topicAvailable(ctx: ModuleContext, topic: string) {
   return ruleModules.some((module) => (module.topics as string[]).includes(topic) && renderModule(module, ctx) !== null);

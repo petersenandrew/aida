@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { LockedCard } from '@app/contracts/sidebar';
 import { uiComponentSchema, type UiComponent } from '@app/sidebar-catalog';
 import type { ModelClient } from './model';
-import { fallbackView, targetCards, topicCard, type ModuleContext } from './modules';
+import { dischargeChecklistId, fallbackView, ruleCard, targetCards, topicCard, type ModuleContext } from './modules';
 import { researchBrief } from './research';
 import { chartForPrompt, promptJson } from './snapshot';
 
@@ -228,8 +228,13 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, remove
     checked = [...checked, ...filled.filter((component): component is UiComponent => component !== null)];
   }
 
-  // A small model sometimes leaves too few usable modules; rule-built ones fill the gap
+  // Discharge Navigation always shows the EHR's discharge checklist, copied from the chart by the
+  // server rather than written by the model: it is the EHR's own task list, kept in sync when ticked
   const own = checked.filter((component) => !lockedIds.includes(component.module));
+  const checklist = ctx.workflow === 'discharge' && !removed.includes(dischargeChecklistId) && !checked.some((component) => component.type === 'checklist') && ruleCard(ctx, dischargeChecklistId);
+  if (checklist) own.unshift(...checkModules(ctx, [checklist]));
+
+  // A small model sometimes leaves too few usable modules; rule-built ones fill the gap
   if (own.length < minOwnUsable) {
     const taken = [...removed, ...checked.map((component) => component.module)];
     const extra = checkModules(ctx, fallbackView(ctx, taken, []).filter((component) => !taken.includes(component.module))).slice(0, minOwnUsable - own.length);
