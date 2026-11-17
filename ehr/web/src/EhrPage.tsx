@@ -224,7 +224,8 @@ export function EhrPage() {
     setShowPatientList(false);
     setOpenPatientIds((current) => current.includes(id) ? current : [...current, id]);
     setShowCompare(compareByPatient[id]?.open ?? false);
-    if (demo) showSummary();
+    // A newly opened patient starts on Summary, not the tab the previous patient was on
+    if (demo || !openPatientIds.includes(id)) showSummary();
   };
   const showSummary = () => openSource({ activity: 'Summary', subtab: 'Overview' });
   const showDischarge = () => openSource({ activity: 'Navigators', subtab: 'Discharge' });
