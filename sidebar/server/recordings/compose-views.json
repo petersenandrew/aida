@@ -1,0 +1,2464 @@
+{
+  "anne-1|discharge|Navigators › Discharge|admitted": {
+    "model": "anthropic:claude-sonnet-5-5",
+    "recordedAt": "2026-11-17T19:59:59.758Z",
+    "object": {
+      "modules": [
+        {
+          "type": "list",
+          "module": "treatments-procedures",
+          "about": "What procedures and treatments has the patient had",
+          "category": "care",
+          "title": "Procedures",
+          "items": [
+            {
+              "title": "Right hip hemiarthroplasty, cemented bipolar, posterior approach",
+              "detail": "Uncomplicated; spinal anesthesia",
+              "date": "2026-10-27T11:45:00",
+              "sources": [
+                "anne-1-rpt-008"
+              ]
+            },
+            {
+              "title": "Fascia iliaca block, right: effective analgesia",
+              "date": "2026-10-26T18:10:00",
+              "sources": [
+                "anne-1-rpt-005"
+              ]
+            },
+            {
+              "title": "Cefazolin 2 g IV every 8 hours x 2 doses",
+              "detail": "Last dose 10/28 03:00",
+              "sources": [
+                "anne-1-med-006"
+              ]
+            },
+            {
+              "title": "Enoxaparin 40 mg SC daily, first dose 10/28 09:00",
+              "detail": "28 days planned",
+              "sources": [
+                "anne-1-med-010",
+                "anne-1-note-005"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "treatment-progress",
+          "about": "How is recovery progressing after surgery",
+          "category": "clinical",
+          "title": "Progress",
+          "items": [
+            {
+              "title": "Pain 4/10 after oxycodone",
+              "detail": "Was 5 before dose",
+              "date": "2026-10-27T16:25:00",
+              "sources": [
+                "anne-1-asm-046"
+              ]
+            },
+            {
+              "title": "Mobility: bedrest until PT POD 1",
+              "detail": "Turns with assist x2, abduction pillow",
+              "sources": [
+                "anne-1-asm-028"
+              ]
+            },
+            {
+              "title": "Nausea, no emesis; ondansetron given",
+              "date": "2026-10-27T16:20:00",
+              "sources": [
+                "anne-1-asm-022",
+                "anne-1-mar-031"
+              ]
+            },
+            {
+              "title": "Posterior hip precautions: partial understanding",
+              "detail": "Needs reinforcement; drowsy",
+              "date": "2026-10-27T17:30:00",
+              "sources": [
+                "anne-1-asm-048"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "info",
+          "module": "discharge-status",
+          "about": "Discharge date, order and plan status",
+          "category": "discharge",
+          "title": "Discharge status",
+          "items": [
+            {
+              "label": "Expected discharge",
+              "value": "Not yet set",
+              "sources": [
+                "anne-1"
+              ]
+            },
+            {
+              "label": "Case management consult",
+              "value": "Ordered; lives alone, two-story home",
+              "status": "Active",
+              "sources": [
+                "anne-1-ord-031"
+              ]
+            },
+            {
+              "label": "PT/OT",
+              "value": "Evaluate and treat from POD 1",
+              "status": "Active",
+              "sources": [
+                "anne-1-ord-029",
+                "anne-1-ord-030"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "metric",
+          "module": "latest-vitals",
+          "about": "What are the latest vital signs",
+          "category": "clinical",
+          "title": "Vitals",
+          "items": [
+            {
+              "label": "Heart rate",
+              "value": "84",
+              "unit": "bpm",
+              "sources": [
+                "anne-1-obs-077"
+              ]
+            },
+            {
+              "label": "Systolic BP",
+              "value": "120",
+              "unit": "mmHg",
+              "sources": [
+                "anne-1-obs-078"
+              ]
+            },
+            {
+              "label": "Diastolic BP",
+              "value": "64",
+              "unit": "mmHg",
+              "sources": [
+                "anne-1-obs-079"
+              ]
+            },
+            {
+              "label": "SpO2",
+              "value": "95",
+              "unit": "%",
+              "sources": [
+                "anne-1-obs-081"
+              ]
+            },
+            {
+              "label": "O2 flow",
+              "value": "2",
+              "unit": "L/min",
+              "sources": [
+                "anne-1-obs-082"
+              ]
+            },
+            {
+              "label": "Pain",
+              "value": "4",
+              "unit": "/10",
+              "sources": [
+                "anne-1-obs-083"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "results-pending",
+          "about": "Which results are abnormal or still pending",
+          "category": "clinical",
+          "title": "Results",
+          "items": [
+            {
+              "title": "Hemoglobin 10.4 g/dL, down from 12.1",
+              "date": "2026-10-27T16:30:00",
+              "sources": [
+                "anne-1-obs-295",
+                "anne-1-obs-278"
+              ]
+            },
+            {
+              "title": "WBC 11.2 K/uL, up from 9.8",
+              "date": "2026-10-27T16:30:00",
+              "sources": [
+                "anne-1-obs-294"
+              ]
+            },
+            {
+              "title": "Glucose 178 mg/dL",
+              "date": "2026-10-27T16:30:00",
+              "sources": [
+                "anne-1-obs-304"
+              ]
+            },
+            {
+              "title": "Surgical pathology, femoral head: pending",
+              "date": "2026-10-27T13:00:00",
+              "sources": [
+                "anne-1-rpt-010"
+              ]
+            },
+            {
+              "title": "Post-op hip XR: satisfactory",
+              "date": "2026-10-27T14:05:00",
+              "sources": [
+                "anne-1-rpt-009"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "lines-skin",
+          "about": "What lines, wounds and skin risks need monitoring",
+          "category": "care",
+          "title": "Lines & skin",
+          "items": [
+            {
+              "title": "Peripheral IV left forearm, 20 g; site clean",
+              "detail": "LR 75 mL/hr",
+              "sources": [
+                "anne-1-lda-001"
+              ]
+            },
+            {
+              "title": "Right hip incision stapled; dressing clean, dry, intact",
+              "sources": [
+                "anne-1-lda-002"
+              ]
+            },
+            {
+              "title": "Braden 16, at risk; heels intact",
+              "sources": [
+                "anne-1-asm-036",
+                "anne-1-asm-026"
+              ]
+            },
+            {
+              "title": "No Foley; needs to void by 19:00 or bladder scan",
+              "sources": [
+                "anne-1-note-007"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "open-documentation",
+          "about": "What nursing documentation is still due",
+          "category": "care",
+          "title": "Due tasks",
+          "items": [
+            {
+              "title": "Care plan and hip precautions teaching",
+              "date": "2026-10-27T19:00:00",
+              "sources": [
+                "anne-1-wl-004"
+              ]
+            },
+            {
+              "title": "Admission database and home med review",
+              "date": "2026-10-27T23:10:00",
+              "sources": [
+                "anne-1-wl-002"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "anne-1|overview|Summary|admitted": {
+    "model": "anthropic:claude-sonnet-5-5",
+    "recordedAt": "2026-11-17T19:59:49.776Z",
+    "object": {
+      "modules": [
+        {
+          "type": "list",
+          "module": "surgical-course",
+          "about": "What procedure was done and the post-op plan",
+          "category": "care",
+          "title": "Surgery & plan",
+          "items": [
+            {
+              "title": "Right hip hemiarthroplasty, cemented bipolar, posterior approach",
+              "detail": "Uncomplicated; EBL 250 mL",
+              "date": "2026-10-27T11:45:00",
+              "sources": [
+                "anne-1-rpt-008",
+                "anne-1-note-005"
+              ]
+            },
+            {
+              "title": "WBAT right leg with posterior hip precautions",
+              "sources": [
+                "anne-1-ord-012"
+              ]
+            },
+            {
+              "title": "Enoxaparin 40 mg daily from 10/28 09:00, 28 days",
+              "sources": [
+                "anne-1-med-010",
+                "anne-1-note-005"
+              ]
+            },
+            {
+              "title": "PT/OT start POD 1; staples out at 2-week visit",
+              "sources": [
+                "anne-1-note-005"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "metric",
+          "module": "latest-vitals",
+          "about": "What are the latest vital signs",
+          "category": "clinical",
+          "title": "Vitals",
+          "items": [
+            {
+              "label": "Heart rate",
+              "value": "84",
+              "unit": "bpm",
+              "sources": [
+                "anne-1-obs-077"
+              ]
+            },
+            {
+              "label": "Blood pressure",
+              "value": "120/64",
+              "unit": "mmHg",
+              "sources": [
+                "anne-1-obs-078",
+                "anne-1-obs-079"
+              ]
+            },
+            {
+              "label": "Resp rate",
+              "value": "16",
+              "unit": "/min",
+              "sources": [
+                "anne-1-obs-080"
+              ]
+            },
+            {
+              "label": "SpO2",
+              "value": "95",
+              "unit": "%",
+              "sources": [
+                "anne-1-obs-081"
+              ]
+            },
+            {
+              "label": "O2 flow",
+              "value": "2",
+              "unit": "L/min",
+              "sources": [
+                "anne-1-obs-082"
+              ]
+            },
+            {
+              "label": "Pain score",
+              "value": "4",
+              "unit": "/10",
+              "sources": [
+                "anne-1-obs-083"
+              ]
+            },
+            {
+              "label": "Temperature",
+              "value": "98.4",
+              "unit": "°F",
+              "sources": [
+                "anne-1-obs-062"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "abnormal-labs",
+          "about": "Which lab results are abnormal or changed",
+          "category": "clinical",
+          "title": "Labs",
+          "items": [
+            {
+              "title": "Hemoglobin 10.4 g/dL, down from 12.1",
+              "date": "2026-10-27T16:30:00",
+              "sources": [
+                "anne-1-obs-295",
+                "anne-1-obs-278"
+              ]
+            },
+            {
+              "title": "Hematocrit 31.5%, down from 36.4",
+              "date": "2026-10-27T16:30:00",
+              "sources": [
+                "anne-1-obs-296"
+              ]
+            },
+            {
+              "title": "WBC 11.2 K/uL, up from 9.8",
+              "date": "2026-10-27T16:30:00",
+              "sources": [
+                "anne-1-obs-294"
+              ]
+            },
+            {
+              "title": "Glucose 178 mg/dL; POC 184",
+              "date": "2026-10-27T17:00:00",
+              "sources": [
+                "anne-1-obs-304",
+                "anne-1-obs-361"
+              ]
+            },
+            {
+              "title": "Calcium 8.7 mg/dL, down from 9.3",
+              "sources": [
+                "anne-1-obs-305"
+              ]
+            },
+            {
+              "title": "Creatinine 1.1, eGFR 52 (stable)",
+              "sources": [
+                "anne-1-obs-303",
+                "anne-1-obs-306"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "safety-alerts",
+          "about": "Which risks and safety alerts apply now",
+          "category": "clinical",
+          "title": "Safety alerts",
+          "items": [
+            {
+              "title": "High fall risk, Morse 75",
+              "detail": "Bed alarm on, non-skid socks",
+              "sources": [
+                "anne-1-asm-035",
+                "anne-1-ord-019"
+              ]
+            },
+            {
+              "title": "Skin risk, Braden 16",
+              "sources": [
+                "anne-1-asm-036"
+              ]
+            },
+            {
+              "title": "Delirium risk: MCI, drowsy; CAM negative",
+              "sources": [
+                "anne-1-ord-020",
+                "anne-1-asm-012",
+                "anne-1-asm-010"
+              ]
+            },
+            {
+              "title": "BP below baseline; lisinopril held",
+              "sources": [
+                "anne-1-med-h01"
+              ]
+            },
+            {
+              "title": "Must void by 19:00, else bladder scan",
+              "sources": [
+                "anne-1-note-007"
+              ]
+            },
+            {
+              "title": "CKD 3a: avoid NSAIDs",
+              "sources": [
+                "anne-1-note-003"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "current-symptoms",
+          "about": "What symptoms is the patient having now",
+          "category": "clinical",
+          "title": "Symptoms",
+          "items": [
+            {
+              "title": "Right posterior hip pain, aching, sharp with movement",
+              "detail": "5 to 4 after oxycodone",
+              "date": "2026-10-27T16:25:00",
+              "sources": [
+                "anne-1-asm-032",
+                "anne-1-asm-046"
+              ]
+            },
+            {
+              "title": "Nausea, no emesis",
+              "detail": "Ondansetron 4 mg IV given 16:20",
+              "sources": [
+                "anne-1-asm-022",
+                "anne-1-mar-031"
+              ]
+            },
+            {
+              "title": "Drowsy, arousable to voice",
+              "sources": [
+                "anne-1-asm-010"
+              ]
+            },
+            {
+              "title": "Diminished lung bases on 2 L",
+              "sources": [
+                "anne-1-asm-018"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "imaging-results",
+          "about": "What imaging and test results are back or pending",
+          "category": "clinical",
+          "title": "Tests",
+          "items": [
+            {
+              "title": "Femoral head pathology: pending",
+              "date": "2026-10-27T13:00:00",
+              "sources": [
+                "anne-1-rpt-010"
+              ]
+            },
+            {
+              "title": "Post-op hip XR: satisfactory",
+              "date": "2026-10-27T14:05:00",
+              "sources": [
+                "anne-1-rpt-009"
+              ]
+            },
+            {
+              "title": "Pre-op XR: Garden IV femoral neck fracture",
+              "sources": [
+                "anne-1-rpt-001"
+              ]
+            },
+            {
+              "title": "CT head and chest XR: no acute findings",
+              "sources": [
+                "anne-1-rpt-002",
+                "anne-1-rpt-003"
+              ]
+            },
+            {
+              "title": "Urinalysis: no UTI, glucosuria",
+              "sources": [
+                "anne-1-rpt-007"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "open-tasks",
+          "about": "What nursing tasks and teaching are still open",
+          "category": "education",
+          "title": "Open tasks",
+          "items": [
+            {
+              "title": "Hip precautions teaching: partial understanding, reinforce",
+              "date": "2026-10-27T17:30:00",
+              "sources": [
+                "anne-1-asm-048"
+              ]
+            },
+            {
+              "title": "Care plan and teaching due 19:00",
+              "date": "2026-10-27T19:00:00",
+              "sources": [
+                "anne-1-wl-004"
+              ]
+            },
+            {
+              "title": "Admission database and home med review",
+              "date": "2026-10-27T23:10:00",
+              "sources": [
+                "anne-1-wl-002"
+              ]
+            },
+            {
+              "title": "Neurovascular checks q4h x 24 h",
+              "sources": [
+                "anne-1-ord-014"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "anne-2|discharge|Navigators › Discharge|treating": {
+    "model": "anthropic:claude-sonnet-5-5",
+    "recordedAt": "2026-11-17T20:00:21.775Z",
+    "object": {
+      "modules": [
+        {
+          "type": "info",
+          "module": "discharge-plan",
+          "about": "Target date, disposition options and what decides the discharge plan",
+          "category": "discharge",
+          "title": "Discharge plan",
+          "items": [
+            {
+              "label": "Estimated discharge",
+              "value": "10/31 if PT progresses; EHR date not set",
+              "sources": [
+                "anne-2-note-014",
+                "anne-2-note-012"
+              ]
+            },
+            {
+              "label": "Disposition",
+              "value": "Home with daughter + home health vs SNF",
+              "status": "Pending PT",
+              "sources": [
+                "anne-2-note-012"
+              ]
+            },
+            {
+              "label": "Patient preference",
+              "value": "Strongly prefers home",
+              "sources": [
+                "anne-2-note-012"
+              ]
+            },
+            {
+              "label": "Discharge order",
+              "value": "Not documented in chart",
+              "sources": [
+                "anne-2-note-014"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "discharge-barriers",
+          "about": "What could still delay or change discharge",
+          "category": "discharge",
+          "title": "Open barriers",
+          "items": [
+            {
+              "title": "Stairs not yet attempted; trial planned 10/30",
+              "detail": "Home has 12 stairs, bedroom upstairs",
+              "date": "2026-10-29T11:30:00",
+              "sources": [
+                "anne-2-note-016",
+                "anne-2-note-010"
+              ]
+            },
+            {
+              "title": "Home needs contact guard on stairs by 10/31",
+              "detail": "Otherwise SNF per PT",
+              "date": "2026-10-29T11:30:00",
+              "sources": [
+                "anne-2-note-016",
+                "anne-2-note-010"
+              ]
+            },
+            {
+              "title": "No BM since 10/26; abdomen mildly distended",
+              "detail": "Bowel regimen started",
+              "date": "2026-10-29T08:30:00",
+              "sources": [
+                "anne-2-asm-135",
+                "anne-2-asm-133"
+              ]
+            },
+            {
+              "title": "Social work consult for caregiver support ordered",
+              "date": "2026-10-29T09:30:00",
+              "sources": [
+                "anne-2-ord-037"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "dme-needs",
+          "about": "What equipment is anticipated for discharge",
+          "category": "discharge",
+          "title": "Equipment",
+          "items": [
+            {
+              "title": "Front-wheeled walker",
+              "detail": "Delivery not documented",
+              "sources": [
+                "anne-2-note-012"
+              ]
+            },
+            {
+              "title": "3-in-1 commode or raised toilet seat",
+              "sources": [
+                "anne-2-note-011"
+              ]
+            },
+            {
+              "title": "Hip kit: reacher, sock aid, long shoehorn",
+              "sources": [
+                "anne-2-note-011"
+              ]
+            },
+            {
+              "title": "Shower chair",
+              "sources": [
+                "anne-2-note-011"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "treatment-progress",
+          "about": "Mobility progress and active treatments after surgery",
+          "category": "care",
+          "title": "Treatment progress",
+          "items": [
+            {
+              "title": "Hemiarthroplasty right hip 10/27, uncomplicated",
+              "detail": "WBAT, posterior hip precautions",
+              "date": "2026-10-27T11:45:00",
+              "sources": [
+                "anne-2-rpt-008"
+              ]
+            },
+            {
+              "title": "Walked 40 ft with walker, minimal assist",
+              "detail": "Up from 10 ft yesterday; needs precaution cues",
+              "date": "2026-10-29T11:30:00",
+              "sources": [
+                "anne-2-note-016"
+              ]
+            },
+            {
+              "title": "PT and OT twice daily",
+              "sources": [
+                "anne-2-ord-029",
+                "anne-2-ord-030"
+              ]
+            },
+            {
+              "title": "Enoxaparin 40 mg SC daily continues",
+              "sources": [
+                "anne-2-med-010"
+              ]
+            },
+            {
+              "title": "Oxycodone reduced to 2.5 mg q6h PRN after delirium",
+              "date": "2026-10-29T10:00:00",
+              "sources": [
+                "anne-2-med-017"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "results-pending",
+          "about": "Pertinent results and tests still pending",
+          "category": "clinical",
+          "title": "Results",
+          "items": [
+            {
+              "title": "Surgical pathology, femoral head: pending",
+              "date": "2026-10-27T13:00:00",
+              "sources": [
+                "anne-2-rpt-010"
+              ]
+            },
+            {
+              "title": "Hemoglobin 9.4 g/dL, stable after nadir 9.2",
+              "detail": "No transfusion",
+              "date": "2026-10-29T05:30:00",
+              "sources": [
+                "anne-2-obs-323"
+              ]
+            },
+            {
+              "title": "eGFR 48 mL/min/1.73m²",
+              "date": "2026-10-29T05:30:00",
+              "sources": [
+                "anne-2-obs-334"
+              ]
+            },
+            {
+              "title": "Vitamin D 18 ng/mL, low",
+              "date": "2026-10-28T07:15:00",
+              "sources": [
+                "anne-2-obs-321"
+              ]
+            },
+            {
+              "title": "Post-op hip XR: satisfactory",
+              "date": "2026-10-27T14:05:00",
+              "sources": [
+                "anne-2-rpt-009"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "metric",
+          "module": "latest-vitals",
+          "about": "What are the latest vital signs",
+          "category": "clinical",
+          "title": "Vital signs",
+          "items": [
+            {
+              "label": "Heart rate",
+              "value": "78",
+              "unit": "bpm",
+              "sources": [
+                "anne-2-obs-172"
+              ]
+            },
+            {
+              "label": "Systolic BP",
+              "value": "136",
+              "unit": "mmHg",
+              "sources": [
+                "anne-2-obs-173"
+              ]
+            },
+            {
+              "label": "Diastolic BP",
+              "value": "70",
+              "unit": "mmHg",
+              "sources": [
+                "anne-2-obs-174"
+              ]
+            },
+            {
+              "label": "SpO2",
+              "value": "96",
+              "unit": "%",
+              "sources": [
+                "anne-2-obs-176"
+              ]
+            },
+            {
+              "label": "Temperature",
+              "value": "99",
+              "unit": "°F",
+              "sources": [
+                "anne-2-obs-164"
+              ]
+            },
+            {
+              "label": "Pain score",
+              "value": "2",
+              "unit": "/10",
+              "sources": [
+                "anne-2-obs-178"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "incision-lines",
+          "about": "Incision, skin and line status",
+          "category": "care",
+          "title": "Incision & lines",
+          "items": [
+            {
+              "title": "Incision: serosanguinous strike-through <10%, outlined",
+              "detail": "Thigh swelling and bruising; stapled",
+              "date": "2026-10-29T08:30:00",
+              "sources": [
+                "anne-2-lda-002",
+                "anne-2-asm-138"
+              ]
+            },
+            {
+              "title": "Peripheral IV removed 09:00",
+              "date": "2026-10-29T12:00:00",
+              "sources": [
+                "anne-2-asm-151"
+              ]
+            },
+            {
+              "title": "Skin intact; Braden 16, at risk",
+              "sources": [
+                "anne-2-asm-137",
+                "anne-2-asm-036"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "anne-2|overview|Summary|treating": {
+    "model": "anthropic:claude-sonnet-5-5",
+    "recordedAt": "2026-11-17T20:00:10.741Z",
+    "object": {
+      "modules": [
+        {
+          "type": "list",
+          "module": "recent-changes",
+          "about": "What changed in the patient's condition recently",
+          "category": "updates",
+          "title": "Recent changes",
+          "items": [
+            {
+              "title": "Hyperactive delirium overnight, CAM positive",
+              "detail": "Resolved by morning; CAM negative",
+              "date": "2026-10-29T04:30:00",
+              "sources": [
+                "anne-2-note-013",
+                "anne-2-asm-127"
+              ]
+            },
+            {
+              "title": "Oxycodone reduced to 2.5 mg q6h PRN",
+              "detail": "After delirium",
+              "date": "2026-10-29T10:00:00",
+              "sources": [
+                "anne-2-med-017"
+              ]
+            },
+            {
+              "title": "Lisinopril and metformin resumed",
+              "date": "2026-10-29T10:00:00",
+              "sources": [
+                "anne-2-note-015"
+              ]
+            },
+            {
+              "title": "Correction insulin stopped; fasting POC glucose daily",
+              "sources": [
+                "anne-2-note-015"
+              ]
+            },
+            {
+              "title": "Peripheral IV removed",
+              "date": "2026-10-29T09:00:00",
+              "sources": [
+                "anne-2-asm-151"
+              ]
+            },
+            {
+              "title": "Walked 40 ft, up from 10 ft",
+              "sources": [
+                "anne-2-note-016"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "safety-risks",
+          "about": "Risk factors and safety alerts to watch",
+          "category": "clinical",
+          "title": "Safety alerts",
+          "items": [
+            {
+              "title": "High fall risk, Morse 75",
+              "detail": "Bed alarm on",
+              "sources": [
+                "anne-2-asm-145",
+                "anne-2-ord-019"
+              ]
+            },
+            {
+              "title": "Posterior hip precautions; needs cues",
+              "sources": [
+                "anne-2-ord-012",
+                "anne-2-note-016"
+              ]
+            },
+            {
+              "title": "Delirium precautions active; CAM every shift",
+              "sources": [
+                "anne-2-ord-020",
+                "anne-2-ord-034"
+              ]
+            },
+            {
+              "title": "Skin risk, Braden 16",
+              "sources": [
+                "anne-2-asm-036"
+              ]
+            },
+            {
+              "title": "Allergies: penicillin, codeine; cefazolin tolerated",
+              "sources": [
+                "anne-2-med-002"
+              ]
+            },
+            {
+              "title": "Right thigh 1+ swelling, firm; calf nontender",
+              "sources": [
+                "anne-2-asm-130"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "current-symptoms",
+          "about": "Current symptoms and assessment concerns",
+          "category": "clinical",
+          "title": "Symptoms",
+          "items": [
+            {
+              "title": "No BM since 10/26; abdomen mildly distended",
+              "sources": [
+                "anne-2-asm-133",
+                "anne-2-asm-135"
+              ]
+            },
+            {
+              "title": "Poor appetite; ate 25% of breakfast",
+              "sources": [
+                "anne-2-asm-148"
+              ]
+            },
+            {
+              "title": "Incision strike-through under 10%, marked",
+              "detail": "Thigh bruising and swelling",
+              "sources": [
+                "anne-2-asm-138"
+              ]
+            },
+            {
+              "title": "Slept about 3 hours overnight",
+              "sources": [
+                "anne-2-asm-122"
+              ]
+            },
+            {
+              "title": "Pain 2/10 after oxycodone",
+              "sources": [
+                "anne-2-asm-152"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "metric",
+          "module": "latest-vitals",
+          "about": "What are the latest vital signs",
+          "category": "clinical",
+          "title": "Vital signs",
+          "items": [
+            {
+              "label": "Heart rate",
+              "value": "78",
+              "unit": "bpm",
+              "sources": [
+                "anne-2-obs-172"
+              ]
+            },
+            {
+              "label": "Blood pressure",
+              "value": "136/70",
+              "unit": "mmHg",
+              "sources": [
+                "anne-2-obs-173",
+                "anne-2-obs-174"
+              ]
+            },
+            {
+              "label": "Resp rate",
+              "value": "16",
+              "unit": "/min",
+              "sources": [
+                "anne-2-obs-175"
+              ]
+            },
+            {
+              "label": "SpO2",
+              "value": "96",
+              "unit": "%",
+              "sources": [
+                "anne-2-obs-176"
+              ]
+            },
+            {
+              "label": "Temperature",
+              "value": "99",
+              "unit": "°F",
+              "sources": [
+                "anne-2-obs-164"
+              ]
+            },
+            {
+              "label": "Pain score",
+              "value": "2",
+              "unit": "/10",
+              "sources": [
+                "anne-2-obs-178"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "metric",
+          "module": "lab-results",
+          "about": "Which labs are abnormal or being watched",
+          "category": "clinical",
+          "title": "Labs",
+          "items": [
+            {
+              "label": "Hemoglobin",
+              "value": "9.4",
+              "unit": "g/dL",
+              "sources": [
+                "anne-2-obs-323"
+              ]
+            },
+            {
+              "label": "Hematocrit",
+              "value": "28.4",
+              "unit": "%",
+              "sources": [
+                "anne-2-obs-324"
+              ]
+            },
+            {
+              "label": "eGFR",
+              "value": "48",
+              "unit": "mL/min/1.73m²",
+              "sources": [
+                "anne-2-obs-334"
+              ]
+            },
+            {
+              "label": "Glucose",
+              "value": "138",
+              "unit": "mg/dL",
+              "sources": [
+                "anne-2-obs-332"
+              ]
+            },
+            {
+              "label": "Vitamin D",
+              "value": "18",
+              "unit": "ng/mL",
+              "sources": [
+                "anne-2-obs-321"
+              ]
+            },
+            {
+              "label": "WBC",
+              "value": "9.6",
+              "unit": "K/uL",
+              "sources": [
+                "anne-2-obs-322"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "discharge-milestones",
+          "about": "What discharge plan and milestones are documented",
+          "category": "discharge",
+          "title": "Discharge outlook",
+          "items": [
+            {
+              "title": "Aim for discharge 10/31 if PT progresses",
+              "sources": [
+                "anne-2-note-014"
+              ]
+            },
+            {
+              "title": "Stairs trial planned tomorrow",
+              "sources": [
+                "anne-2-note-016"
+              ]
+            },
+            {
+              "title": "Home with daughter 24/7 if contact guard on stairs",
+              "detail": "Home health PT/OT; otherwise SNF",
+              "sources": [
+                "anne-2-note-016",
+                "anne-2-note-010"
+              ]
+            },
+            {
+              "title": "Likely equipment: walker, 3-in-1 commode, hip kit",
+              "sources": [
+                "anne-2-note-012"
+              ]
+            },
+            {
+              "title": "Social work consult ordered",
+              "sources": [
+                "anne-2-ord-037"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "pending-results",
+          "about": "Which tests and results are pending or recent",
+          "category": "clinical",
+          "title": "Tests & imaging",
+          "items": [
+            {
+              "title": "Surgical pathology, right femoral head: pending",
+              "date": "2026-10-27T13:00:00",
+              "sources": [
+                "anne-2-rpt-010"
+              ]
+            },
+            {
+              "title": "Post-op hip XR: satisfactory",
+              "date": "2026-10-27T14:05:00",
+              "sources": [
+                "anne-2-rpt-009"
+              ]
+            },
+            {
+              "title": "Daily CBC and BMP through 10/31",
+              "sources": [
+                "anne-2-ord-027",
+                "anne-2-ord-028"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "anne-3|discharge|Navigators › Discharge|planning": {
+    "model": "anthropic:claude-sonnet-5-5",
+    "recordedAt": "2026-11-17T20:00:43.672Z",
+    "object": {
+      "modules": [
+        {
+          "type": "info",
+          "module": "discharge-plan",
+          "about": "Target date, destination, discharge order and home services",
+          "category": "discharge",
+          "title": "Discharge plan",
+          "items": [
+            {
+              "label": "Target discharge",
+              "value": "Sat 10/31, if stairs trial passes and services confirmed",
+              "sources": [
+                "anne-3-note-018"
+              ]
+            },
+            {
+              "label": "Discharge order",
+              "value": "Not documented",
+              "sources": [
+                "anne-3-note-019"
+              ]
+            },
+            {
+              "label": "Destination",
+              "value": "Home with daughter, 2 weeks",
+              "sources": [
+                "anne-3-note-022"
+              ]
+            },
+            {
+              "label": "Home health",
+              "value": "Riverbend, start Mon 11/2",
+              "status": "Acceptance pending",
+              "sources": [
+                "anne-3-note-022"
+              ]
+            },
+            {
+              "label": "SNF",
+              "value": "Declined by patient",
+              "sources": [
+                "anne-3-note-020"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "discharge-barriers",
+          "about": "What could still delay discharge",
+          "category": "discharge",
+          "title": "Barriers",
+          "items": [
+            {
+              "title": "Commode weekend delivery not confirmed",
+              "detail": "Home delivery requested Sat 10/31",
+              "date": "2026-10-30T13:00:00",
+              "sources": [
+                "anne-3-ord-039",
+                "anne-3-note-022"
+              ]
+            },
+            {
+              "title": "Home health start of care awaiting confirmation",
+              "date": "2026-10-30T13:00:00",
+              "sources": [
+                "anne-3-note-022"
+              ]
+            },
+            {
+              "title": "12-stair PT trial planned tomorrow morning",
+              "date": "2026-10-30T11:15:00",
+              "sources": [
+                "anne-3-note-021"
+              ]
+            },
+            {
+              "title": "Week-1 CBC and BMP order needed for home health",
+              "date": "2026-10-30T13:00:00",
+              "sources": [
+                "anne-3-note-022"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "info",
+          "module": "dme-delivery",
+          "about": "Are walker and commode ordered and delivered",
+          "category": "discharge",
+          "title": "Equipment",
+          "items": [
+            {
+              "label": "Front-wheeled walker",
+              "value": "To bedside before discharge",
+              "status": "Ordered",
+              "sources": [
+                "anne-3-ord-038"
+              ]
+            },
+            {
+              "label": "3-in-1 commode",
+              "value": "Home delivery Sat 10/31",
+              "status": "Window unconfirmed",
+              "sources": [
+                "anne-3-ord-039"
+              ]
+            },
+            {
+              "label": "Raised seat, shower chair",
+              "value": "Not covered; daughter to buy",
+              "sources": [
+                "anne-3-note-022"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "outpatient-followup",
+          "about": "Which outpatient follow-up is ordered or booked",
+          "category": "discharge",
+          "title": "Follow-up",
+          "items": [
+            {
+              "title": "Orthopedics 11/10: staples; X-ray at 6 weeks",
+              "detail": "Needs scheduling",
+              "date": "2026-10-30T13:00:00",
+              "sources": [
+                "anne-3-ord-041",
+                "anne-3-note-022"
+              ]
+            },
+            {
+              "title": "PCP Dr. Park by 11/6",
+              "detail": "BP, diabetes, kidney, Hgb; osteoporosis treatment",
+              "date": "2026-10-30T13:00:00",
+              "sources": [
+                "anne-3-ord-042",
+                "anne-3-note-022"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "treatment-progress",
+          "about": "Procedures done and recovery progress",
+          "category": "clinical",
+          "title": "Treatment progress",
+          "items": [
+            {
+              "title": "Right hip hemiarthroplasty 10/27, uncomplicated",
+              "detail": "WBAT, posterior hip precautions 6 weeks",
+              "date": "2026-10-27T11:45:00",
+              "sources": [
+                "anne-3-rpt-008",
+                "anne-3-note-018"
+              ]
+            },
+            {
+              "title": "Walked 120 ft with walker, contact guard",
+              "detail": "3 stairs with rail",
+              "date": "2026-10-30T08:30:00",
+              "sources": [
+                "anne-3-asm-176"
+              ]
+            },
+            {
+              "title": "Delirium resolved; CAM negative",
+              "date": "2026-10-30T08:30:00",
+              "sources": [
+                "anne-3-note-019",
+                "anne-3-asm-167"
+              ]
+            },
+            {
+              "title": "Pain 3/10 on oral regimen",
+              "date": "2026-10-30T14:40:00",
+              "sources": [
+                "anne-3-obs-234"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "results-pending",
+          "about": "Pertinent results and pending tests",
+          "category": "clinical",
+          "title": "Results",
+          "items": [
+            {
+              "title": "Hemoglobin 9.6 g/dL, low but stable",
+              "detail": "Nadir 9.2 on 10/28",
+              "date": "2026-10-30T05:30:00",
+              "sources": [
+                "anne-3-obs-336"
+              ]
+            },
+            {
+              "title": "Post-op hip X-ray satisfactory",
+              "date": "2026-10-27T14:05:00",
+              "sources": [
+                "anne-3-rpt-009"
+              ]
+            },
+            {
+              "title": "Pathology negative for malignancy",
+              "date": "2026-10-27T13:00:00",
+              "sources": [
+                "anne-3-rpt-010"
+              ]
+            },
+            {
+              "title": "Vitamin D 18 ng/mL, low",
+              "date": "2026-10-28T07:15:00",
+              "sources": [
+                "anne-3-obs-321"
+              ]
+            },
+            {
+              "title": "AM CBC and BMP ordered through 10/31",
+              "sources": [
+                "anne-3-ord-027",
+                "anne-3-ord-028"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "metric",
+          "module": "vital-signs",
+          "about": "What are the latest vital signs",
+          "category": "clinical",
+          "title": "Vitals",
+          "items": [
+            {
+              "label": "Temperature",
+              "value": "98.6",
+              "unit": "°F",
+              "sources": [
+                "anne-3-obs-227"
+              ]
+            },
+            {
+              "label": "Heart rate",
+              "value": "76",
+              "unit": "bpm",
+              "sources": [
+                "anne-3-obs-228"
+              ]
+            },
+            {
+              "label": "Blood pressure",
+              "value": "132/70",
+              "unit": "mmHg",
+              "sources": [
+                "anne-3-obs-229",
+                "anne-3-obs-230"
+              ]
+            },
+            {
+              "label": "SpO2",
+              "value": "97",
+              "unit": "%",
+              "sources": [
+                "anne-3-obs-232"
+              ]
+            },
+            {
+              "label": "Pain",
+              "value": "3",
+              "unit": "/10",
+              "sources": [
+                "anne-3-obs-234"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "incision-skin",
+          "about": "Incision and skin status",
+          "category": "care",
+          "title": "Incision & skin",
+          "items": [
+            {
+              "title": "Right hip incision stapled, dressing clean, dry, intact",
+              "date": "2026-10-30T08:30:00",
+              "sources": [
+                "anne-3-lda-002",
+                "anne-3-asm-175"
+              ]
+            },
+            {
+              "title": "Braden 16, at risk",
+              "date": "2026-10-27T15:30:00",
+              "sources": [
+                "anne-3-asm-036"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "anne-3|overview|Summary|planning": {
+    "model": "anthropic:claude-sonnet-5-5",
+    "recordedAt": "2026-11-17T20:00:32.174Z",
+    "object": {
+      "modules": [
+        {
+          "type": "list",
+          "module": "physician-plan",
+          "about": "What do the latest physician notes say about plan",
+          "category": "clinical",
+          "title": "MD Notes",
+          "items": [
+            {
+              "title": "Hospitalist: medically ready once ortho and therapy agree",
+              "date": "2026-10-30T09:45:00",
+              "sources": [
+                "anne-3-note-019"
+              ]
+            },
+            {
+              "title": "Ortho: discharge 10/31 if stairs trial passes, services confirmed",
+              "date": "2026-10-30T08:00:00",
+              "sources": [
+                "anne-3-note-018"
+              ]
+            },
+            {
+              "title": "Delirium resolved; CAM negative 24+ h",
+              "sources": [
+                "anne-3-note-019"
+              ]
+            },
+            {
+              "title": "Enoxaparin through 11/24; hip precautions 6 weeks",
+              "sources": [
+                "anne-3-note-018"
+              ]
+            },
+            {
+              "title": "PCP to start osteoporosis therapy; vitamin D 18",
+              "sources": [
+                "anne-3-note-019"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "checklist",
+          "module": "discharge-checklist",
+          "about": "Which discharge tasks remain open",
+          "category": "discharge",
+          "title": "Discharge Tasks",
+          "items": [
+            {
+              "title": "Stairs trial with PT (12 stairs, contact guard)",
+              "done": false,
+              "sources": [
+                "anne-3-tsk-001"
+              ]
+            },
+            {
+              "title": "AM Hgb stable before discharge",
+              "done": false,
+              "sources": [
+                "anne-3-tsk-002"
+              ]
+            },
+            {
+              "title": "Pain controlled for 24 h on oral regimen",
+              "done": false,
+              "sources": [
+                "anne-3-tsk-003"
+              ]
+            },
+            {
+              "title": "Hip precautions and car transfer teach-back with patient and daughter",
+              "done": false,
+              "sources": [
+                "anne-3-tsk-004"
+              ]
+            },
+            {
+              "title": "3-in-1 commode home delivery window confirmed",
+              "done": false,
+              "sources": [
+                "anne-3-tsk-006"
+              ]
+            },
+            {
+              "title": "Home health start of care confirmed (Mon 11/2)",
+              "done": false,
+              "sources": [
+                "anne-3-tsk-007"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "discharge-barriers",
+          "about": "What could still delay discharge",
+          "category": "discharge",
+          "title": "Barriers",
+          "items": [
+            {
+              "title": "Commode weekend delivery not confirmed",
+              "date": "2026-10-30T13:00:00",
+              "sources": [
+                "anne-3-note-022"
+              ]
+            },
+            {
+              "title": "Home health acceptance pending (Riverbend)",
+              "date": "2026-10-30T13:00:00",
+              "sources": [
+                "anne-3-note-022"
+              ]
+            },
+            {
+              "title": "Full-flight stairs trial planned 10/31 morning",
+              "sources": [
+                "anne-3-note-021"
+              ]
+            },
+            {
+              "title": "Enoxaparin teaching: daughter demo planned 10/31 09:00",
+              "sources": [
+                "anne-3-asm-187"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "metric",
+          "module": "latest-vitals",
+          "about": "What are the latest vital signs",
+          "category": "clinical",
+          "title": "Vitals",
+          "items": [
+            {
+              "label": "Temperature",
+              "value": "98.6",
+              "unit": "°F",
+              "sources": [
+                "anne-3-obs-227"
+              ]
+            },
+            {
+              "label": "Heart rate",
+              "value": "76",
+              "unit": "bpm",
+              "sources": [
+                "anne-3-obs-228"
+              ]
+            },
+            {
+              "label": "Blood pressure",
+              "value": "132/70",
+              "unit": "mmHg",
+              "sources": [
+                "anne-3-obs-229",
+                "anne-3-obs-230"
+              ]
+            },
+            {
+              "label": "Respiratory rate",
+              "value": "16",
+              "unit": "/min",
+              "sources": [
+                "anne-3-obs-231"
+              ]
+            },
+            {
+              "label": "SpO2",
+              "value": "97",
+              "unit": "%",
+              "sources": [
+                "anne-3-obs-232"
+              ]
+            },
+            {
+              "label": "Pain score",
+              "value": "3",
+              "unit": "/10",
+              "sources": [
+                "anne-3-obs-234"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "metric",
+          "module": "watched-labs",
+          "about": "Which labs are being watched",
+          "category": "clinical",
+          "title": "Labs",
+          "items": [
+            {
+              "label": "Hemoglobin (low)",
+              "value": "9.6",
+              "unit": "g/dL",
+              "sources": [
+                "anne-3-obs-336"
+              ]
+            },
+            {
+              "label": "Hematocrit (low)",
+              "value": "29",
+              "unit": "%",
+              "sources": [
+                "anne-3-obs-337"
+              ]
+            },
+            {
+              "label": "Creatinine",
+              "value": "1.1",
+              "unit": "mg/dL",
+              "sources": [
+                "anne-3-obs-344"
+              ]
+            },
+            {
+              "label": "eGFR (low)",
+              "value": "52",
+              "unit": "mL/min/1.73m²",
+              "sources": [
+                "anne-3-obs-347"
+              ]
+            },
+            {
+              "label": "Glucose",
+              "value": "132",
+              "unit": "mg/dL",
+              "sources": [
+                "anne-3-obs-345"
+              ]
+            },
+            {
+              "label": "Vitamin D (low)",
+              "value": "18",
+              "unit": "ng/mL",
+              "sources": [
+                "anne-3-obs-321"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "safety-alerts",
+          "about": "What risks and safety alerts apply",
+          "category": "clinical",
+          "title": "Safety Alerts",
+          "items": [
+            {
+              "title": "Fall risk high: Morse 65",
+              "sources": [
+                "anne-3-asm-182"
+              ]
+            },
+            {
+              "title": "Posterior hip precautions; follows with one cue",
+              "sources": [
+                "anne-3-asm-184"
+              ]
+            },
+            {
+              "title": "Skin risk: Braden 16",
+              "sources": [
+                "anne-3-asm-036"
+              ]
+            },
+            {
+              "title": "Recent post-op delirium; CAM negative today",
+              "sources": [
+                "anne-3-asm-167"
+              ]
+            },
+            {
+              "title": "Avoid NSAIDs (CKD, enoxaparin); no codeine",
+              "sources": [
+                "anne-3-note-023"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "procedures-results",
+          "about": "What procedures and key results are documented",
+          "category": "clinical",
+          "title": "Procedures",
+          "items": [
+            {
+              "title": "Right hip hemiarthroplasty, uncomplicated",
+              "date": "2026-10-27T11:45:00",
+              "sources": [
+                "anne-3-rpt-008"
+              ]
+            },
+            {
+              "title": "Post-op hip X-ray: satisfactory",
+              "date": "2026-10-27T14:05:00",
+              "sources": [
+                "anne-3-rpt-009"
+              ]
+            },
+            {
+              "title": "Pathology: negative for malignancy",
+              "date": "2026-10-27T13:00:00",
+              "sources": [
+                "anne-3-rpt-010"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "anne-4|discharge|Navigators › Discharge|ready": {
+    "model": "anthropic:claude-sonnet-5-5",
+    "recordedAt": "2026-11-17T20:01:06.386Z",
+    "object": {
+      "modules": [
+        {
+          "type": "info",
+          "module": "discharge-plan",
+          "about": "Discharge order, date, destination and departure plan",
+          "category": "discharge",
+          "title": "Discharge plan",
+          "items": [
+            {
+              "label": "Discharge order",
+              "value": "Signed 10:20",
+              "status": "Active",
+              "sources": [
+                "anne-4-ord-046"
+              ]
+            },
+            {
+              "label": "Destination",
+              "value": "Home with home health PT/OT/RN",
+              "sources": [
+                "anne-4-ord-046"
+              ]
+            },
+            {
+              "label": "Caregiver",
+              "value": "Daughter staying 2 weeks",
+              "sources": [
+                "anne-4-note-028"
+              ]
+            },
+            {
+              "label": "Transport",
+              "value": "Daughter driving, 13:00",
+              "sources": [
+                "anne-4-note-025"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "remaining-discharge-steps",
+          "about": "What discharge steps remain open and why",
+          "category": "discharge",
+          "title": "Remaining steps",
+          "items": [
+            {
+              "title": "Enoxaparin return demo: trainer syringe at 11:30",
+              "detail": "Daughter watched 09:00 dose",
+              "date": "2026-10-31T10:28:00",
+              "sources": [
+                "anne-4-note-029"
+              ]
+            },
+            {
+              "title": "AVS review with teach-back due before 13:00",
+              "date": "2026-10-31T12:45:00",
+              "sources": [
+                "anne-4-wl-012"
+              ]
+            },
+            {
+              "title": "PCP appointment still needed by 11/6",
+              "sources": [
+                "anne-4-ord-042"
+              ]
+            },
+            {
+              "title": "Handoff to home health and PCP not done",
+              "sources": [
+                "anne-4-note-029"
+              ]
+            },
+            {
+              "title": "Belongings inventory not done",
+              "sources": [
+                "anne-4-note-029"
+              ]
+            },
+            {
+              "title": "Acknowledge discharge order, start workflow",
+              "date": "2026-10-31T11:00:00",
+              "sources": [
+                "anne-4-wl-011"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "info",
+          "module": "dme-delivery",
+          "about": "Are walker and commode delivered",
+          "category": "discharge",
+          "title": "Equipment",
+          "items": [
+            {
+              "label": "Front-wheeled walker",
+              "value": "Delivered to bedside 08:30",
+              "status": "Delivered",
+              "sources": [
+                "anne-4-ord-038"
+              ]
+            },
+            {
+              "label": "3-in-1 commode",
+              "value": "Home delivery Sat; window not confirmed",
+              "status": "Pending",
+              "sources": [
+                "anne-4-ord-039"
+              ]
+            },
+            {
+              "label": "Commode backup",
+              "value": "Daughter pickup at store before 16:00",
+              "sources": [
+                "anne-4-note-025"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "calendar",
+          "module": "follow-up-appointments",
+          "about": "Booked follow-up appointments and home health visits",
+          "category": "discharge",
+          "title": "Follow-up",
+          "items": [
+            {
+              "title": "Orthopedics 09:30 · Dr. Raman, staple removal",
+              "date": "2026-11-10",
+              "status": "Booked",
+              "sources": [
+                "anne-4-enc-005"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "info",
+          "module": "outpatient-services",
+          "about": "Status of PCP and home health arrangements",
+          "category": "discharge",
+          "title": "Outpatient care",
+          "items": [
+            {
+              "label": "Primary care (Dr. Park)",
+              "value": "Visit by 11/6; not scheduled",
+              "status": "Pending",
+              "sources": [
+                "anne-4-ord-042"
+              ]
+            },
+            {
+              "label": "Riverbend Home Health",
+              "value": "Accepted 10/31 08:00",
+              "status": "Accepted",
+              "sources": [
+                "anne-4-ord-040"
+              ]
+            },
+            {
+              "label": "Start of care",
+              "value": "Mon 11/2",
+              "sources": [
+                "anne-4-tsk-007"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "treatments-procedures",
+          "about": "Key procedures, current treatments and wound status",
+          "category": "care",
+          "title": "Treatments",
+          "items": [
+            {
+              "title": "Right hip hemiarthroplasty, uncomplicated",
+              "date": "2026-10-27T11:45:00",
+              "sources": [
+                "anne-4-rpt-008"
+              ]
+            },
+            {
+              "title": "Enoxaparin 40 mg SC daily through 11/24",
+              "detail": "New at discharge",
+              "sources": [
+                "anne-4-note-028"
+              ]
+            },
+            {
+              "title": "Incision stapled, dressing intact until 11/10 visit",
+              "sources": [
+                "anne-4-lda-002"
+              ]
+            },
+            {
+              "title": "WBAT with posterior hip precautions, 6 weeks",
+              "sources": [
+                "anne-4-ord-012"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "pertinent-results",
+          "about": "Abnormal or discharge-relevant labs and results",
+          "category": "clinical",
+          "title": "Results",
+          "items": [
+            {
+              "title": "Hemoglobin 9.7 g/dL, stable (nadir 9.2)",
+              "date": "2026-10-31T05:30:00",
+              "sources": [
+                "anne-4-obs-349"
+              ]
+            },
+            {
+              "title": "Vitamin D 18 ng/mL, low",
+              "date": "2026-10-28T07:15:00",
+              "sources": [
+                "anne-4-obs-321"
+              ]
+            },
+            {
+              "title": "Post-op hip X-ray satisfactory",
+              "date": "2026-10-27T14:05:00",
+              "sources": [
+                "anne-4-rpt-009"
+              ]
+            },
+            {
+              "title": "Home health RN: CBC and BMP at 1 week",
+              "sources": [
+                "anne-4-note-028"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "anne-4|overview|Summary|ready": {
+    "model": "anthropic:claude-sonnet-5-5",
+    "recordedAt": "2026-11-17T20:00:57.511Z",
+    "object": {
+      "modules": [
+        {
+          "type": "checklist",
+          "module": "discharge-open-tasks",
+          "about": "Which discharge checklist tasks are still open",
+          "category": "discharge",
+          "title": "Open tasks",
+          "items": [
+            {
+              "title": "PCP follow-up scheduled by 11/6",
+              "done": false,
+              "sources": [
+                "anne-4-tsk-012"
+              ]
+            },
+            {
+              "title": "After-visit summary reviewed with teach-back",
+              "done": false,
+              "sources": [
+                "anne-4-tsk-013"
+              ]
+            },
+            {
+              "title": "Handoff to home health and PCP",
+              "done": false,
+              "sources": [
+                "anne-4-tsk-014"
+              ]
+            },
+            {
+              "title": "Belongings inventory",
+              "done": false,
+              "sources": [
+                "anne-4-tsk-015"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "tracker",
+          "module": "discharge-milestones",
+          "about": "Where are the key discharge milestones",
+          "category": "discharge",
+          "title": "Milestones",
+          "items": [
+            {
+              "label": "Discharge order signed",
+              "status": "completed",
+              "statusLabel": "Signed",
+              "date": "2026-10-31T10:20:00",
+              "sources": [
+                "anne-4-ord-046"
+              ]
+            },
+            {
+              "label": "Med reconciliation",
+              "status": "completed",
+              "statusLabel": "Completed",
+              "date": "2026-10-31T10:05:00",
+              "sources": [
+                "anne-4-tsk-008"
+              ]
+            },
+            {
+              "label": "Enoxaparin return demo",
+              "status": "completed",
+              "statusLabel": "Completed",
+              "date": "2026-10-31T10:28:00",
+              "sources": [
+                "anne-4-tsk-010"
+              ]
+            },
+            {
+              "label": "Home health start of care",
+              "status": "completed",
+              "statusLabel": "Confirmed",
+              "date": "2026-10-31T10:28:00",
+              "sources": [
+                "anne-4-tsk-007"
+              ]
+            },
+            {
+              "label": "Commode delivery window",
+              "status": "completed",
+              "statusLabel": "Confirmed",
+              "date": "2026-10-31T10:28:00",
+              "sources": [
+                "anne-4-tsk-006"
+              ]
+            },
+            {
+              "label": "PCP appointment",
+              "status": "pending",
+              "statusLabel": "Not scheduled",
+              "sources": [
+                "anne-4-tsk-012"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "info",
+          "module": "code-status-safety",
+          "about": "Code status and key safety alerts",
+          "category": "clinical",
+          "title": "Safety alerts",
+          "items": [
+            {
+              "label": "Code status",
+              "value": "DNR/DNI, POLST on file",
+              "sources": [
+                "anne-4-ord-007"
+              ]
+            },
+            {
+              "label": "Fall risk (Morse)",
+              "value": "65, high risk",
+              "sources": [
+                "anne-4-asm-212"
+              ]
+            },
+            {
+              "label": "Hip precautions",
+              "value": "Posterior, 6 weeks",
+              "sources": [
+                "anne-4-note-028"
+              ]
+            },
+            {
+              "label": "Skin risk (Braden)",
+              "value": "16, at risk",
+              "sources": [
+                "anne-4-asm-036"
+              ]
+            },
+            {
+              "label": "Avoid",
+              "value": "NSAIDs; no codeine",
+              "sources": [
+                "anne-4-note-023"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "metric",
+          "module": "latest-vitals",
+          "about": "What are the latest vital signs",
+          "category": "clinical",
+          "title": "Vital signs",
+          "items": [
+            {
+              "label": "Temperature",
+              "value": "98.6",
+              "unit": "°F",
+              "sources": [
+                "anne-4-obs-267"
+              ]
+            },
+            {
+              "label": "Heart rate",
+              "value": "74",
+              "unit": "bpm",
+              "sources": [
+                "anne-4-obs-268"
+              ]
+            },
+            {
+              "label": "Blood pressure",
+              "value": "132/70",
+              "unit": "mmHg",
+              "sources": [
+                "anne-4-obs-269",
+                "anne-4-obs-270"
+              ]
+            },
+            {
+              "label": "Respiratory rate",
+              "value": "16",
+              "unit": "/min",
+              "sources": [
+                "anne-4-obs-271"
+              ]
+            },
+            {
+              "label": "SpO2",
+              "value": "97",
+              "unit": "%",
+              "sources": [
+                "anne-4-obs-272"
+              ]
+            },
+            {
+              "label": "Pain score",
+              "value": "2",
+              "unit": "/10",
+              "sources": [
+                "anne-4-obs-274"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "metric",
+          "module": "lab-results",
+          "about": "Which recent labs matter",
+          "category": "clinical",
+          "title": "Labs",
+          "items": [
+            {
+              "label": "Hemoglobin (g/dL)",
+              "value": "9.7",
+              "unit": "g/dL",
+              "sources": [
+                "anne-4-obs-349"
+              ]
+            },
+            {
+              "label": "Hematocrit",
+              "value": "29.3",
+              "unit": "%",
+              "sources": [
+                "anne-4-obs-350"
+              ]
+            },
+            {
+              "label": "Creatinine",
+              "value": "1.1",
+              "unit": "mg/dL",
+              "sources": [
+                "anne-4-obs-357"
+              ]
+            },
+            {
+              "label": "eGFR",
+              "value": "52",
+              "unit": "mL/min/1.73m²",
+              "sources": [
+                "anne-4-obs-360"
+              ]
+            },
+            {
+              "label": "Glucose",
+              "value": "128",
+              "unit": "mg/dL",
+              "sources": [
+                "anne-4-obs-358"
+              ]
+            },
+            {
+              "label": "Vitamin D",
+              "value": "18",
+              "unit": "ng/mL",
+              "sources": [
+                "anne-4-obs-321"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "recent-changes",
+          "about": "What changed in condition recently",
+          "category": "updates",
+          "title": "Recent changes",
+          "items": [
+            {
+              "title": "Delirium resolved; CAM negative",
+              "date": "2026-10-31T08:00:00",
+              "sources": [
+                "anne-4-asm-200",
+                "anne-4-note-028"
+              ]
+            },
+            {
+              "title": "Hgb nadir 9.2, now 9.7; no transfusion",
+              "sources": [
+                "anne-4-note-028"
+              ]
+            },
+            {
+              "title": "Stairs trial passed: 12 stairs, contact guard",
+              "date": "2026-10-31T08:00:00",
+              "sources": [
+                "anne-4-asm-208"
+              ]
+            },
+            {
+              "title": "Lisinopril and metformin resumed 10/29",
+              "sources": [
+                "anne-4-note-028"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "module": "treatments-procedures",
+          "about": "Which procedures and treatments were done",
+          "category": "care",
+          "title": "Procedures",
+          "items": [
+            {
+              "title": "Right hip hemiarthroplasty, uncomplicated",
+              "date": "2026-10-27T11:45:00",
+              "sources": [
+                "anne-4-rpt-008"
+              ]
+            },
+            {
+              "title": "Post-op hip X-ray satisfactory",
+              "date": "2026-10-27T14:05:00",
+              "sources": [
+                "anne-4-rpt-009"
+              ]
+            },
+            {
+              "title": "Pathology negative for malignancy",
+              "date": "2026-10-27T13:00:00",
+              "sources": [
+                "anne-4-rpt-010"
+              ]
+            },
+            {
+              "title": "Enoxaparin 40 mg SC daily through 11/24",
+              "sources": [
+                "anne-4-note-028"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

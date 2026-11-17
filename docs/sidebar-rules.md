@@ -18,7 +18,7 @@
 >
 > **How it differs from the Rules**
 >
-> - **AI disclosure.** Selection is done by a model when `SIDEBAR_SERVER_COMPOSE_MODEL` names one. With `stub`, and always in demo mode, the cards are rule-built (`sidebar/server/src/modules.ts`) and no model runs.
+> - **AI disclosure.** Selection is done by a model when `SIDEBAR_SERVER_COMPOSE_MODEL` names one. With `stub`, and always in demo mode, no model runs: the cards are rule-built (`sidebar/server/src/modules.ts`), except for the views in `sidebar/server/recordings/compose-views.json`, which replay cards a model wrote earlier.
 > - **Context and tabs.** Navigators › Discharge uses Discharge Navigation; every other tab uses Patient Overview. Every EHR tab change regenerates the sidebar for that tab (Freeze holds it), and the open tab promotes what is relevant to it. No tab is mapped to fixed cards. Following a source link opens a tab without regenerating.
 > - **Care stages.** Four stages are produced: admitted, treating, planning and ready, one per stage dot. `discharged` and `unknown` are not produced yet: the demo has no discharged patient, and the classifier keeps the rule-based estimate unless the chart says otherwise.
 > - **Stage transitions.** The first load uses the detected stage. Later compositions use the stage the nurse confirmed, and a newly detected stage is only proposed through the notice: after a composition, or after a checklist write.

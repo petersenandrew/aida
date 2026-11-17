@@ -94,7 +94,9 @@ docs/                                The sidebar Rules, the AI plan, reference n
    valid source are dropped, and the cards go back in the component's data contract (`payload.ts`)
    after progress lines the component shows while it waits.
 4. Both AI steps go through `ModelClient` in `model.ts`, each with its own model. The default
-   `stub` model returns rule-built cards, so everything runs offline.
+   `stub` model returns rule-built cards, so everything runs offline. For the views recorded in
+   `sidebar/server/recordings/compose-views.json` it replays Claude's recorded cards instead; see
+   [Recorded views](#recorded-views).
 
 See [docs/ai-sidebar-plan.md](docs/ai-sidebar-plan.md) for the whole pipeline.
 
@@ -177,6 +179,16 @@ Each is set to one of three kinds of value:
 | `stub` (default) | Rule-based fallback, no AI | Free, offline |
 | `ollama:<model>` | A local model through Ollama | Free, offline |
 | `anthropic:<model>` | Claude through the Anthropic API | Pay per use |
+
+### Recorded views
+
+The stub and demo mode replay a real model's cards for a few views: Anne Brooks at every stage
+(`anne-1` to `anne-4`), on Summary and on Navigators › Discharge, at the stage the rules
+detect. Every other view is rule-built. Removing or locking cards still works on a recorded view,
+and its cards are checked against the chart like a live answer. To record them again, for example
+after changing the seed data or the prompt, run the EHR server, set `SIDEBAR_SERVER_COMPOSE_MODEL`
+to a Claude model in `.env`, and run `npm run record-views -w @app/sidebar-server`. The views it
+records are listed at the top of `sidebar/server/scripts/recordViews.ts`.
 
 To switch, change the two lines in `.env` and restart `npm run dev`. The sidebar server prints
 the models it's using at startup:

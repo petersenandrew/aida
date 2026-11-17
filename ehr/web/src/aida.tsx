@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { NurseContext } from '@app/contracts';
+import { fetchRetry } from './fetchRetry';
 import { composeEventSchema, workflowOf, type CardsResponse, type PayloadRecord, type SidebarPayload } from '@app/contracts/sidebar';
 
 // The AI sidebar is the design team's aida component (sidebar/component), served by the sidebar
@@ -19,6 +20,8 @@ type AidaController = {
   open: () => void;
   close: () => void;
   setActive: (active: boolean) => void;
+  // Stops a running composition; false when none was running
+  cancel: () => boolean;
   getState: () => AidaState;
   subscribe: (callback: (state: AidaState) => void) => () => void;
   destroy: () => void;
@@ -37,6 +40,8 @@ type Options = {
   onToggleTask: (taskId: string, completed: boolean) => Promise<{ completed: boolean; completedAt: string | null }>;
   onError: (message: string) => void;
 };
+
+const sameTab = (a: NurseContext | undefined, b: NurseContext) => a?.activity === b.activity && (a.subtab ?? null) === (b.subtab ?? null);
 
 const nodeOf = (className: string) => {
   const node = document.createElement('div');
@@ -60,6 +65,13 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   // A tab a source link opened: the sidebar stays on what it showed until the nurse moves on
   const sourceTab = useRef<NurseContext | null>(null);
   const pendingTab = useRef(false);
+  // A composition stopped because the sidebar was closed or hidden, to ask for again when it's shown
+  const interrupted = useRef(false);
+  // The patient and tab of the composition asked for last, to tell whether a running one is outdated
+  const requested = useRef<{ patientId: string; tab: NurseContext } | null>(null);
+  // The stage check after a checklist write, stopped when the nurse switches patients
+  const stageCheck = useRef<AbortController | null>(null);
+  useEffect(() => () => stageCheck.current?.abort(), [patientId]);
 
   const api = (path: string) => `${sidebarUrl}/api/sidebar${latest.current.demo ? '/demo' : ''}${path}`;
   const remember = (list: PayloadRecord[]) => list.forEach((record) => records.current.set(record.id, record));
@@ -75,8 +87,8 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
         launcherContainer: nodes.launcher,
         // The EHR's compare pane owns the width (33–50% while aida shows)
         manageLayout: false,
-        composeSidebar: async (request: ComposeRequest, { signal, report }: { signal: AbortSignal; report: (status: string) => void }) => {
-          const response = await fetch(api(`/patients/${encodeURIComponent(request.patientId)}/compose`), {
+        composeSidebar: async (request: ComposeRequest, { signal, report }: { signal: AbortSignal; report: (status: string | { stage: number; label: string }) => void }) => {
+          const response = await fetchRetry(api(`/patients/${encodeURIComponent(request.patientId)}/compose`), {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ context: request.context, tab: request.tab ?? latest.current.tab, stage: request.initial ? null : request.stage, lockedCards: request.lockedCards, removedCardIds: request.removedCardIds }),
@@ -94,6 +106,8 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
             for (const line of lines.filter(Boolean)) {
               const event = composeEventSchema.parse(JSON.parse(line));
               if (event.event === 'progress') report(event.message);
+              // The header shows the detected stage while the cards are still being written
+              else if (event.event === 'stage') report({ stage: event.stage, label: event.label });
               else if (event.event === 'error') throw new Error(event.error);
               else {
                 lastPayload.current = event.payload;
@@ -105,7 +119,7 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
           }
         },
         requestCards: async (request: CardsRequest) => {
-          const response = await fetch(api(`/patients/${encodeURIComponent(request.patientId)}/cards`), {
+          const response = await fetchRetry(api(`/patients/${encodeURIComponent(request.patientId)}/cards`), {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ context: request.context, tab: request.tab ?? latest.current.tab, stage: request.stage, topics: request.topics, existingCards: request.existingCards }),
@@ -146,7 +160,12 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     };
   }, [nodes]);
 
-  useEffect(() => aida?.subscribe((next) => setState({ ...next })), [aida]);
+  // The component can show itself before React re-renders (its own launcher), so the patient is
+  // checked as it reports the change too; a microtask still runs before the screen is painted
+  useEffect(() => aida?.subscribe((next) => {
+    setState({ ...next });
+    if (next.open && next.selected) queueMicrotask(() => syncPatient.current());
+  }), [aida]);
 
   // Proposes the stage the chart points to when it differs from the one shown, once per change
   const propose = (detected: number) => {
@@ -163,35 +182,59 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   async function checkStage() {
     const id = latest.current.patientId;
     if (!id) return;
+    stageCheck.current?.abort();
+    const abort = new AbortController();
+    stageCheck.current = abort;
     try {
-      const response = await fetch(api(`/patients/${encodeURIComponent(id)}/stage`));
+      const response = await fetchRetry(api(`/patients/${encodeURIComponent(id)}/stage`), { signal: abort.signal });
       if (response.ok && latest.current.patientId === id) propose(((await response.json()) as { stage: number }).stage);
     } catch {
       // The proposal waits for the next composition
     }
   }
 
-  // Loads the patient once the sidebar is open: switching patients starts a new session
-  const open = Boolean(state?.open);
-  useEffect(() => {
-    if (!aida || !open || !patientId || aida.getState().patientId === patientId) return;
-    sourceTab.current = null;
-    aida.load({ patientId, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
-  }, [aida, open, patientId]);
-
-  // Follows the nurse's tab once it settles. A tab a source link opened is skipped; a change while
-  // the sidebar is busy waits for it.
-  const applyTab = () => {
-    if (!aida) return;
+  // Loads the patient once the sidebar is shown: switching patients starts a new session, which stops
+  // everything the previous patient's session was running. Before the screen is painted, so the
+  // previous patient's cards never show beside the new patient.
+  const shown = Boolean(state?.open && state.selected);
+  const syncPatient = useRef(() => {});
+  syncPatient.current = () => {
+    const id = latest.current.patientId;
+    if (!aida || !id) return;
     const current = aida.getState();
-    if (!current.patientId || current.patientId !== latest.current.patientId) return;
-    if (current.loading) {
+    // Shown, holding another patient, and not already loading this one
+    if (!current.open || !current.selected || current.patientId === id || (current.loading && requested.current?.patientId === id)) return;
+    sourceTab.current = null;
+    requested.current = { patientId: id, tab: latest.current.tab };
+    aida.load({ patientId: id, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
+  };
+  useLayoutEffect(() => syncPatient.current(), [aida, shown, patientId]);
+
+  // Follows the nurse's tab once it settles, and the latest tab always wins: a composition still
+  // running for an earlier tab is cancelled, including a patient's first load. A tab a source link
+  // opened is skipped. A change while the sidebar is closed or hidden waits until it is shown, so
+  // nothing is composed for a sidebar nobody looks at.
+  const applyTab = () => {
+    const id = latest.current.patientId;
+    if (!aida || !id) return;
+    const current = aida.getState();
+    const loadingThis = current.loading && requested.current?.patientId === id;
+    // Another patient's session: the load effect above starts this patient's
+    if (current.patientId !== id && !loadingThis) return;
+    if (!current.open || !current.selected) {
       pendingTab.current = true;
       return;
     }
     pendingTab.current = false;
     const next = latest.current.tab;
-    aida.setContext(workflowOf(next), next).then(afterCompose, () => {});
+    if (current.loading) {
+      if (sameTab(requested.current?.tab, next)) return;
+      aida.cancel();
+    }
+    requested.current = { patientId: id, tab: next };
+    // A first load that was cancelled starts again; otherwise the tab changes, and Freeze holds it
+    const composing = aida.getState().patientId === id ? aida.setContext(workflowOf(next), next) : aida.load({ patientId: id, context: workflowOf(next), tab: next });
+    composing.then(afterCompose, () => {});
   };
   useEffect(() => {
     const source = sourceTab.current;
@@ -200,11 +243,27 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     const timer = window.setTimeout(applyTab, settleMs);
     return () => window.clearTimeout(timer);
   }, [aida, tab.activity, tab.subtab]);
+  // Closing or hiding the sidebar stops a composition in progress. When it's shown again it asks for
+  // the current tab's view, which the sidebar server answers from its cache when it has one.
   useEffect(() => {
-    if (state && !state.loading && pendingTab.current) applyTab();
-  }, [state?.loading]);
+    if (aida && !shown && aida.cancel()) interrupted.current = true;
+  }, [aida, shown]);
+  useEffect(() => {
+    if (!aida || !state || state.loading || !shown) return;
+    if (interrupted.current) {
+      interrupted.current = false;
+      pendingTab.current = false;
+      const current = aida.getState();
+      const { patientId: id } = latest.current;
+      // A new patient is loaded by the effect above
+      if (!id || current.loading || (current.patientId && current.patientId !== id)) return;
+      sourceTab.current = null;
+      requested.current = { patientId: id, tab: latest.current.tab };
+      aida.load({ patientId: id, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
+    } else if (pendingTab.current) applyTab();
+  }, [state?.loading, shown]);
 
-  return { aida, state, nodes, shown: Boolean(state?.open && state.selected) };
+  return { aida, state, nodes, shown };
 }
 
 // Puts one of the component's nodes into the React tree here

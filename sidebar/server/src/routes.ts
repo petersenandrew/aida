@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { Router, type Response } from 'express';
 import type { NurseContext, PatientChart } from '@app/contracts';
-import { cardsRequestSchema, cardsResponseSchema, composeRequestSchema, dischargeStages, sidebarPayloadSchema, type DebugStep, type LockedCard, type StageAssessment } from '@app/contracts/sidebar';
+import { cardsRequestSchema, cardsResponseSchema, composeRequestSchema, dischargeStageLabels, dischargeStages, sidebarPayloadSchema, type DebugStep, type LockedCard, type StageAssessment } from '@app/contracts/sidebar';
 import type { UiComponent } from '@app/sidebar-catalog';
-import { composeModule, composeView } from './composeView';
+import { composeModule, composeView, firstThenRest } from './composeView';
 import { debugEnabled, record, traced } from './debug';
 import { assessDischargeStage, ruleBasedStage } from './dischargeStage';
 import { EhrNotFoundError, ehrClient } from './ehrClient';
@@ -69,6 +69,9 @@ export function createSidebarRouter(models: SidebarModels, { cacheViews = true }
       progress: (message) => {
         if (stream) res.write(`${JSON.stringify({ event: 'progress', message })}\n`);
       },
+      stage: (assessment) => {
+        if (stream && !res.writableEnded && !cancel.signal.aborted) res.write(`${JSON.stringify({ event: 'stage', stage: stageIndex(assessment), label: dischargeStageLabels[assessment.stage] })}\n`);
+      },
       load: async () => {
         const [chart, practitioners] = await Promise.all([ehrClient.getPatientChart(patientId), ehrClient.getPractitioners()]);
         const snapshot = toSnapshot(chart, practitioners);
@@ -128,13 +131,21 @@ export function createSidebarRouter(models: SidebarModels, { cacheViews = true }
       job.progress('Retrieving patient records ...');
       const { chart, snapshot, key, detecting, model } = await job.load();
       // A stage the nurse confirmed is composed for at once. On first load the stage is the
-      // detected one: composing starts with the rules' estimate while the model judges it.
-      let ctx: ModuleContext = { snapshot, stage: stage === null ? ruleBasedStage(snapshot) : confirmed(snapshot, stage), workflow: context, tab, known: new Set(chartSources(chart).keys()), warnings: [] };
-      if (stage === null) job.progress('Identifying care stage ...');
-      const viewKey = JSON.stringify([patientId, context, tab.activity, tab.subtab, stage, [...removedCardIds].sort(), lockedCards]);
+      // detected one: composing starts with the rules' estimate while the model judges it. A patient
+      // seen before, with the chart unchanged, already has its detected stage, so the first load
+      // can be answered from the cache too.
+      const known = stages.get(patientId);
+      const seen = stage === null && known?.key === key ? known.stage : null;
+      let ctx: ModuleContext = { snapshot, stage: stage !== null ? confirmed(snapshot, stage) : seen ?? ruleBasedStage(snapshot), workflow: context, tab, known: new Set(chartSources(chart).keys()), warnings: [] };
+      if (stage === null && !seen) job.progress('Identifying care stage ...');
+      // On a first load the header shows the stage as soon as it's detected, before the cards
+      if (seen) job.stage(seen);
+      else if (stage === null) detecting.then(job.stage, () => {});
+      const viewStage = stage ?? (seen ? stageIndex(seen) : null);
+      const viewKey = JSON.stringify([patientId, context, tab.activity, tab.subtab, viewStage, [...removedCardIds].sort(), lockedCards]);
       const cached = cacheViews ? views.get(viewKey) : undefined;
       let components: UiComponent[];
-      if (cached?.key === key && stage !== null) {
+      if (cached?.key === key && viewStage !== null) {
         components = cached.components;
         record(job.steps, job.label, { task: 'compose-view', model: model.id, cached: true, ms: 0 });
       } else {
@@ -174,7 +185,7 @@ export function createSidebarRouter(models: SidebarModels, { cacheViews = true }
     handle(res, patientId, `add ${topics.join(', ')}`, async (job) => {
       const { chart, snapshot, model } = await job.load();
       const ctx: ModuleContext = { snapshot, stage: confirmed(snapshot, stage), workflow: context, tab, known: new Set(chartSources(chart).keys()), warnings: [] };
-      const written = await Promise.all(topics.map((topic) => composeModule(model, ctx, topic, undefined, existingCards)));
+      const written = await firstThenRest(topics, (topic) => composeModule(model, ctx, topic, undefined, existingCards));
       // Two topics can land on the same card; keep one
       const unique = written.filter((component, index): component is UiComponent => component !== null && written.findIndex((other) => other?.module === component.module) === index);
       const { cards, records } = finish(job, ctx, chart, unique);
@@ -199,6 +210,8 @@ type Job = {
   label: string;
   // A progress line for the component's retrieval feedback; dropped when the request isn't streamed
   progress: (message: string) => void;
+  // The detected care stage, for the component's header while the cards are still being written
+  stage: (assessment: StageAssessment) => void;
   load: () => Promise<{ chart: PatientChart; snapshot: PatientSnapshot; key: string; detecting: Promise<StageAssessment>; model: ModelClient }>;
 };
 

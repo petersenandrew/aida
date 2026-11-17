@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=../../.env --import=tsx --watch-path=src --watch-path=../../contracts --watch-path=../catalog --watch-preserve-output src/main.ts",
-    "start": "node --env-file-if-exists=../../.env --import=tsx src/main.ts"
+    "dev": "node --import=../../load-env.mjs --import=tsx --watch-path=src --watch-path=../../contracts --watch-path=../catalog --watch-preserve-output src/main.ts",
+    "start": "node --env-file-if-exists=../../.env --import=tsx src/main.ts",
+    "record-views": "node --env-file-if-exists=../../.env --import=tsx scripts/recordViews.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.92",

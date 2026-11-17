@@ -158,20 +158,56 @@ function repair(module: unknown): unknown {
     if (!entry || typeof entry !== 'object') return entry;
     const item: Loose = { sources: [], ...(entry as Loose) };
     if (type === 'calendar' && typeof item.date === 'string') item.date = item.date.slice(0, 10);
-    if (type === 'tracker' && typeof item.status === 'string') item.status = trackerStates[item.status.toLowerCase().replace(/\s+/g, '-')] ?? item.status;
+    if (type === 'tracker' && typeof item.status === 'string') {
+      const status = item.status.toLowerCase().replace(/\s+/g, '-');
+      item.status = trackerStates[status] ?? status;
+    }
+    // A number written where the template takes text, like a metric value of 84 for "84"
+    for (const [key, value] of Object.entries(item)) if (typeof value === 'number') item[key] = String(value);
     return item;
   }) };
 }
 
-// The modules that match a catalog component; the rest are logged and dropped
+// An Info Row card written with List items (a "title", or a "label" with no "value") is a List, the
+// label becoming the item's line. Not when the items are tasks ("done"): those belong in the checklist.
+function retype(module: unknown): unknown {
+  const { type, items } = (module ?? {}) as Loose;
+  if (type !== 'info' || !Array.isArray(items) || !items.length) return module;
+  const listItems = items.every((item) => item && typeof item === 'object' && ('title' in item || 'label' in item) && !('value' in item) && !('done' in item));
+  if (!listItems) return module;
+  return { ...(module as Loose), type: 'list', items: items.map(({ label, ...item }: Loose) => ({ title: label, ...item })) };
+}
+
+const describeIssues = (issues: z.ZodIssue[]) => issues.slice(0, 2).map((issue) => `${issue.path.join('.')} ${issue.message}`).join('; ');
+
+// The modules that match a catalog component; the rest are logged and dropped. When only some of a
+// module's items are malformed, those items are dropped and the rest of the card kept.
 function parseModules(ctx: ModuleContext, raw: unknown[]): UiComponent[] {
   return raw.flatMap((item, index) => {
-    const parsed = uiComponentSchema.safeParse(repair(withoutNulls(item)));
+    const module = retype(repair(withoutNulls(item)));
+    const name = String((item as { module?: unknown })?.module ?? `#${index + 1}`);
+    const parsed = uiComponentSchema.safeParse(module);
     if (parsed.success) return [parsed.data];
-    const name = (item as { module?: unknown })?.module ?? `#${index + 1}`;
-    ctx.warnings.push(`dropped module ${String(name)}: ${parsed.error.issues.slice(0, 2).map((issue) => `${issue.path.join('.')} ${issue.message}`).join('; ')}`);
+    const badItems = new Set(parsed.error.issues.map((issue) => (issue.path[0] === 'items' && typeof issue.path[1] === 'number' ? issue.path[1] : -1)));
+    const items = (module as Loose).items;
+    if (!badItems.has(-1) && Array.isArray(items)) {
+      const kept = uiComponentSchema.safeParse({ ...(module as Loose), items: items.filter((_entry, at) => !badItems.has(at)) });
+      if (kept.success) {
+        ctx.warnings.push(`${name}: dropped ${badItems.size} of ${items.length} malformed item(s): ${describeIssues(parsed.error.issues)}`);
+        return [kept.data];
+      }
+    }
+    ctx.warnings.push(`dropped module ${name}: ${describeIssues(parsed.error.issues)}`);
     return [];
   });
+}
+
+// The view's names in the recorded answers (model.ts), most specific first: patient, context, the
+// tab with and without its subtab, and care stage. A recording under the tab alone covers every subtab.
+export function viewReplayKeys(ctx: ModuleContext) {
+  const { activity, subtab } = ctx.tab;
+  const key = (place: string) => [ctx.snapshot.patient.id, ctx.workflow, place, ctx.stage.stage].join('|');
+  return subtab ? [key(`${activity} › ${subtab}`), key(activity)] : [key(activity)];
 }
 
 // onModule gets each module as soon as the model has written it and it passes the checks, so the
@@ -208,6 +244,7 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, remove
       // Low effort: the brief says what to build, so deep thinking adds time, not quality
       effort: 'low',
       onItem,
+      replayKeys: viewReplayKeys(ctx),
       fallback: () => ({ modules: fallbackView(ctx, removed, locked) }),
     });
     modules = parseModules(ctx, object.modules);
@@ -224,26 +261,36 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, remove
   const missing = locked.filter((intent) => !checked.some((component) => component.module === intent.id));
   if (missing.length) {
     ctx.warnings.push(`compose-view left out locked module(s) ${missing.map((item) => item.id).join(', ')}; generating them one by one`);
-    const filled = await Promise.all(missing.map((intent) => composeModule(model, ctx, intent.about, intent)));
+    const filled = await firstThenRest(missing, (intent) => composeModule(model, ctx, intent.about, intent));
     checked = [...checked, ...filled.filter((component): component is UiComponent => component !== null)];
   }
 
   // Discharge Navigation always shows the EHR's discharge checklist, copied from the chart by the
   // server rather than written by the model: it is the EHR's own task list, kept in sync when ticked
   const own = checked.filter((component) => !lockedIds.includes(component.module));
+  // Counted before the server's checklist, which isn't the model's work
+  const written = own.length;
   const checklist = ctx.workflow === 'discharge' && !removed.includes(dischargeChecklistId) && !checked.some((component) => component.type === 'checklist') && ruleCard(ctx, dischargeChecklistId);
   if (checklist) own.unshift(...checkModules(ctx, [checklist]));
 
   // A small model sometimes leaves too few usable modules; rule-built ones fill the gap
-  if (own.length < minOwnUsable) {
-    const taken = [...removed, ...checked.map((component) => component.module)];
-    const extra = checkModules(ctx, fallbackView(ctx, taken, []).filter((component) => !taken.includes(component.module))).slice(0, minOwnUsable - own.length);
-    if (extra.length) ctx.warnings.push(`compose-view gave ${own.length} usable module(s); added rule-built ${extra.map((component) => component.module).join(', ')}`);
+  if (written < minOwnUsable) {
+    const taken = [...removed, ...checked.map((component) => component.module), ...own.map((component) => component.module)];
+    const extra = checkModules(ctx, fallbackView(ctx, taken, []).filter((component) => !taken.includes(component.module))).slice(0, minOwnUsable - written);
+    if (extra.length) ctx.warnings.push(`compose-view gave ${written} usable module(s); added rule-built ${extra.map((component) => component.module).join(', ')}`);
     own.push(...extra);
   }
 
   // Locked cards first in the nurse's order, then the model's own, up to the limit
   return [...lockedIds.flatMap((id) => checked.filter((component) => component.module === id)), ...own.slice(0, room)];
+}
+
+// Runs the first call alone so it writes the chart to the provider's prompt cache, then the rest
+// together, reading it: calls started at the same moment each pay for the whole chart
+export async function firstThenRest<T, R>(items: T[], run: (item: T) => Promise<R>): Promise<R[]> {
+  if (items.length < 2) return Promise.all(items.map(run));
+  const first = await run(items[0]);
+  return [first, ...(await Promise.all(items.slice(1).map(run)))];
 }
 
 // One card for an Add Card topic, or a locked card the view left out. "existing" are the cards already
@@ -252,13 +299,14 @@ export async function composeModule(model: ModelClient, ctx: ModuleContext, requ
   try {
     const { object } = await model.generateObject({
       task: intent ? `module:${intent.id}` : `topic:${request}`,
+      // The same for every topic, tab and locked card, so it caches with the chart that follows it.
+      // What changes per call (the brief, the locked card's id) comes after the chart, in the prompt.
       system: [
-        'You write one card of the AI sidebar a hospital nurse sees beside the EHR chart, answering "request" (an information need) with one of the approved templates below, filled only with facts from "chart". The nurse picking a topic is not evidence that the patient has that condition or result.',
-        '',
-        researchBrief(ctx.workflow, ctx.tab, ctx.stage.stage),
+        'You write one card of the AI sidebar a hospital nurse sees beside the EHR chart, answering "request" (an information need) with one of the approved templates below, filled only with facts from "chart". The nurse picking a topic is not evidence that the patient has that condition or result. The user message gives the chart, then a brief with the information context, the tab the nurse has open and the care stage, then the request.',
         '',
         'How to build it:',
-        intent ? `- Use "module" id "${intent.id}" and title "${intent.title}".` : '- If the chart has nothing for the request, or the cards in "shown" already cover it, answer {"module": null}. Never write an empty card.',
+        '- If "use" is given, use its "module" id and "title" exactly.',
+        '- Otherwise, if the chart has nothing for the request, or the cards in "shown" already cover it, answer {"module": null}. Never write an empty card.',
         rules,
         '',
         'Components, when to use each:',
@@ -270,7 +318,12 @@ export async function composeModule(model: ModelClient, ctx: ModuleContext, requ
         'Answer with only a JSON object {"module": {...}} matching one of the shapes above. No text before or after it.',
       ].join('\n'),
       cachedPrefix: promptJson({ chart: chartForPrompt(ctx.snapshot) }),
-      prompt: JSON.stringify({ request, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale }, shown: existing.map(({ title, about }) => ({ title, about })) }),
+      prompt: [
+        'Brief for this tab:',
+        researchBrief(ctx.workflow, ctx.tab, ctx.stage.stage),
+        '',
+        JSON.stringify({ request, use: intent && { module: intent.id, title: intent.title }, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale }, shown: existing.map(({ title, about }) => ({ title, about })) }),
+      ].join('\n'),
       schema: z.object({ module: z.unknown() }),
       format: 'json-text',
       effort: 'low',

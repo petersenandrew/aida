@@ -20,6 +20,7 @@ import { Results } from './activities/Results';
 import { SidebarSummary } from './activities/SidebarSummary';
 import { Summary } from './activities/Summary';
 import { Teams } from './activities/Teams';
+import { fetchRetry } from './fetchRetry';
 
 const patientName = (patient: Patient) => `${patient.name.family}, ${patient.name.given}`;
 // Birth dates are date-only, which Date would otherwise read as UTC and show a day early in US time zones
@@ -32,7 +33,7 @@ const ehrFetchHeaders = () => {
   return headers;
 };
 const fetchJson = async <T,>(url: string, init?: RequestInit): Promise<T> => {
-  const response = await fetch(url, init);
+  const response = await fetchRetry(url, init);
   if (!response.ok) {
     const detail = await response.text();
     throw new Error(`${response.status} ${response.statusText}${detail ? `: ${detail}` : ''}`);
@@ -90,7 +91,9 @@ export function EhrPage() {
   const [demo, setDemo] = useState(false);
   // The AI sidebar: its tag sits in the compare pane's tab row, its panel in the compare pane
   const { aida, nodes: aidaNodes, shown: aidaShown } = useAida({
-    patientId: chart && !showPatientList ? chart.patient.id : null,
+    // The selected patient at once, not after their chart arrives: the sidebar server reads the chart
+    // itself, and the sidebar mustn't keep showing the previous patient meanwhile
+    patientId: !showPatientList && selectedId ? selectedId : null,
     tab: nurseContext,
     demo,
     onOpenSource: (location, recordId) => openSource(location, recordId),
@@ -116,9 +119,12 @@ export function EhrPage() {
   }, []);
   useEffect(() => {
     if (!selectedId) return;
+    // A chart that arrives after the nurse picked another patient is dropped
+    let current = true;
     void fetchJson<PatientChart>(`/api/ehr/patients/${selectedId}`, { headers: ehrFetchHeaders() })
-      .then(setChart)
+      .then((loaded) => { if (current) setChart(loaded); })
       .catch((error: Error) => setNotice(`Unable to load chart: ${error.message}`));
+    return () => { current = false; };
   }, [selectedId]);
   const compare = compareByPatient[selectedId] ?? defaultCompare();
   const currentList = lists.find((item) => item.id === listId);
@@ -220,7 +226,8 @@ export function EhrPage() {
     setShowPatientList(false);
     setOpenPatientIds((current) => current.includes(id) ? current : [...current, id]);
     setShowCompare(compareByPatient[id]?.open ?? false);
-    if (demo) showSummary();
+    // A newly opened patient starts on Summary, not the tab the previous patient was on
+    if (demo || !openPatientIds.includes(id)) showSummary();
   };
   const showSummary = () => openSource({ activity: 'Summary', subtab: 'Overview' });
   const showDischarge = () => openSource({ activity: 'Navigators', subtab: 'Discharge' });
@@ -390,6 +397,9 @@ function PatientList({ title, patients, selectedId, onSelect, onAction }: { titl
   const [charts, setCharts] = useState<PatientChart[]>([]);
   const [practitioners, setPractitioners] = useState<Map<string, Practitioner>>(new Map());
   const [refreshCount, setRefreshCount] = useState(0);
+  // Reloaded when the list's patients change, not on every render of the page (the list arrives as a
+  // new array each time), which made a failed load repeat endlessly
+  const patientIds = patients.map((patient) => patient.id).join(',');
   useEffect(() => {
     void Promise.all([
       fetchJson<Practitioner[]>('/api/ehr/practitioners', { headers: ehrFetchHeaders() }),
@@ -398,7 +408,7 @@ function PatientList({ title, patients, selectedId, onSelect, onAction }: { titl
       setPractitioners(new Map(items.map((item) => [item.id, item])));
       setCharts(loaded);
     }).catch((error: Error) => onAction(`Unable to load patient list: ${error.message}`));
-  }, [patients, refreshCount]);
+  }, [patientIds, refreshCount]);
   const [sort, setSort] = useState({ label: 'Patient Name', ascending: true });
   const [widths, setWidths] = useState<Record<string, number>>(() => Object.fromEntries(listColumns.map((column) => [column.label, column.width])));
   const sortColumn = listColumns.find((column) => column.label === sort.label)!;
