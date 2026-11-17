@@ -40,6 +40,8 @@ type Options = {
   onError: (message: string) => void;
 };
 
+const sameTab = (a: NurseContext | undefined, b: NurseContext) => a?.activity === b.activity && (a.subtab ?? null) === (b.subtab ?? null);
+
 const nodeOf = (className: string) => {
   const node = document.createElement('div');
   node.className = className;
@@ -64,6 +66,8 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   const pendingTab = useRef(false);
   // A composition stopped because the sidebar was closed or hidden, to ask for again when it's shown
   const interrupted = useRef(false);
+  // The patient and tab of the composition asked for last, to tell whether a running one is outdated
+  const requested = useRef<{ patientId: string; tab: NurseContext } | null>(null);
   // The stage check after a checklist write, stopped when the nurse switches patients
   const stageCheck = useRef<AbortController | null>(null);
   useEffect(() => () => stageCheck.current?.abort(), [patientId]);
@@ -187,23 +191,35 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   useEffect(() => {
     if (!aida || !shown || !patientId || aida.getState().patientId === patientId) return;
     sourceTab.current = null;
+    requested.current = { patientId, tab: latest.current.tab };
     aida.load({ patientId, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
   }, [aida, shown, patientId]);
 
-  // Follows the nurse's tab once it settles. A tab a source link opened is skipped; a change while
-  // the sidebar is busy waits for it, and one while it is closed or hidden waits until it is shown,
-  // so nothing is composed for a sidebar nobody looks at.
+  // Follows the nurse's tab once it settles, and the latest tab always wins: a composition still
+  // running for an earlier tab is cancelled, including a patient's first load. A tab a source link
+  // opened is skipped. A change while the sidebar is closed or hidden waits until it is shown, so
+  // nothing is composed for a sidebar nobody looks at.
   const applyTab = () => {
-    if (!aida) return;
+    const id = latest.current.patientId;
+    if (!aida || !id) return;
     const current = aida.getState();
-    if (!current.patientId || current.patientId !== latest.current.patientId) return;
-    if (current.loading || !current.open || !current.selected) {
+    const loadingThis = current.loading && requested.current?.patientId === id;
+    // Another patient's session: the load effect above starts this patient's
+    if (current.patientId !== id && !loadingThis) return;
+    if (!current.open || !current.selected) {
       pendingTab.current = true;
       return;
     }
     pendingTab.current = false;
     const next = latest.current.tab;
-    aida.setContext(workflowOf(next), next).then(afterCompose, () => {});
+    if (current.loading) {
+      if (sameTab(requested.current?.tab, next)) return;
+      aida.cancel();
+    }
+    requested.current = { patientId: id, tab: next };
+    // A first load that was cancelled starts again; otherwise the tab changes, and Freeze holds it
+    const composing = aida.getState().patientId === id ? aida.setContext(workflowOf(next), next) : aida.load({ patientId: id, context: workflowOf(next), tab: next });
+    composing.then(afterCompose, () => {});
   };
   useEffect(() => {
     const source = sourceTab.current;
@@ -227,6 +243,7 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
       // A new patient is loaded by the effect above
       if (!id || current.loading || (current.patientId && current.patientId !== id)) return;
       sourceTab.current = null;
+      requested.current = { patientId: id, tab: latest.current.tab };
       aida.load({ patientId: id, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
     } else if (pendingTab.current) applyTab();
   }, [state?.loading, shown]);
