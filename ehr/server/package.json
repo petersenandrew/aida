@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=../../.env --import=tsx --watch src/main.ts",
+    "dev": "node --env-file-if-exists=../../.env --import=tsx --watch-path=src --watch-path=../../contracts --watch-preserve-output src/main.ts",
     "start": "node --env-file-if-exists=../../.env --import=tsx src/main.ts",
     "seed": "node --env-file-if-exists=../../.env --import=tsx db/seed.ts"
   },
