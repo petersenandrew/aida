@@ -180,12 +180,13 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   }, [aida, open, patientId]);
 
   // Follows the nurse's tab once it settles. A tab a source link opened is skipped; a change while
-  // the sidebar is busy waits for it.
+  // the sidebar is busy waits for it, and one while it is closed or hidden waits until it is shown,
+  // so nothing is composed for a sidebar nobody looks at.
   const applyTab = () => {
     if (!aida) return;
     const current = aida.getState();
     if (!current.patientId || current.patientId !== latest.current.patientId) return;
-    if (current.loading) {
+    if (current.loading || !current.open || !current.selected) {
       pendingTab.current = true;
       return;
     }
@@ -201,8 +202,8 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     return () => window.clearTimeout(timer);
   }, [aida, tab.activity, tab.subtab]);
   useEffect(() => {
-    if (state && !state.loading && pendingTab.current) applyTab();
-  }, [state?.loading]);
+    if (state && !state.loading && state.open && state.selected && pendingTab.current) applyTab();
+  }, [state?.loading, state?.open, state?.selected]);
 
   return { aida, state, nodes, shown: Boolean(state?.open && state.selected) };
 }
