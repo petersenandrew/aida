@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { NurseContext } from '@app/contracts';
+import { fetchRetry } from './fetchRetry';
 import { composeEventSchema, workflowOf, type CardsResponse, type PayloadRecord, type SidebarPayload } from '@app/contracts/sidebar';
 
 // The AI sidebar is the design team's aida component (sidebar/component), served by the sidebar
@@ -87,7 +88,7 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
         // The EHR's compare pane owns the width (33–50% while aida shows)
         manageLayout: false,
         composeSidebar: async (request: ComposeRequest, { signal, report }: { signal: AbortSignal; report: (status: string | { stage: number; label: string }) => void }) => {
-          const response = await fetch(api(`/patients/${encodeURIComponent(request.patientId)}/compose`), {
+          const response = await fetchRetry(api(`/patients/${encodeURIComponent(request.patientId)}/compose`), {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ context: request.context, tab: request.tab ?? latest.current.tab, stage: request.initial ? null : request.stage, lockedCards: request.lockedCards, removedCardIds: request.removedCardIds }),
@@ -118,7 +119,7 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
           }
         },
         requestCards: async (request: CardsRequest) => {
-          const response = await fetch(api(`/patients/${encodeURIComponent(request.patientId)}/cards`), {
+          const response = await fetchRetry(api(`/patients/${encodeURIComponent(request.patientId)}/cards`), {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ context: request.context, tab: request.tab ?? latest.current.tab, stage: request.stage, topics: request.topics, existingCards: request.existingCards }),
@@ -185,7 +186,7 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     const abort = new AbortController();
     stageCheck.current = abort;
     try {
-      const response = await fetch(api(`/patients/${encodeURIComponent(id)}/stage`), { signal: abort.signal });
+      const response = await fetchRetry(api(`/patients/${encodeURIComponent(id)}/stage`), { signal: abort.signal });
       if (response.ok && latest.current.patientId === id) propose(((await response.json()) as { stage: number }).stage);
     } catch {
       // The proposal waits for the next composition

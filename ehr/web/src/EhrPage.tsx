@@ -20,6 +20,7 @@ import { Results } from './activities/Results';
 import { SidebarSummary } from './activities/SidebarSummary';
 import { Summary } from './activities/Summary';
 import { Teams } from './activities/Teams';
+import { fetchRetry } from './fetchRetry';
 
 const patientName = (patient: Patient) => `${patient.name.family}, ${patient.name.given}`;
 // Birth dates are date-only, which Date would otherwise read as UTC and show a day early in US time zones
@@ -32,7 +33,7 @@ const ehrFetchHeaders = () => {
   return headers;
 };
 const fetchJson = async <T,>(url: string, init?: RequestInit): Promise<T> => {
-  const response = await fetch(url, init);
+  const response = await fetchRetry(url, init);
   if (!response.ok) {
     const detail = await response.text();
     throw new Error(`${response.status} ${response.statusText}${detail ? `: ${detail}` : ''}`);
@@ -396,6 +397,9 @@ function PatientList({ title, patients, selectedId, onSelect, onAction }: { titl
   const [charts, setCharts] = useState<PatientChart[]>([]);
   const [practitioners, setPractitioners] = useState<Map<string, Practitioner>>(new Map());
   const [refreshCount, setRefreshCount] = useState(0);
+  // Reloaded when the list's patients change, not on every render of the page (the list arrives as a
+  // new array each time), which made a failed load repeat endlessly
+  const patientIds = patients.map((patient) => patient.id).join(',');
   useEffect(() => {
     void Promise.all([
       fetchJson<Practitioner[]>('/api/ehr/practitioners', { headers: ehrFetchHeaders() }),
@@ -404,7 +408,7 @@ function PatientList({ title, patients, selectedId, onSelect, onAction }: { titl
       setPractitioners(new Map(items.map((item) => [item.id, item])));
       setCharts(loaded);
     }).catch((error: Error) => onAction(`Unable to load patient list: ${error.message}`));
-  }, [patients, refreshCount]);
+  }, [patientIds, refreshCount]);
   const [sort, setSort] = useState({ label: 'Patient Name', ascending: true });
   const [widths, setWidths] = useState<Record<string, number>>(() => Object.fromEntries(listColumns.map((column) => [column.label, column.width])));
   const sortColumn = listColumns.find((column) => column.label === sort.label)!;

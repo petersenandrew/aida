@@ -6,8 +6,22 @@ import { patientChartSchema, patientSchema, practitionerSchema } from '@app/cont
 const baseUrl = process.env.SIDEBAR_SERVER_EHR_URL ?? 'http://127.0.0.1:3001';
 const token = process.env.SIDEBAR_SERVER_EHR_TOKEN;
 
+// A request that couldn't reach the EHR, or got a server error (5xx), is tried again: three tries in
+// all, half a second then a second apart, then the error goes to the sidebar once
+async function fetchRetry(url: string, init: RequestInit, tries = 3): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(url, init);
+      if (response.status < 500 || attempt >= tries) return response;
+    } catch (error) {
+      if (attempt >= tries) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** (attempt - 1)));
+  }
+}
+
 async function getEhr<T>(pathname: string, schema: z.ZodType<T>): Promise<T> {
-  const response = await fetch(`${baseUrl}/api/ehr${pathname}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  const response = await fetchRetry(`${baseUrl}/api/ehr${pathname}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
   if (response.status === 404) throw new EhrNotFoundError(pathname);
   if (!response.ok) throw new Error(`EHR API ${pathname} returned ${response.status}`);
   return schema.parse(await response.json());
