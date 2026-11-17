@@ -224,7 +224,7 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, remove
   const missing = locked.filter((intent) => !checked.some((component) => component.module === intent.id));
   if (missing.length) {
     ctx.warnings.push(`compose-view left out locked module(s) ${missing.map((item) => item.id).join(', ')}; generating them one by one`);
-    const filled = await Promise.all(missing.map((intent) => composeModule(model, ctx, intent.about, intent)));
+    const filled = await firstThenRest(missing, (intent) => composeModule(model, ctx, intent.about, intent));
     checked = [...checked, ...filled.filter((component): component is UiComponent => component !== null)];
   }
 
@@ -246,19 +246,28 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, remove
   return [...lockedIds.flatMap((id) => checked.filter((component) => component.module === id)), ...own.slice(0, room)];
 }
 
+// Runs the first call alone so it writes the chart to the provider's prompt cache, then the rest
+// together, reading it: calls started at the same moment each pay for the whole chart
+export async function firstThenRest<T, R>(items: T[], run: (item: T) => Promise<R>): Promise<R[]> {
+  if (items.length < 2) return Promise.all(items.map(run));
+  const first = await run(items[0]);
+  return [first, ...(await Promise.all(items.slice(1).map(run)))];
+}
+
 // One card for an Add Card topic, or a locked card the view left out. "existing" are the cards already
 // shown, so a topic they cover isn't repeated.
 export async function composeModule(model: ModelClient, ctx: ModuleContext, request: string, intent?: LockedCard, existing: LockedCard[] = []): Promise<UiComponent | null> {
   try {
     const { object } = await model.generateObject({
       task: intent ? `module:${intent.id}` : `topic:${request}`,
+      // The same for every topic, tab and locked card, so it caches with the chart that follows it.
+      // What changes per call (the brief, the locked card's id) comes after the chart, in the prompt.
       system: [
-        'You write one card of the AI sidebar a hospital nurse sees beside the EHR chart, answering "request" (an information need) with one of the approved templates below, filled only with facts from "chart". The nurse picking a topic is not evidence that the patient has that condition or result.',
-        '',
-        researchBrief(ctx.workflow, ctx.tab, ctx.stage.stage),
+        'You write one card of the AI sidebar a hospital nurse sees beside the EHR chart, answering "request" (an information need) with one of the approved templates below, filled only with facts from "chart". The nurse picking a topic is not evidence that the patient has that condition or result. The user message gives the chart, then a brief with the information context, the tab the nurse has open and the care stage, then the request.',
         '',
         'How to build it:',
-        intent ? `- Use "module" id "${intent.id}" and title "${intent.title}".` : '- If the chart has nothing for the request, or the cards in "shown" already cover it, answer {"module": null}. Never write an empty card.',
+        '- If "use" is given, use its "module" id and "title" exactly.',
+        '- Otherwise, if the chart has nothing for the request, or the cards in "shown" already cover it, answer {"module": null}. Never write an empty card.',
         rules,
         '',
         'Components, when to use each:',
@@ -270,7 +279,12 @@ export async function composeModule(model: ModelClient, ctx: ModuleContext, requ
         'Answer with only a JSON object {"module": {...}} matching one of the shapes above. No text before or after it.',
       ].join('\n'),
       cachedPrefix: promptJson({ chart: chartForPrompt(ctx.snapshot) }),
-      prompt: JSON.stringify({ request, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale }, shown: existing.map(({ title, about }) => ({ title, about })) }),
+      prompt: [
+        'Brief for this tab:',
+        researchBrief(ctx.workflow, ctx.tab, ctx.stage.stage),
+        '',
+        JSON.stringify({ request, use: intent && { module: intent.id, title: intent.title }, stage: { stage: ctx.stage.stage, rationale: ctx.stage.rationale }, shown: existing.map(({ title, about }) => ({ title, about })) }),
+      ].join('\n'),
       schema: z.object({ module: z.unknown() }),
       format: 'json-text',
       effort: 'low',

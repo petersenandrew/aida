@@ -3,7 +3,7 @@ import { Router, type Response } from 'express';
 import type { NurseContext, PatientChart } from '@app/contracts';
 import { cardsRequestSchema, cardsResponseSchema, composeRequestSchema, dischargeStages, sidebarPayloadSchema, type DebugStep, type LockedCard, type StageAssessment } from '@app/contracts/sidebar';
 import type { UiComponent } from '@app/sidebar-catalog';
-import { composeModule, composeView } from './composeView';
+import { composeModule, composeView, firstThenRest } from './composeView';
 import { debugEnabled, record, traced } from './debug';
 import { assessDischargeStage, ruleBasedStage } from './dischargeStage';
 import { EhrNotFoundError, ehrClient } from './ehrClient';
@@ -174,7 +174,7 @@ export function createSidebarRouter(models: SidebarModels, { cacheViews = true }
     handle(res, patientId, `add ${topics.join(', ')}`, async (job) => {
       const { chart, snapshot, model } = await job.load();
       const ctx: ModuleContext = { snapshot, stage: confirmed(snapshot, stage), workflow: context, tab, known: new Set(chartSources(chart).keys()), warnings: [] };
-      const written = await Promise.all(topics.map((topic) => composeModule(model, ctx, topic, undefined, existingCards)));
+      const written = await firstThenRest(topics, (topic) => composeModule(model, ctx, topic, undefined, existingCards));
       // Two topics can land on the same card; keep one
       const unique = written.filter((component, index): component is UiComponent => component !== null && written.findIndex((other) => other?.module === component.module) === index);
       const { cards, records } = finish(job, ctx, chart, unique);
