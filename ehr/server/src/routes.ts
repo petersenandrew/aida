@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import { checklistPatchSchema } from '@app/contracts';
+import { checklistPatchSchema, patientStagePutSchema } from '@app/contracts';
 import { createEhrRepo } from './repo.sqlite';
 
 export const ehrRouter = Router();
@@ -36,6 +36,26 @@ ehrRouter.get('/patients', async (_req, res) => {
 
 ehrRouter.get('/patient-lists', async (_req, res) => {
   res.json(await repo.listPatientLists());
+});
+
+// Each demo patient's discharge stage, and the stages their stay has
+ehrRouter.get('/patient-stages', async (_req, res) => {
+  res.json(await repo.listPatientStages());
+});
+
+// The demo's stage menu: replaces the patient's chart with their stay cut at that stage
+ehrRouter.put('/patients/:patientId/stage', async (req, res) => {
+  const parsed = patientStagePutSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid stage', details: parsed.error.flatten() });
+    return;
+  }
+  const stage = await repo.setPatientStage(req.params.patientId, parsed.data.stage);
+  if (!stage) {
+    res.status(404).json({ error: 'Patient or stage not found' });
+    return;
+  }
+  res.json(stage);
 });
 
 ehrRouter.get('/patients/:patientId', async (req, res) => {

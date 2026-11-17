@@ -13,7 +13,8 @@ import { chartSources } from '../src/sources';
 // Records the compose model's answer for each view below, for the stub and demo to replay (model.ts).
 // Needs the EHR server running and SIDEBAR_SERVER_COMPOSE_MODEL set to a real model. Views are
 // recorded at the stage the rules detect, the one the stub and demo compose for on first load.
-const patients = ['anne-1', 'anne-2', 'anne-3', 'anne-4'];
+// Each patient is moved through every stage of their stay and left at the first one.
+const patients = [{ id: 'anne', stages: 4 }];
 // anySubtab: recorded under the tab alone, so it replays on every subtab of that tab
 const views: { workflow: Workflow; tab: NurseContext; anySubtab: boolean }[] = [
   { workflow: 'overview', tab: { activity: 'Summary', subtab: 'Overview' }, anySubtab: true },
@@ -26,7 +27,8 @@ const model = createModelClient(modelId);
 const recordings: Record<string, Recording> = existsSync(recordingsFile) ? JSON.parse(readFileSync(recordingsFile, 'utf8')) : {};
 const practitioners = await ehrClient.getPractitioners();
 
-for (const patientId of patients) {
+for (const { id: patientId, stages } of patients) for (let stage = 0; stage < stages; stage++) {
+  await ehrClient.setPatientStage(patientId, stage);
   const chart = await ehrClient.getPatientChart(patientId);
   const snapshot = toSnapshot(chart, practitioners);
   for (const { workflow, tab, anySubtab } of views) {
@@ -53,6 +55,7 @@ for (const patientId of patients) {
   }
 }
 
+for (const { id } of patients) await ehrClient.setPatientStage(id, 0);
 mkdirSync(path.dirname(recordingsFile), { recursive: true });
 const sorted = Object.fromEntries(Object.entries(recordings).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(recordingsFile, `${JSON.stringify(sorted, null, 2)}\n`);

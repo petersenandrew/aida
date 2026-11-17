@@ -101,7 +101,7 @@ const example = JSON.stringify({ modules: [
 ] });
 
 const rules = [
-  'Every item\'s "sources" lists the "id" of each chart record that states it, copied exactly from "chart", e.g. "sources": ["anne-4-tsk-006"]. An item without "sources" is thrown away: no source, no patient fact. Never present inference, estimates or general medical knowledge as recorded data. Never invent values, names, dates, ids or plans.',
+  'Every item\'s "sources" lists the "id" of each chart record that states it, copied exactly from "chart", e.g. "sources": ["anne-tsk-006"]. An item without "sources" is thrown away: no source, no patient fact. Never present inference, estimates or general medical knowledge as recorded data. Never invent values, names, dates, ids or plans.',
   '"module" is a short kebab-case id for the topic, like "discharge-barriers". "about" is the question the card answers, in under 12 words and without today\'s values, so it can be regenerated later: e.g. "Is the discharge order signed, when, and to where".',
   '"category" comes from the card\'s whole content and purpose, never its template or urgency: background, clinical, care, education, discharge, or updates for documented changes.',
   'The EHR already shows, outside the sidebar: patient name, sex, age, DOB, MRN, language, unit and bed, code status, isolation, allergies, admission date and hospital day, reason for admission, attending, expected discharge, care team and active problems. Don\'t spend a card only repeating these unchanged. Include them where a card needs them as context, a task depends on them, or they changed.',

@@ -136,7 +136,7 @@ npm run dev
 Then open <http://localhost:5173>, open a patient, and click the aida logo at
 the top right to open the sidebar.
 
-`npm run seed` creates `ehr/server/data/ehr.db` from the committed seed files. Each patient's stay is written once as a timeline (`ehr/server/data/seed/patients/*.ts`) and seeded at each of the four discharge stages, as `anne-1` … `anne-4` and `carl-1` … `carl-4`, with one patient list per stage. To change a patient, edit the timeline: records carry the times they were ordered, charted, resulted or completed, and `ehr/server/db/timeline.ts` works out what each stage shows.
+`npm run seed` creates `ehr/server/data/ehr.db` from the committed seed files. Each patient's stay is written once as a timeline (`ehr/server/data/seed/patients/*.ts`). The demo has two patients, `anne` and `carl`, seeded at the first discharge stage. The **Stage** menu in the top bar moves the open patient to another stage: only the records that differ between the two stages are added, changed or removed, and record ids are the same at every stage, so the sidebar sees the chart change the way it would in a real EHR. To change a patient, edit the timeline: records carry the times they were ordered, charted, resulted or completed, and `ehr/server/db/timeline.ts` works out what each stage shows.
 The database is a generated local file. Don't commit it.
 
 ### Configure `.env`
@@ -183,12 +183,12 @@ Each is set to one of three kinds of value:
 ### Recorded views
 
 The stub and demo mode replay a real model's cards for a few views: Anne Brooks at every stage
-(`anne-1` to `anne-4`), on Summary and on Navigators › Discharge, at the stage the rules
+(`anne` at each stage), on Summary and on Navigators › Discharge, at the stage the rules
 detect. Every other view is rule-built. Removing or locking cards still works on a recorded view,
 and its cards are checked against the chart like a live answer. To record them again, for example
 after changing the seed data or the prompt, run the EHR server, set `SIDEBAR_SERVER_COMPOSE_MODEL`
 to a Claude model in `.env`, and run `npm run record-views -w @app/sidebar-server`. The views it
-records are listed at the top of `sidebar/server/scripts/recordViews.ts`.
+records are listed at the top of `sidebar/server/scripts/recordViews.ts`; it moves each patient through every stage and leaves them at the first.
 
 To switch, change the two lines in `.env` and restart `npm run dev`. The sidebar server prints
 the models it's using at startup:
@@ -205,9 +205,9 @@ model with Claude for composing.
 The `sidebar-api` output in the `npm run dev` terminal prints one line per pipeline step:
 
 ```
-[anne-1 MAR / Scheduled] discharge-stage · ollama:qwen2.5:3b-8k · 1518 ms · 4156→155 tokens
-[anne-1 MAR / Scheduled] compose-view · ollama:qwen2.5:7b-32k · 9370 ms · 27410→1044 tokens
-[anne-1 Notes / All Notes] discharge-stage · stub · cached
+[anne MAR / Scheduled] discharge-stage · ollama:qwen2.5:3b-8k · 1518 ms · 4156→155 tokens
+[anne MAR / Scheduled] compose-view · ollama:qwen2.5:7b-32k · 9370 ms · 27410→1044 tokens
+[anne Notes / All Notes] discharge-stage · stub · cached
 ```
 
 Failed steps are printed with the error and, when the model's output didn't match the schema,
@@ -353,12 +353,12 @@ While `npm run dev` is running, these should respond:
 ```cmd
 curl http://localhost:3001/api/ehr/health
 curl http://localhost:3002/api/sidebar/health
-curl http://localhost:3002/api/sidebar/patients/anne-1/context
-curl -N -X POST http://localhost:3002/api/sidebar/patients/anne-1/compose -H "content-type: application/json" -d "{\"context\":\"overview\",\"tab\":{\"activity\":\"MAR\",\"subtab\":\"Scheduled\"}}"
+curl http://localhost:3002/api/sidebar/patients/anne/context
+curl -N -X POST http://localhost:3002/api/sidebar/patients/anne/compose -H "content-type: application/json" -d "{\"context\":\"overview\",\"tab\":{\"activity\":\"MAR\",\"subtab\":\"Scheduled\"}}"
 ```
 
 The first two return `{"side":"ehr","ok":true}` and
-`{"side":"sidebar","ok":true}`. The third returns anne-1's chart, which proves
+`{"side":"sidebar","ok":true}`. The third returns anne's chart, which proves
 the sidebar can read the EHR. The fourth streams progress lines, then the
 sidebar's cards for a nurse on the MAR, in the aida component's data contract.
 

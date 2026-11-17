@@ -48,18 +48,18 @@ source link → onSourceNavigate → openSource (EHR tab)
 - **Confirmation:** the first load uses the detected stage. After that, compositions use the stage the nurse confirmed; a new detection is only proposed. `GET /stage` is asked again after a checklist write.
 - **Demo clock:** "now" is each patient's latest charted time, so results read the same on any day. Checklist ticks are stamped on that clock too.
 
-The demo has two patients, each seeded at all four stages (`ehr/server/data/seed/patients/`):
+The demo has two patients, `anne` and `carl`, whose stays run through four stages; the Stage menu moves a patient between them (`ehr/server/data/seed/patients/`):
 
 | Patient | "Now" | Stage | Deciding signals |
 | --- | --- | --- | --- |
-| anne-1 Anne Brooks, hip hemiarthroplasty | 10/27 18:30, 3 h after arriving from PACU | `admitted` | Admission database open, admitted 22 h ago, cefazolin and correction insulin due, pathology pending |
-| anne-2 | 10/29 14:00, POD 2 | `treating` | Delirium overnight (resolved), Hgb 9.4, PT 40 ft, meds resumed; no target date or checklist |
-| anne-3 | 10/30 15:00, POD 3 | `planning` | Target discharge 10/31, 16-item checklist created, DME and home health pending |
-| anne-4 | 10/31 10:30, discharge morning | `ready` | Discharge order signed 10:20; commode delivery, home health start, enoxaparin return demo, AVS still open |
-| carl-1 Carl Davis, MRSA foot osteomyelitis | 10/28 21:30, 3 h on the unit | `admitted` | Admission database open, sepsis on arrival, cultures pending, MRI preliminary, NPO for OR |
-| carl-2 | 10/31 14:00, POD 2 | `treating` | Bacteremia, vancomycin re-dosed, wound packing, margin pathology pending; no target date |
-| carl-3 | 11/3 14:00, POD 5 | `planning` | Target discharge 11/5, 20-item checklist, home infusion authorization pending |
-| carl-4 | 11/5 10:00, discharge morning | `ready` | Discharge order signed 09:40; wife's teach-backs, wound supplies, ID lab order, MRSA handoff still open |
+| anne at stage 1 Anne Brooks, hip hemiarthroplasty | 10/27 18:30, 3 h after arriving from PACU | `admitted` | Admission database open, admitted 22 h ago, cefazolin and correction insulin due, pathology pending |
+| anne at stage 2 | 10/29 14:00, POD 2 | `treating` | Delirium overnight (resolved), Hgb 9.4, PT 40 ft, meds resumed; no target date or checklist |
+| anne at stage 3 | 10/30 15:00, POD 3 | `planning` | Target discharge 10/31, 16-item checklist created, DME and home health pending |
+| anne at stage 4 | 10/31 10:30, discharge morning | `ready` | Discharge order signed 10:20; commode delivery, home health start, enoxaparin return demo, AVS still open |
+| carl at stage 1 Carl Davis, MRSA foot osteomyelitis | 10/28 21:30, 3 h on the unit | `admitted` | Admission database open, sepsis on arrival, cultures pending, MRI preliminary, NPO for OR |
+| carl at stage 2 | 10/31 14:00, POD 2 | `treating` | Bacteremia, vancomycin re-dosed, wound packing, margin pathology pending; no target date |
+| carl at stage 3 | 11/3 14:00, POD 5 | `planning` | Target discharge 11/5, 20-item checklist, home infusion authorization pending |
+| carl at stage 4 | 11/5 10:00, discharge morning | `ready` | Discharge order signed 09:40; wife's teach-backs, wound supplies, ID lab order, MRSA handoff still open |
 
 ## Step 2: composing the cards
 
@@ -125,9 +125,9 @@ These are the component's own (see the Rules): Pin moves a card to the top on th
 
 ```cmd
 npm run dev
-curl -N -X POST http://localhost:3002/api/sidebar/patients/anne-4/compose -H "content-type: application/json" -d "{\"context\":\"discharge\",\"tab\":{\"activity\":\"Navigators\",\"subtab\":\"Discharge\"}}"
+curl -N -X POST http://localhost:3002/api/sidebar/patients/anne/compose -H "content-type: application/json" -d "{\"context\":\"discharge\",\"tab\":{\"activity\":\"Navigators\",\"subtab\":\"Discharge\"}}"
 ```
 
-Add Card: `POST /api/sidebar/patients/anne-4/cards` with `{"context":"discharge","tab":{...},"stage":3,"topics":["Current medications"]}`. Stage: `GET /api/sidebar/patients/anne-4/stage`.
+Add Card: `POST /api/sidebar/patients/anne/cards` with `{"context":"discharge","tab":{...},"stage":3,"topics":["Current medications"]}`. Stage: `GET /api/sidebar/patients/anne/stage`.
 
 In the browser, open a patient, click the aida logo in the toolbar, and switch tabs.

@@ -1,9 +1,11 @@
-// A patient's whole stay as one timeline, cut into the demo's discharge stages at seed time.
+// A patient's whole stay as one timeline, cut at one of the demo's discharge stages: at seed time,
+// and again whenever the demo's stage menu moves the patient to another stage.
 //
 // Every record carries the times that decide what the chart showed at a given moment: when it was
 // ordered, charted, resulted, completed or ended. sliceAt() keeps what had happened by a stage's
 // cutoff and rewinds what hadn't (a later dose becomes due, a culture still pending, a task still
-// open). Pre-admission facts live once in the timeline, so all four stages stay in step.
+// open). Pre-admission facts live once in the timeline, so all four stages stay in step. Record ids
+// are the same at every stage, so moving a patient to a later stage reads as the chart changing.
 import type {
   Administration, Assessment, Assignment, Bookmark, ChartDocument, Condition, Encounter, Episode, IntakeOutput, Lda, Medication, Note,
   Observation, Order, Patient, Report, Task, WorklistItem,
@@ -37,7 +39,7 @@ export type TimelineReport = Omit<Own<Report>, 'status' | 'findings' | 'impressi
 export type TimelineAdministration = Omit<Own<Administration>, 'administeredAt' | 'performerId' | 'comment'> & { administeredAt?: Stamp | null; performerId?: string | null; comment?: string };
 
 export type Timeline = {
-  // Prefix for the stage patients' ids: "anne" makes anne-1 … anne-4
+  // The patient's id, and the prefix of their records' ids
   key: string;
   // Cutoff for each stage, in order
   stages: { name: string; at: Stamp }[];
@@ -75,7 +77,7 @@ export const addMinutes = (stamp: Stamp, minutes: number): Stamp => new Date(Dat
 export function sliceAt(timeline: Timeline, index: number) {
   const stage = timeline.stages[index];
   const cut = stage.at;
-  const patientId = `${timeline.key}-${index + 1}`;
+  const patientId = timeline.key;
   const id = (value: string) => `${patientId}-${value}`;
   const by = (stamp: Stamp | undefined | null): stamp is Stamp => Boolean(stamp) && stamp! <= cut;
   const latest = <T extends { at: Stamp }>(items: T[] | undefined) => (items ?? []).filter((item) => by(item.at)).at(-1);
