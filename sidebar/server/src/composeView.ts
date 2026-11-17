@@ -202,6 +202,14 @@ function parseModules(ctx: ModuleContext, raw: unknown[]): UiComponent[] {
   });
 }
 
+// The view's names in the recorded answers (model.ts), most specific first: patient, context, the
+// tab with and without its subtab, and care stage. A recording under the tab alone covers every subtab.
+export function viewReplayKeys(ctx: ModuleContext) {
+  const { activity, subtab } = ctx.tab;
+  const key = (place: string) => [ctx.snapshot.patient.id, ctx.workflow, place, ctx.stage.stage].join('|');
+  return subtab ? [key(`${activity} › ${subtab}`), key(activity)] : [key(activity)];
+}
+
 // onModule gets each module as soon as the model has written it and it passes the checks, so the
 // sidebar can show it before the rest are done. The returned list, checked again as a whole, is final.
 export async function composeView(model: ModelClient, ctx: ModuleContext, removed: string[], locked: LockedCard[], onModule?: (component: UiComponent) => void): Promise<UiComponent[]> {
@@ -236,6 +244,7 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, remove
       // Low effort: the brief says what to build, so deep thinking adds time, not quality
       effort: 'low',
       onItem,
+      replayKeys: viewReplayKeys(ctx),
       fallback: () => ({ modules: fallbackView(ctx, removed, locked) }),
     });
     modules = parseModules(ctx, object.modules);

@@ -1,6 +1,8 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { createProviderRegistry, generateText, Output, streamText, type ModelMessage } from 'ai';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { z } from 'zod';
 
 // The one seam between the sidebar pipeline and any AI model. Each pipeline step asks for a
@@ -25,7 +27,22 @@ export type ObjectRequest<T> = {
   // With "json-text": called with each element of the answer's top-level array as soon as it has
   // been written, so the caller can show it before the whole answer is done
   onItem?: (item: unknown) => void;
+  // Names of this request's answer in the recorded answers (recordings/compose-views.json), most
+  // specific first. The stub and demo models replay a recorded answer instead of the fallback.
+  replayKeys?: string[];
 };
+
+// A real model's answers recorded by "npm run record-views -w @app/sidebar-server", so the stub and
+// demo show model-written cards for the views that were recorded, and rule-built ones elsewhere
+export const recordingsFile = fileURLToPath(new URL('../recordings/compose-views.json', import.meta.url));
+export type Recording = { model: string; recordedAt: string; object: unknown };
+const recordings: Record<string, Recording> = existsSync(recordingsFile) ? JSON.parse(readFileSync(recordingsFile, 'utf8')) : {};
+
+function recorded<T>(request: ObjectRequest<T>): T | undefined {
+  const recording = request.replayKeys?.map((key) => recordings[key]).find(Boolean);
+  const parsed = recording && request.schema.safeParse(recording.object);
+  return parsed && parsed.success ? parsed.data : undefined;
+}
 
 // Watches streamed JSON text and hands over each element of the first array it meets, once the
 // element is complete. Ignores brackets inside strings.
@@ -96,10 +113,10 @@ export interface ModelClient {
 // Each pipeline step gets its own model: a small one for the discharge stage, a fast capable one for composing the view.
 export type SidebarModels = { stage: ModelClient; compose: ModelClient };
 
-// Offline stand-in: answers every request with the step's rule-based fallback.
+// Offline stand-in: answers every request with its recorded answer, or the step's rule-based fallback.
 export const stubModel: ModelClient = {
   id: 'stub',
-  generateObject: async (request) => ({ object: request.fallback() }),
+  generateObject: async (request) => ({ object: recorded(request) ?? request.fallback() }),
 };
 
 const pause = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
@@ -111,12 +128,13 @@ const pause = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, 
   }, { once: true });
 });
 
-// Demo mode's stand-in: the stub's rule-built answers, paced like a live model. It "thinks" for a
+// Demo mode's stand-in: the stub's answers, paced like a live model. It "thinks" for a
 // moment, then streams the answer's array one element at a time.
 export const demoModel: ModelClient = {
   id: 'demo',
-  generateObject: async ({ fallback, onItem, abortSignal }) => {
-    const object = fallback();
+  generateObject: async (request) => {
+    const { fallback, onItem, abortSignal } = request;
+    const object = recorded(request) ?? fallback();
     await pause(1200, abortSignal);
     const items = Object.values(object as object).find(Array.isArray) as unknown[] | undefined;
     if (onItem && items) {
