@@ -147,15 +147,18 @@ const withoutNulls = (value: unknown): unknown => (Array.isArray(value) ? value.
   : value);
 
 // Slips small models make that don't need the whole card thrown away: an item with no "sources"
-// (then dropped on its own when citations are checked), a calendar date with a time on it
+// (then dropped on its own when citations are checked), a calendar date with a time on it, a tracker
+// state in other words ("done", "active"), more metric tiles than the grid holds
 type Loose = Record<string, unknown>;
+const trackerStates: Record<string, string> = { done: 'completed', complete: 'completed', current: 'in-progress', active: 'in-progress', started: 'in-progress', 'not-started': 'pending', open: 'pending' };
 function repair(module: unknown): unknown {
   const { type, items } = (module ?? {}) as Loose;
   if (!Array.isArray(items)) return module;
-  return { ...(module as Loose), items: items.map((entry) => {
+  return { ...(module as Loose), items: items.slice(0, type === 'metric' ? 8 : undefined).map((entry) => {
     if (!entry || typeof entry !== 'object') return entry;
     const item: Loose = { sources: [], ...(entry as Loose) };
     if (type === 'calendar' && typeof item.date === 'string') item.date = item.date.slice(0, 10);
+    if (type === 'tracker' && typeof item.status === 'string') item.status = trackerStates[item.status.toLowerCase().replace(/\s+/g, '-')] ?? item.status;
     return item;
   }) };
 }
