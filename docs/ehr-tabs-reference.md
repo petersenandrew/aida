@@ -30,7 +30,7 @@ The window title (`document.title`) is the browser tab, outside the app. Inside 
 | 2 | Workspace tabs (the row) | `.workspace-tabs` |
 | 3 | Patient Lists tab (`☰`) | `.list-tab` |
 | 4 | Patient tab | `.patient-tab` |
-| 5 | Sidebar launcher (logo) | `.sidebar-launch` |
+| 5 | aida launcher (logo) | `.aida-launcher` |
 | 6 | Storyboard | `.storyboard` |
 | 7 | Activity tabs | `.activity-tabs` |
 | 8 | Page toolbar | `.page-toolbar` |
@@ -67,7 +67,7 @@ The `64` is toolbar (32) + workspace tabs (32). It is repeated in `.workspace`, 
 | `☰` Patient Lists | Leftmost. Opens the patient list; looks selected while the list shows. The My Lists tree on the left has one list per discharge stage (Stage 1 · Admission … Stage 4 · Discharge execution); picking a list fills the table |
 | Patient tab | One per open chart. Name and a stage badge (`Stage 2`) on the left, `×` on the right (shown only when selected or hovered). Square corners, min width 190 |
 | `＋` | Opens the patient picker |
-| Sidebar launcher (logo only) | Right-aligned purple-to-blue button with an AI sparkle logo. Opens the Sidebar in the compare pane. Hidden on the patient list |
+| aida launcher (logo only) | Right-aligned white logo button, drawn by the aida component. Opens the AI sidebar in the compare pane. Hidden on the patient list |
 
 ## Chart area
 
@@ -75,7 +75,7 @@ The `64` is toolbar (32) + workspace tabs (32). It is repeated in `.workspace`, 
 
 **Activity tabs** (center). Folder-style tabs (`.tab-folder`, min 43 tall, 14px text) with `‹ ›` buttons on the left to scroll the row; no scrollbar. They can be dragged and reordered, and right-click pins one to the compare pane. `＋` adds a tab.
 
-**Compare pane** (right). Holds any activity, pinned side by side. Default width 440, resizable 180-760. Plain (neutral) tabs, min 38 tall, with the same `‹ ›` scroll buttons. It has no add button; pin tabs by dragging or right-click, or open the Sidebar with `✦`.
+**Compare pane** (right). Holds any activity, pinned side by side. Default width 440, resizable 180-760. Plain (neutral) tabs, min 38 tall, with the same `‹ ›` scroll buttons. It has no add button; pin tabs by dragging or right-click, or open the AI sidebar with the aida logo.
 
 ## Pages
 
@@ -98,13 +98,12 @@ Every activity renders as a page (`Page` in `ui/src/Page.tsx`, used through `Act
 | History | Medical, Surgical, Family, Substance & Sexual Activity, Socioeconomic, Social Documentation |
 | Flowsheets | Vitals, Shift Assessment, Intake/Output, LDA, Pain, Safety, ADLs, Education |
 | MAR | Scheduled, Continuous, PRN, Completed |
-| Sidebar | none; see below |
 
 Provider-only Epic tabs are left out on purpose: Summary's ICU, Endo, ID, Anticoag and similar specialty reports, Orders' TPN Reorder, and the Quick Procedure and Enhanced Documentation navigators.
 
-## Sidebar
+## AI sidebar (aida)
 
-An activity like the others, but it lives in the compare pane. The pane starts empty; the tool only opens when the launcher button is clicked. Its page content is an iframe of the separate sidebar app (`sidebar/web`, port 5174), with the open patient passed as `?patientId=`. The sidebar app shows its own tab row with a single empty `Summary` tab for now.
+Not an activity: the design team's aida component, mounted by `ehr/web/src/aida.tsx`. Its tag sits at the end of the compare pane's tab row and its panel fills the compare pane (33–50% of the content width) while the tag is selected. The launcher in the toolbar opens it; the tag's cross closes it. See [ai-sidebar-plan.md](ai-sidebar-plan.md).
 
 ## Activity content
 
