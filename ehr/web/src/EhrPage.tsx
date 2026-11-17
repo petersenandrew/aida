@@ -90,7 +90,8 @@ export function EhrPage() {
   const [demo, setDemo] = useState(false);
   // The AI sidebar: its tag sits in the compare pane's tab row, its panel in the compare pane
   const { aida, nodes: aidaNodes, shown: aidaShown } = useAida({
-    patientId: chart && !showPatientList ? chart.patient.id : null,
+    // Not the previous patient's chart while the selected one is still loading
+    patientId: chart && !showPatientList && chart.patient.id === selectedId ? chart.patient.id : null,
     tab: nurseContext,
     demo,
     onOpenSource: (location, recordId) => openSource(location, recordId),
@@ -116,9 +117,12 @@ export function EhrPage() {
   }, []);
   useEffect(() => {
     if (!selectedId) return;
+    // A chart that arrives after the nurse picked another patient is dropped
+    let current = true;
     void fetchJson<PatientChart>(`/api/ehr/patients/${selectedId}`, { headers: ehrFetchHeaders() })
-      .then(setChart)
+      .then((loaded) => { if (current) setChart(loaded); })
       .catch((error: Error) => setNotice(`Unable to load chart: ${error.message}`));
+    return () => { current = false; };
   }, [selectedId]);
   const compare = compareByPatient[selectedId] ?? defaultCompare();
   const currentList = lists.find((item) => item.id === listId);
