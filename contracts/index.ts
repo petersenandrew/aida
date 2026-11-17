@@ -287,25 +287,11 @@ export const patientChartSchema = z.object({
   worklist: z.array(worklistItemSchema),
 });
 
-// What the nurse is looking at right now. The EHR posts this to the sidebar iframe
-// whenever the center activity or its sub-tab changes.
+// What the nurse is looking at right now: the center activity and its sub-tab. The EHR passes it
+// to the AI sidebar, and the sidebar's source links point back to places like it.
 export const nurseContextSchema = z.object({
   activity: z.string(),
   subtab: z.string().nullable(),
-});
-
-export const nurseContextMessageSchema = z.object({
-  type: z.literal('aida:nurse-context'),
-  context: nurseContextSchema,
-});
-
-// The sidebar asks the EHR to open where a fact came from (a source link). The EHR switches the
-// center pane to that activity and sub-tab, then posts the new nurse context back as usual.
-// recordId, when given, selects that record in views that list records (today: Notes).
-export const openSourceMessageSchema = z.object({
-  type: z.literal('aida:open-source'),
-  location: nurseContextSchema,
-  recordId: z.string().optional(),
 });
 
 export type Practitioner = z.infer<typeof practitionerSchema>;
@@ -330,5 +316,3 @@ export type WorklistItem = z.infer<typeof worklistItemSchema>;
 export type PatientChart = z.infer<typeof patientChartSchema>;
 export type PatientList = z.infer<typeof patientListSchema>;
 export type NurseContext = z.infer<typeof nurseContextSchema>;
-export type NurseContextMessage = z.infer<typeof nurseContextMessageSchema>;
-export type OpenSourceMessage = z.infer<typeof openSourceMessageSchema>;

@@ -11,10 +11,10 @@ type Indicator = {
 
 // What each stage means, sent to the model so it classifies against fixed definitions.
 export const stageDefinitions: Record<DischargeStage, string> = {
-  admission: 'Admission: the first day on the unit. Admission assessment and paperwork still open, first doses and workup under way, results still coming in. Discharge not yet discussed.',
-  treatment: 'Treatment underway: past the first day and responding to treatment (procedures done, therapy progressing, results returning). No target discharge date or discharge checklist yet.',
-  planning: 'Early discharge planning: a target discharge date or a discharge checklist exists. Services, equipment, teaching and follow-up are being arranged while care continues. No discharge order yet.',
-  discharge: 'Discharge execution: the discharge order is signed. What remains is finishing teach-back, prescriptions, handoffs and getting the patient out the door today.',
+  admitted: 'Admitted: initial workup and stabilization. Admission assessment and paperwork may still be open, first doses and workup under way, results pending.',
+  treating: 'Treating: active treatment. Past the first day and responding to treatment; discharge preparation is not yet the principal workflow (no target discharge date or discharge checklist).',
+  planning: 'Planning: discharge preparation alongside ongoing care, with documented preparation items remaining (a target discharge date or discharge checklist exists, no discharge order yet).',
+  ready: 'Ready: the documented discharge workflow is near its final steps (the discharge order is signed). This is not a clinical judgement that discharge is safe.',
 };
 
 const dateIn = (text: string) => text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
@@ -107,7 +107,7 @@ export async function assessDischargeStage(model: ModelClient, snapshot: Patient
     task: 'discharge-stage',
     system: [
       'You estimate where an inpatient is in the discharge process from their chart.',
-      'A rule-based estimate is included. Keep its stage unless the indicators or notes clearly point to another, such as a progress note saying the patient goes home today.',
+      'A rule-based estimate is included. Keep its stage unless direct chart evidence (the indicators or notes) supports another, such as a progress note saying the patient goes home today. Never infer readiness from a date or a checklist count alone.',
       'Answer with JSON matching the schema.',
     ].join(' '),
     prompt: promptJson({ stages: stageDefinitions, ruleBasedEstimate: { stage: ruleBased.stage, rationale: ruleBased.rationale }, indicators, snapshot: compact }),
@@ -122,9 +122,9 @@ function fallbackStage(snapshot: PatientSnapshot, indicators: StageAssessment['i
   const met = (id: string) => indicators.some((item) => item.id === id && item.met);
   const remaining = snapshot.tasks.filter((item) => !item.completed);
   const [stage, rationale]: [DischargeStage, string] =
-    met('discharge-order') ? ['discharge', `Discharge order is signed; ${remaining.length} of ${snapshot.tasks.length} checklist items still open.`]
+    met('discharge-order') ? ['ready', `Discharge order is signed; ${remaining.length} of ${snapshot.tasks.length} checklist items still open.`]
     : met('checklist-started') || met('discharge-date-set') ? ['planning', `Discharge is being planned (${snapshot.patient.expectedDischarge}); ${remaining.length} checklist items open and no discharge order yet.`]
-    : met('admission-docs-open') || met('first-day') ? ['admission', `Admitted ${snapshot.encounter?.hoursSinceAdmission ?? '?'} h ago${met('admission-docs-open') ? ' with admission documentation still open' : ''}.`]
-    : ['treatment', 'Past the first day under active treatment; no target discharge date or discharge checklist yet.'];
+    : met('admission-docs-open') || met('first-day') ? ['admitted', `Admitted ${snapshot.encounter?.hoursSinceAdmission ?? '?'} h ago${met('admission-docs-open') ? ' with admission documentation still open' : ''}.`]
+    : ['treating', 'Past the first day under active treatment; no target discharge date or discharge checklist yet.'];
   return { stage, confidence: 0.5, rationale, indicators };
 }

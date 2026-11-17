@@ -1,7 +1,8 @@
 # Aida EHR Demo
 
-A mock EHR and an AI sidebar, built as two separate apps that share a
-component library and a set of data contracts.
+A mock EHR and an AI sidebar. The sidebar is the design team's aida component, hosted by the EHR
+and filled by its own server, which reads the chart and runs the AI. They share a component
+library and a set of data contracts.
 
 ## How the project is laid out
 
@@ -17,10 +18,11 @@ ehr/
     data/seed/                       Fictional patients (one timeline per patient) and practitioners
   web/              @app/ehr-web     EHR screens on :5173 (patient list, chart, compare pane)
 sidebar/
-  server/           @app/sidebar-server  Sidebar API on :3002, where AI model calls go
+  component/                         The design team's aida component (runtime JS, CSS, fonts, assets)
+  catalog/          @app/sidebar-catalog The approved card templates, as the AI writes them
+  server/           @app/sidebar-server  Sidebar API on :3002, where AI model calls go; also serves the component
     src/ehrClient.ts                 The only place the sidebar reads EHR data
-  web/              @app/sidebar-web     Sidebar screens on :5174
-docs/                                Reference notes (Epic UI layout)
+docs/                                The sidebar Rules, the AI plan, reference notes (Epic UI layout)
 ```
 
 ### How the pieces talk to each other
@@ -28,21 +30,28 @@ docs/                                Reference notes (Epic UI layout)
 ```
  EHR web :5173 ──/api/ehr──▶ EHR server :3001 ──▶ SQLite (ehr/server/data/ehr.db)
     │                              ▲
-    │ iframe ?patientId=…          │ HTTP + API token, validated with @app/contracts
+    │ import aida component        │ HTTP + API token, validated with @app/contracts
+    │ + /api/sidebar               │
     ▼                              │
- Sidebar web :5174 ──/api/sidebar──▶ Sidebar server :3002 ──▶ (AI models)
+ Sidebar server :3002 ─────────────┘ ──▶ (AI models)
 ```
 
 - The **EHR** works on its own. You can browse patients, open charts and check
-  off tasks. It hosts the sidebar in an iframe in the **Sidebar** tab and
-  passes the current patient in the URL.
+  off tasks. It imports the aida component from the sidebar server at runtime
+  (`ehr/web/src/aida.tsx`) and gives it three slots: the aida tag in the compare
+  pane's tab row, the logo launcher in the toolbar, and the panel in the compare
+  pane. It tells the component the patient and open tab, opens source links,
+  and writes checklist ticks.
 - The **sidebar** never touches the EHR's code or database. Its server reads
   patient data from the EHR's HTTP API in `sidebar/server/src/ehrClient.ts`,
   and validates each response against `@app/contracts`. The EHR can change its
   internals freely as long as those responses keep their shape.
+- The **Rules** for what the sidebar shows and how it behaves come from the
+  design team: [docs/sidebar-rules.md](docs/sidebar-rules.md), with how this
+  repo implements them at the top.
 - The **compare pane** on the right of the chart is the EHR's own feature for
   pinning chart activities side by side. It isn't the AI sidebar; the sidebar
-  is one tab that can live inside it. It docks like an editor's side group: drag
+  opens inside it. It docks like an editor's side group: drag
   any tab between the center and the pane (a preview shows where it will land,
   and a marker where it slots into a tab row), drag its left edge to any width,
   and use `+` in either tab row to open a window there.
@@ -62,26 +71,32 @@ docs/                                Reference notes (Epic UI layout)
 | Add a reusable component | `ui/src/`, export it from `ui/src/index.ts`, add it to `ui/gallery/main.tsx` |
 | Change EHR screen layout | `ehr/web/src/` (styles in `ehr.css`) |
 | Change EHR data or endpoints | `ehr/server/` |
-| Build sidebar features or AI calls | `sidebar/server/src/` and `sidebar/web/src/` |
+| Change the sidebar's look or interactions | `sidebar/component/` (the design team's runtime; mark changes `aida:`) |
+| Build sidebar AI or data features | `sidebar/server/src/` |
 | Switch AI models | `SIDEBAR_SERVER_STAGE_MODEL` / `SIDEBAR_SERVER_COMPOSE_MODEL` in `.env`, as `<provider>:<model id>` |
 | Add an AI provider (hosted or offline) | Install its `@ai-sdk/*` package and register it in `sidebar/server/src/model.ts` |
 | Change discharge indicators or stages | `sidebar/server/src/dischargeStage.ts` (stages in `contracts/sidebar.ts`) |
-| Change what the sidebar builds on each tab | `tabTasks` in `sidebar/server/src/research.ts` |
-| Add a sidebar component the AI can use | `sidebar/catalog/components/` (schema, with `sources` on each fact), `sidebar/catalog/index.ts` (list it) and `sidebar/web/src/GeneratedView.tsx` (renderer) |
+| Change the information needs the sidebar covers | `sidebar/server/src/research.ts` (the co-design Values from the Rules) |
+| Change a card template's fields | `sidebar/catalog/components/`, `sidebar/server/src/payload.ts` and the component's renderer |
 | Change where sidebar source links go | `sidebar/server/src/sources.ts` (see "Source links" in `docs/ai-sidebar-plan.md`) |
 
 ### How the sidebar decides what to show
 
-1. The EHR posts the nurse's open activity and sub-tab into the sidebar frame (`SidebarFrame.tsx`).
-2. The sidebar web calls `POST /api/sidebar/patients/:id/view` with that context.
+1. The nurse opens aida from the logo in the toolbar. The EHR calls the component with the patient
+   and the open tab, and again on every tab the nurse stays on for 300 ms (unless Freeze is on).
+2. The component asks for its cards; the EHR sends that to `POST /api/sidebar/patients/:id/compose`
+   with the tab, its information context (Discharge Navigation on Navigators › Discharge, Patient
+   Overview elsewhere), the confirmed care stage and the nurse's locked and removed cards.
 3. The sidebar server pulls the chart from the EHR API, shrinks it to a snapshot (`snapshot.ts`),
-   estimates the discharge stage (`dischargeStage.ts`, cached until the chart changes), then has the
-   model generate 4 to 6 modules for the current tab from the chart (`composeView.ts`), briefed with
-   the nurse's task on that tab (`research.ts`). Modules stream into the sidebar as they're written.
-   Views are cached per tab until the chart or
-   stage changes. The sidebar's **Refresh** button skips both caches.
+   classifies the care stage (`dischargeStage.ts`, cached until the chart changes), then has the
+   model write about seven cards from the approved templates (`composeView.ts`), briefed with the
+   co-design information needs for the context and the open tab (`research.ts`). Facts without a
+   valid source are dropped, and the cards go back in the component's data contract (`payload.ts`)
+   after progress lines the component shows while it waits.
 4. Both AI steps go through `ModelClient` in `model.ts`, each with its own model. The default
-   `stub` model returns each step's rule-based fallback, so everything runs offline.
+   `stub` model returns rule-built cards, so everything runs offline.
+
+See [docs/ai-sidebar-plan.md](docs/ai-sidebar-plan.md) for the whole pipeline.
 
 ## Requirements
 
@@ -116,33 +131,33 @@ npm run seed
 npm run dev
 ```
 
-Then open <http://localhost:5173>, open a patient, and click the `‹` tab on
-the right edge to show the compare pane with the Sidebar.
+Then open <http://localhost:5173>, open a patient, and click the aida logo at
+the top right to open the sidebar.
 
 `npm run seed` creates `ehr/server/data/ehr.db` from the committed seed files. Each patient's stay is written once as a timeline (`ehr/server/data/seed/patients/*.ts`) and seeded at each of the four discharge stages, as `anne-1` … `anne-4` and `carl-1` … `carl-4`, with one patient list per stage. To change a patient, edit the timeline: records carry the times they were ordered, charted, resulted or completed, and `ehr/server/db/timeline.ts` works out what each stage shows.
 The database is a generated local file. Don't commit it.
 
 ### Configure `.env`
 
-Keep `.env` at the repository root. All four apps read it. Each setting is
-named after the app that reads it (`EHR_SERVER_`, `EHR_WEB_`, `SIDEBAR_SERVER_`,
-`SIDEBAR_WEB_`). The `_WEB_` settings are bundled into the browser. Use the same
-value for all three token settings:
+Keep `.env` at the repository root. All three apps read it. Each setting is
+named after the app that reads it (`EHR_SERVER_`, `EHR_WEB_`, `SIDEBAR_SERVER_`).
+The `EHR_WEB_` settings are bundled into the browser. Use the same value for all
+three token settings:
 
 ```env
 EHR_SERVER_PORT=3001
 EHR_SERVER_API_TOKEN=local-demo-token
 EHR_SERVER_PRACTITIONER_ID=nurse-a
 EHR_WEB_API_TOKEN=local-demo-token
-EHR_WEB_SIDEBAR_URL=http://localhost:5174
+EHR_WEB_SIDEBAR_URL=http://localhost:3002
 SIDEBAR_SERVER_PORT=3002
 SIDEBAR_SERVER_EHR_URL=http://127.0.0.1:3001
 SIDEBAR_SERVER_EHR_TOKEN=local-demo-token
+SIDEBAR_SERVER_EHR_WEB_URL=http://localhost:5173
 SIDEBAR_SERVER_STAGE_MODEL=stub
 SIDEBAR_SERVER_COMPOSE_MODEL=stub
 SIDEBAR_SERVER_ANTHROPIC_API_KEY=
 SIDEBAR_SERVER_OLLAMA_URL=http://127.0.0.1:11434/v1
-SIDEBAR_WEB_EHR_URL=http://localhost:5173
 ```
 
 The token is only for the local demo. Do not commit `.env`. Every setting
@@ -153,7 +168,7 @@ except the three tokens has a default. To use real AI models, see [AI models](#a
 The sidebar uses two models (see [docs/ai-sidebar-plan.md](docs/ai-sidebar-plan.md)):
 
 - `SIDEBAR_SERVER_STAGE_MODEL`, a small model that works out the discharge stage. It reruns only when the chart changes.
-- `SIDEBAR_SERVER_COMPOSE_MODEL`, a more capable model that builds the sidebar components. It runs on every tab switch.
+- `SIDEBAR_SERVER_COMPOSE_MODEL`, a more capable model that writes the sidebar's cards. It runs on every tab switch.
 
 Each is set to one of three kinds of value:
 
@@ -179,19 +194,15 @@ The `sidebar-api` output in the `npm run dev` terminal prints one line per pipel
 
 ```
 [anne-1 MAR / Scheduled] discharge-stage · ollama:qwen2.5:3b-8k · 1518 ms · 4156→155 tokens
-[anne-1 MAR / Scheduled] compose-view · ollama:qwen2.5:7b-8k · 937 ms · 1574→44 tokens
-[anne-1 MAR / Scheduled] module:page-brief · ollama:qwen2.5:7b-8k · 1084 ms · 446→72 tokens
-[anne-1 Notes / All Notes] discharge-stage · ollama:qwen2.5:3b-8k · cached
+[anne-1 MAR / Scheduled] compose-view · ollama:qwen2.5:7b-32k · 9370 ms · 27410→1044 tokens
+[anne-1 Notes / All Notes] discharge-stage · stub · cached
 ```
 
 Failed steps are printed with the error and, when the model's output didn't match the schema,
-the raw text it returned.
+the raw text it returned. Facts dropped for citing records that aren't in the chart are listed too.
 
-For more detail, set `SIDEBAR_SERVER_DEBUG=true` in `.env` and restart. A **Debug** panel appears
-at the bottom of the sidebar as soon as it opens, with a live log: the EHR tab changes, each request,
-the chart fetch, a cached stage, Ollama loading a model into memory, and each model call with a
-running timer, then its time and tokens. Below the log, expand a step of the latest request to see
-its error, output, system prompt and the full prompt (the chart snapshot the model was given).
+For more detail, set `SIDEBAR_SERVER_DEBUG=true` in `.env` and restart: each API response then
+carries every step's system prompt, full prompt (the chart snapshot the model was given) and output.
 Turn it off for demos.
 
 ### Running offline with Ollama
@@ -242,10 +253,10 @@ Turn it off for demos.
    while the model loads into memory. Later ones are faster.
 
 Any model you've pulled works as `ollama:<name>`. The compose step is one large call: the model reads
-the chart (about 27,000 tokens) and generates every module, so it needs a 32k context and is slow
+the chart (about 27,000 tokens) and writes every card, so it needs a 32k context and is slow
 locally (about 30 seconds per view with `qwen2.5:7b-32k` on a 12 GB GPU). A 7B model picks sensible
-modules but often cites record ids that don't exist; the sidebar flags those as "no source". Use
-Claude for demos. For a better local model, use a 14B (about 9 GB, slower still when it doesn't fit
+cards but often cites record ids that don't exist; the sidebar drops those facts. Use Claude for
+demos. For a better local model, use a 14B (about 9 GB, slower still when it doesn't fit
 in GPU memory):
 
 ```cmd
@@ -274,9 +285,9 @@ Then set `SIDEBAR_SERVER_COMPOSE_MODEL=ollama:qwen2.5:14b-32k`. If Ollama runs o
   because the endpoint the sidebar uses can't set it per request. `ollama ps` shows each loaded
   model's context. The discharge-stage prompt is about 6,000 tokens; the compose prompt about 27,000
   (the chart with the newest notes in full), and the answer shares the same window. At smaller sizes
-  the prompt is cut off. The Debug panel's token counts show if that's happening.
-- **Switching tabs before a view arrives cancels that request's model call,** so quick tab
-  switching doesn't queue up work in Ollama.
+  the prompt is cut off. The token counts in the terminal show if that's happening.
+- **The sidebar waits until the nurse stays on a tab for 300 ms,** and a tab change while cards
+  are being written waits for them, so quick tab switching doesn't queue up work in Ollama.
 
 ### Running online with Claude
 
@@ -301,7 +312,7 @@ To keep testing costs down, use `anthropic:claude-haiku-5-5` for both steps.
 :: Run everything (EHR + sidebar, servers + screens)
 npm run dev
 
-:: Run one side on its own
+:: Run one side on its own (the EHR shows aida only while the sidebar server runs)
 npm run dev:ehr
 npm run dev:sidebar
 
@@ -314,14 +325,14 @@ npm run seed
 :: Type check every package
 npm run typecheck
 
-:: Production build of both screens, then serve them from their servers
+:: Production build of the EHR screens, then serve the EHR and the sidebar
 npm run build
 npm start
 ```
 
 When you run `npm start`, the EHR is at <http://localhost:3001> and the sidebar
-at <http://localhost:3002>. Set `EHR_WEB_SIDEBAR_URL=http://localhost:3002`
-before `npm run build` so the EHR frames the built sidebar.
+server at <http://localhost:3002>. Set `SIDEBAR_SERVER_EHR_WEB_URL=http://localhost:3001`
+so the sidebar server accepts requests from the built EHR page.
 
 ## Verify the app
 
@@ -330,14 +341,14 @@ While `npm run dev` is running, these should respond:
 ```cmd
 curl http://localhost:3001/api/ehr/health
 curl http://localhost:3002/api/sidebar/health
-curl http://localhost:5174/api/sidebar/patients/anne-1/context
-curl -X POST http://localhost:5174/api/sidebar/patients/anne-1/view -H "content-type: application/json" -d "{\"activity\":\"MAR\",\"subtab\":\"Scheduled\"}"
+curl http://localhost:3002/api/sidebar/patients/anne-1/context
+curl -N -X POST http://localhost:3002/api/sidebar/patients/anne-1/compose -H "content-type: application/json" -d "{\"context\":\"overview\",\"tab\":{\"activity\":\"MAR\",\"subtab\":\"Scheduled\"}}"
 ```
 
 The first two return `{"side":"ehr","ok":true}` and
 `{"side":"sidebar","ok":true}`. The third returns anne-1's chart, which proves
-the sidebar can read the EHR. The fourth returns the generated sidebar view
-(discharge stage plus components) for a nurse on the MAR.
+the sidebar can read the EHR. The fourth streams progress lines, then the
+sidebar's cards for a nurse on the MAR, in the aida component's data contract.
 
 ## Troubleshooting
 
@@ -355,7 +366,7 @@ the sidebar can read the EHR. The fourth returns the generated sidebar view
 
 3. **"Port … is already in use".** Another copy of the app is still running.
    Stop it, then run `npm run dev` again. The ports are 3001, 3002, 5173,
-   5174, and 5175 (`npm run dev:ui`).
+   and 5175 (`npm run dev:ui`).
 
 4. **The sidebar shows an error after switching models.** Read the `sidebar-api` output in the
    terminal running `npm run dev`:

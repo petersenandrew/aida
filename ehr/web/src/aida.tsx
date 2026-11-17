@@ -1,0 +1,218 @@
+import { useEffect, useRef, useState } from 'react';
+import type { NurseContext } from '@app/contracts';
+import { composeEventSchema, workflowOf, type CardsResponse, type PayloadRecord, type SidebarPayload } from '@app/contracts/sidebar';
+
+// The AI sidebar is the design team's aida component (sidebar/component), served by the sidebar
+// server and imported here at runtime, so the EHR never builds against sidebar code. The EHR owns
+// placement (tag in the compare pane's tab row, launcher in the toolbar, panel in the compare pane),
+// the open tab, source navigation and checklist writes; the sidebar server owns the data and the AI.
+
+const sidebarUrl = (import.meta.env.EHR_WEB_SIDEBAR_URL ?? 'http://localhost:3002').replace(/\/$/, '');
+// How long the nurse stays on a tab before the sidebar regenerates for it
+const settleMs = 300;
+
+export type AidaState = { patientId: string; stage: number; shownStage: number; open: boolean; selected: boolean; frozen: boolean; loading: boolean };
+type AidaController = {
+  load: (request: { patientId: string; context: string; tab: NurseContext }) => Promise<void>;
+  setContext: (context: string, tab: NurseContext) => Promise<void>;
+  proposeStage: (index: number) => void;
+  open: () => void;
+  close: () => void;
+  setActive: (active: boolean) => void;
+  getState: () => AidaState;
+  subscribe: (callback: (state: AidaState) => void) => () => void;
+  destroy: () => void;
+};
+type ComposeRequest = { patientId: string; context: 'overview' | 'discharge'; tab: NurseContext | null; stage: number; initial: boolean; lockedCards: { id: string; title: string; about: string }[]; removedCardIds: string[] };
+type CardsRequest = { patientId: string; context: 'overview' | 'discharge'; tab: NurseContext | null; stage: number; topics: string[]; existingCards: { id: string; title: string; about: string }[]; signal: AbortSignal };
+type TaskAck = { done: boolean; timestamp: string; origin: 'Sidebar' };
+
+type Options = {
+  patientId: string | null;
+  tab: NurseContext;
+  // Demo mode asks the sidebar server's rule-built views instead of a model
+  demo: boolean;
+  onOpenSource: (location: NurseContext, recordId?: string) => void;
+  // Writes a checklist task to the EHR and returns it as saved
+  onToggleTask: (taskId: string, completed: boolean) => Promise<{ completed: boolean; completedAt: string | null }>;
+  onError: (message: string) => void;
+};
+
+const nodeOf = (className: string) => {
+  const node = document.createElement('div');
+  node.className = className;
+  return node;
+};
+
+export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onError }: Options) {
+  // Created once and moved into whichever slot is on screen, so the component survives the compare
+  // pane closing and the toolbar re-rendering
+  const [nodes] = useState(() => ({ panel: nodeOf('aida-panel-slot'), tag: nodeOf('aida-tag-slot'), launcher: nodeOf('aida-launcher-slot') }));
+  const [aida, setAida] = useState<AidaController | null>(null);
+  const [state, setState] = useState<AidaState | null>(null);
+  const latest = useRef({ patientId, tab, demo, onOpenSource, onToggleTask, onError });
+  latest.current = { patientId, tab, demo, onOpenSource, onToggleTask, onError };
+  // Every record the component may link to, for source navigation
+  const records = useRef(new Map<string, PayloadRecord>());
+  const lastPayload = useRef<SidebarPayload | null>(null);
+  // The stage last proposed per patient, so unchanged evidence doesn't prompt twice
+  const proposed = useRef(new Map<string, number>());
+  // A tab a source link opened: the sidebar stays on what it showed until the nurse moves on
+  const sourceTab = useRef<NurseContext | null>(null);
+  const pendingTab = useRef(false);
+
+  const api = (path: string) => `${sidebarUrl}/api/sidebar${latest.current.demo ? '/demo' : ''}${path}`;
+  const remember = (list: PayloadRecord[]) => list.forEach((record) => records.current.set(record.id, record));
+
+  useEffect(() => {
+    let cancelled = false;
+    let mounted: AidaController | null = null;
+    import(/* @vite-ignore */ `${sidebarUrl}/aida-component/aida.js`).then(async ({ mountAida }) => {
+      if (cancelled) return;
+      mounted = await mountAida({
+        panelContainer: nodes.panel,
+        tagContainer: nodes.tag,
+        launcherContainer: nodes.launcher,
+        // The EHR's compare pane owns the width (33–50% while aida shows)
+        manageLayout: false,
+        composeSidebar: async (request: ComposeRequest, { signal, report }: { signal: AbortSignal; report: (status: string) => void }) => {
+          const response = await fetch(api(`/patients/${encodeURIComponent(request.patientId)}/compose`), {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ context: request.context, tab: request.tab ?? latest.current.tab, stage: request.initial ? null : request.stage, lockedCards: request.lockedCards, removedCardIds: request.removedCardIds }),
+            signal,
+          });
+          if (!response.body) throw new Error('Could not retrieve the current patient records');
+          // One JSON line per event: progress, then the payload or an error
+          const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+          let buffer = '';
+          for (;;) {
+            const { value, done } = await reader.read();
+            buffer += value ?? '';
+            const lines = buffer.split('\n');
+            buffer = done ? '' : lines.pop()!;
+            for (const line of lines.filter(Boolean)) {
+              const event = composeEventSchema.parse(JSON.parse(line));
+              if (event.event === 'progress') report(event.message);
+              else if (event.event === 'error') throw new Error(event.error);
+              else {
+                lastPayload.current = event.payload;
+                remember(event.payload.stages.flatMap((stage) => stage.records));
+                return event.payload;
+              }
+            }
+            if (done) throw new Error('Could not retrieve the current patient records');
+          }
+        },
+        requestCards: async (request: CardsRequest) => {
+          const response = await fetch(api(`/patients/${encodeURIComponent(request.patientId)}/cards`), {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ context: request.context, tab: request.tab ?? latest.current.tab, stage: request.stage, topics: request.topics, existingCards: request.existingCards }),
+            // Cancel in the sidebar drops the request, which stops the server's model calls
+            signal: request.signal,
+          });
+          if (!response.ok) throw new Error('Could not retrieve the selected information');
+          const result = await response.json() as CardsResponse;
+          remember(result.records);
+          return result;
+        },
+        onSourceNavigate: ({ recordIds }: { patientId: string; recordIds: string[] }) => {
+          const cited = recordIds.map((id) => records.current.get(id)).filter((record): record is PayloadRecord => Boolean(record));
+          if (!cited.length) return;
+          const { location } = cited[0];
+          // Select the record itself when the link names exactly one that can be selected
+          const recordId = cited.length === 1 ? cited[0].recordId : undefined;
+          sourceTab.current = location;
+          latest.current.onOpenSource(location, recordId);
+        },
+        // Only an EHR acknowledgement changes the sidebar's checklist
+        onChecklistChange: async ({ taskId, done }: { taskId: string; done: boolean }): Promise<TaskAck> => {
+          const saved = await latest.current.onToggleTask(taskId, done);
+          void checkStage();
+          return { done: saved.completed, timestamp: saved.completedAt ?? new Date().toISOString(), origin: 'Sidebar' };
+        },
+        onError: (error: Error) => latest.current.onError(error.message),
+      });
+      if (cancelled) return mounted?.destroy();
+      // Closed until the nurse opens it, so nothing is composed for a sidebar nobody looks at
+      mounted!.close();
+      setAida(mounted);
+    }).catch((error: Error) => latest.current.onError(`The AI sidebar could not load: ${error.message}`));
+    return () => {
+      cancelled = true;
+      mounted?.destroy();
+      setAida(null);
+    };
+  }, [nodes]);
+
+  useEffect(() => aida?.subscribe((next) => setState({ ...next })), [aida]);
+
+  // Proposes the stage the chart points to when it differs from the one shown, once per change
+  const propose = (detected: number) => {
+    if (!aida) return;
+    const current = aida.getState();
+    if (current.loading || detected === current.shownStage || proposed.current.get(current.patientId) === detected) return;
+    proposed.current.set(current.patientId, detected);
+    aida.proposeStage(detected);
+  };
+  const afterCompose = () => {
+    if (lastPayload.current) propose(lastPayload.current.detectedStage);
+  };
+  // After a checklist write the chart has changed; the stage may have too
+  async function checkStage() {
+    const id = latest.current.patientId;
+    if (!id) return;
+    try {
+      const response = await fetch(api(`/patients/${encodeURIComponent(id)}/stage`));
+      if (response.ok && latest.current.patientId === id) propose(((await response.json()) as { stage: number }).stage);
+    } catch {
+      // The proposal waits for the next composition
+    }
+  }
+
+  // Loads the patient once the sidebar is open: switching patients starts a new session
+  const open = Boolean(state?.open);
+  useEffect(() => {
+    if (!aida || !open || !patientId || aida.getState().patientId === patientId) return;
+    sourceTab.current = null;
+    aida.load({ patientId, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
+  }, [aida, open, patientId]);
+
+  // Follows the nurse's tab once it settles. A tab a source link opened is skipped; a change while
+  // the sidebar is busy waits for it.
+  const applyTab = () => {
+    if (!aida) return;
+    const current = aida.getState();
+    if (!current.patientId || current.patientId !== latest.current.patientId) return;
+    if (current.loading) {
+      pendingTab.current = true;
+      return;
+    }
+    pendingTab.current = false;
+    const next = latest.current.tab;
+    aida.setContext(workflowOf(next), next).then(afterCompose, () => {});
+  };
+  useEffect(() => {
+    const source = sourceTab.current;
+    if (source && source.activity === tab.activity && (!source.subtab || source.subtab === tab.subtab)) return;
+    sourceTab.current = null;
+    const timer = window.setTimeout(applyTab, settleMs);
+    return () => window.clearTimeout(timer);
+  }, [aida, tab.activity, tab.subtab]);
+  useEffect(() => {
+    if (state && !state.loading && pendingTab.current) applyTab();
+  }, [state?.loading]);
+
+  return { aida, state, nodes, shown: Boolean(state?.open && state.selected) };
+}
+
+// Puts one of the component's nodes into the React tree here
+export function AidaSlot({ node, className }: { node: HTMLElement; className?: string }) {
+  const host = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    host.current?.append(node);
+    return () => node.remove();
+  }, [node]);
+  return <span ref={host} className={className} />;
+}

@@ -1,11 +1,10 @@
 import { z } from 'zod';
-import { card, item, toneField } from '../module';
+import { card, item } from '../module';
 
 export const list = card('list', {
-  ordered: z.boolean().optional().describe('Numbers instead of bullets, only when order matters.'),
   items: z.array(item({
-    text: z.string().describe('One point, e.g. "Acetaminophen · 500 mg tablet".'),
-    details: z.array(z.string()).max(2).optional().describe('Up to two short lines under it, e.g. ["Dose: 1,000 mg · Oral", "Every 8 hours"].'),
-    tone: toneField.optional().describe('Colors the bullet: warning or critical when it needs action.'),
+    title: z.string().describe('The finding, medication, instruction or point itself, as one complete concise phrase.'),
+    detail: z.string().optional().describe('One concise supporting line.'),
+    date: z.string().optional().describe('When it was charted, copied from the record: "2026-10-31" or "2026-10-31T08:30:00".'),
   })).min(1),
-}).describe('Several related points under one topic, such as current medications, blockers or the plan from the notes.');
+}).describe('List: several related informational points under one topic, such as current medications, what changed, or the plan from the notes.');

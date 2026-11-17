@@ -25,8 +25,9 @@
 .workspace-tabs .workspace-tab:hover { background: #ffffff40; }
 .workspace-tabs .selected-workspace, .workspace-tabs .selected-workspace:hover { border-color: #3f86b8; background: var(--color-activity-tabs-bg); }
 .workspace-tabs .icon-tab { justify-content: center; width: 28px; padding: 0; }
-.workspace-tabs .sidebar-launch { border: 0; border-radius: 999px; background: linear-gradient(135deg, #7a42a5, #1976a8); color: #fff; }
-.workspace-tabs .sidebar-launch:hover { background: linear-gradient(135deg, #67358d, #135f87); }
+/* The aida component's own launcher and tag sit in these slots */
+.workspace-tabs .aida-launcher { display: inline-flex; align-items: center; align-self: center; border-radius: 8px; }
+.compare-tabs .aida-tag { display: inline-flex; align-items: flex-end; flex: none; }
 .workspace-tabs .patient-tab { justify-content: space-between; min-width: 170px; }
 .workspace-tabs .patient-tab > span:first-child { display: inline-flex; align-items: center; gap: 5px; }
 .tab-stage { padding: 0 5px; border-radius: 8px; background: #dde6ef; color: #3e4f61; font-size: 10px; font-weight: 600; }
@@ -139,9 +140,8 @@
 .compare-pane table { font-size: 12px; }
 .compare-pane th, .compare-pane td { padding: 9px; }
 .compare-pane .empty-state { padding-top: 70px; }
-.compare-content:has(.sidebar-frame) { display: flex; flex-direction: column; overflow: hidden; }
-.compare-content:has(.sidebar-frame) > .page { height: 100%; }
-.sidebar-frame { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--color-surface); }
+.compare-content-aida { position: relative; overflow: hidden; }
+.aida-panel, .aida-panel > .aida-panel-slot { display: block; position: relative; height: 100%; }
 
 /* Activities */
 .page-toolbar + .panel, .page-toolbar + .tabbed-panel { border-top: 0; }
@@ -290,7 +290,6 @@ button:disabled { opacity: .5; cursor: default; }
 .tab-scroll { position: relative; }
 .tab-insert-marker { position: absolute; z-index: 5; top: 4px; bottom: 2px; width: 2px; margin-left: -2px; background: var(--color-primary); pointer-events: none; }
 body.dock-resizing { cursor: col-resize; user-select: none; }
-body.dock-resizing iframe { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .dock-preview { transition: none; } }
 
 /* ---- Epic building blocks (activities/shared.tsx) ---- */
@@ -568,7 +567,7 @@ th.io-total-col { color: #26394b; font-weight: 400; }
 .global-toolbar .demo-toggle-on { background: var(--color-primary); color: var(--color-text-on-accent); }
 .global-toolbar .demo-toggle-on:hover { background: var(--color-primary-hover); }
 .demo-mode .global-toolbar > button:not(.demo-toggle),
-.demo-mode .workspace-tabs > *:not(.sidebar-launch),
+.demo-mode .workspace-tabs > *:not(.aida-launcher),
 .demo-mode .user-avatar,
 .demo-mode .storyboard,
 .demo-mode .storyboard-placeholder,
@@ -576,7 +575,7 @@ th.io-total-col { color: #26394b; font-weight: 400; }
 .demo-mode .compare-pull-tab,
 .demo-mode:not(.demo-step-sidebar) .compare-pane,
 .demo-mode .compare-resize-handle,
-.demo-mode .compare-tabs .tab:not([aria-label="Sidebar activity tab"]),
+.demo-mode .compare-tabs .tab,
 .demo-mode .tab-arrows,
 .demo-mode .tab-add-button,
 .demo-mode .page-toolbar > button,
@@ -584,12 +583,12 @@ th.io-total-col { color: #26394b; font-weight: 400; }
 .demo-mode .patient-content .subtabs button:not(.selected-subtab) { opacity: .35; filter: grayscale(1); pointer-events: none; }
 /* The next thing to click */
 .demo-step-patient .list-table tbody tr { animation: demo-pulse 1.6s ease-in-out infinite; }
-.demo-step-chart .sidebar-launch { animation: demo-pulse-ring 1.6s ease-in-out infinite; }
+.demo-step-chart .aida-launcher { animation: demo-pulse-ring 1.6s ease-in-out infinite; }
 @keyframes demo-pulse { 50% { box-shadow: inset 0 0 0 2px var(--color-primary); } }
 @keyframes demo-pulse-ring { 50% { box-shadow: 0 0 0 3px var(--color-primary); } }
 @media (prefers-reduced-motion: reduce) {
   .demo-step-patient .list-table tbody tr { animation: none; box-shadow: inset 0 0 0 2px var(--color-primary); }
-  .demo-step-chart .sidebar-launch { animation: none; box-shadow: 0 0 0 3px var(--color-primary); }
+  .demo-step-chart .aida-launcher { animation: none; box-shadow: 0 0 0 3px var(--color-primary); }
 }
 /* Bottom left, clear of the sidebar on the right */
 .demo-guide { position: fixed; z-index: 30; left: 24px; bottom: 24px; width: 300px; padding: 12px 14px; border: 1px solid var(--color-border); border-top: 3px solid var(--color-primary); border-radius: 4px; background: var(--color-surface); box-shadow: var(--shadow-overlay); font-size: 13px; }

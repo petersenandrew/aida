@@ -1,22 +1,17 @@
-// The components the sidebar can draw, one file each in ./components, every one inside the same
-// card (module.ts). The server's module library (sidebar/server/src/modules.ts) fills them, by rules
-// or with the model.
-// To add a component: add a file, list it here, and add a renderer in sidebar/web/src/GeneratedView.tsx.
+// The design team's six approved card templates, one file each in ./components, every one inside the
+// same card (module.ts). The model fills them, or the server's rules do (sidebar/server/src/modules.ts).
+// The component in sidebar/component draws them; the server converts them to its payload.
 import { z } from 'zod';
 import { calendar } from './components/calendar';
 import { checklist } from './components/checklist';
-import { infoRow } from './components/infoRow';
+import { info } from './components/info';
 import { list } from './components/list';
-import { metricGrid } from './components/metricGrid';
-import { textBlock } from './components/textBlock';
+import { metric } from './components/metric';
 import { tracker } from './components/tracker';
-
-import { toneField } from './module';
 
 export { categories, categoryLabels } from './module';
 
-export const uiComponentSchema = z.discriminatedUnion('type', [infoRow, textBlock, list, metricGrid, checklist, tracker, calendar]);
+export const uiComponentSchema = z.discriminatedUnion('type', [info, list, metric, checklist, tracker, calendar]);
 
 export type UiComponent = z.infer<typeof uiComponentSchema>;
 export type Category = UiComponent['category'];
-export type Tone = z.infer<typeof toneField>;
