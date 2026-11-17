@@ -10,7 +10,7 @@ import { EhrNotFoundError, ehrClient } from './ehrClient';
 import type { ModelClient, SidebarModels } from './model';
 import { topicAvailable, type ModuleContext } from './modules';
 import { buildCards, chartPatient, stagesOf } from './payload';
-import { optionalTopics, workflowOf } from './research';
+import { optionalTopics } from './research';
 import { toSnapshot, type PatientSnapshot } from './snapshot';
 import { chartSources, recordTimes, resolveSources } from './sources';
 

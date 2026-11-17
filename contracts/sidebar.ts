@@ -49,6 +49,7 @@ export const chartSourceSchema = z.object({
 // The co-design information context: Discharge Navigation on Navigators › Discharge, Patient
 // Overview everywhere else. It picks the research list; the open tab itself is sent as "tab".
 export const workflowSchema = z.enum(['overview', 'discharge']);
+export const workflowOf = (tab: z.infer<typeof nurseContextSchema>): z.infer<typeof workflowSchema> => (tab.activity === 'Navigators' && tab.subtab === 'Discharge' ? 'discharge' : 'overview');
 
 // A card the nurse locked: kept on every tab, regenerated from the current chart
 export const lockedCardSchema = z.object({ id: z.string(), title: z.string(), about: z.string() });

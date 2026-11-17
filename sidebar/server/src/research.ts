@@ -77,10 +77,6 @@ const stageEmphasis: Record<Workflow, Record<DischargeStage, Emphasis>> = {
   },
 };
 
-export function workflowOf(tab: NurseContext): Workflow {
-  return tab.activity === 'Navigators' && tab.subtab === 'Discharge' ? 'discharge' : 'overview';
-}
-
 // The model's brief: the information context, its initial topics, the open tab and the stage
 export function researchBrief(workflow: Workflow, tab: NurseContext, stage: DischargeStage): string {
   const page = [tab.activity, tab.subtab].filter(Boolean).join(' › ');
