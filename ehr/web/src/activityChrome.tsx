@@ -1,20 +1,28 @@
-import { ArrowLeft, ArrowRight, CircleHelp, Maximize, SquareArrowOutUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleHelp, Maximize, SquareArrowOutUpRight, X } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 import { Page, PickerDialog, SubTabs, Tab } from '@app/ui';
 import type { Activity, ActivityTabLocation } from './activityTabs';
 import { activitySubTabs, getActivityTab } from './activityTabs';
+import { aidaLogoUrl } from './aida';
 
 // EHR-specific wiring (activity names, drag payloads) around the shared @app/ui components.
 
-export function ActivityTabButton({ activity, selected, onSelect, onDragStart, onContextMenu }: {
+export function ActivityTabButton({ activity, selected, onSelect, onDragStart, onContextMenu, onClose, updated = false }: {
   activity: Activity;
   selected: boolean;
   onSelect: () => void;
   onDragStart: () => void;
   onContextMenu?: (event: MouseEvent<HTMLButtonElement>) => void;
+  // A close control on the tab itself (the aida tab)
+  onClose?: () => void;
+  // The aida tab's yellow state: the sidebar has updates the nurse hasn't seen
+  updated?: boolean;
 }) {
   const tab = getActivityTab(activity);
-  return <Tab label={activity} icon={<tab.icon size={11} />} color={tab.color} variant="folder" selected={selected} draggable onDragStart={(event) => {
+  const aida = activity === 'aida';
+  // A span, not a button: the tab is a button already
+  const close = onClose && <span className="tab-close" role="button" tabIndex={0} aria-label={`Close ${activity}`} onClick={(event) => { event.stopPropagation(); onClose(); }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onClose(); } }}><X size={12} /></span>;
+  return <Tab label={activity} icon={aida ? <img className="tab-aida-logo" src={aidaLogoUrl} alt="" draggable={false} /> : <tab.icon size={11} />} trailing={close} className={aida ? `tab-aida${updated ? ' tab-aida-updated' : ''}` : undefined} color={tab.color} variant="folder" selected={selected} draggable onDragStart={(event) => {
     // Firefox only starts a drag that carries data
     event.dataTransfer.setData('text/ehr-tab', activity);
     event.dataTransfer.effectAllowed = 'move';

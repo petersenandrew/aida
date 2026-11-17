@@ -69,10 +69,10 @@ export function EhrPage() {
   const [practitioners, setPractitioners] = useState<Map<string, string>>(new Map());
   const [activity, setActivity] = useState<Activity>('Summary');
   const [centerSubtab, setCenterSubtab] = useState('');
-  // What the nurse has open in the center, shared with the sidebar. With Sidebar Summary in the
-  // center, it keeps describing the last chart activity open there.
+  // What the nurse has open in the center, shared with the sidebar. With Sidebar Summary or aida in
+  // the center, it keeps describing the last chart activity open there.
   const lastContext = useRef<NurseContext>({ activity: 'Summary', subtab: null });
-  if (activity !== 'Sidebar Summary') lastContext.current = { activity, subtab: centerSubtab || null };
+  if (activity !== 'Sidebar Summary' && activity !== 'aida') lastContext.current = { activity, subtab: centerSubtab || null };
   const nurseContext = lastContext.current;
   const [activities, setActivities] = useState<Activity[]>(defaultActivities);
   const [compareByPatient, setCompareByPatient] = useState<Record<string, ComparePaneState>>({});
@@ -93,8 +93,8 @@ export function EhrPage() {
   // Navigators › Discharge → the AI sidebar, which shows rule-built views instead of calling a model.
   // The step follows from what's on screen, so the usual controls move through it as well as the guide.
   const [demo, setDemo] = useState(false);
-  // The AI sidebar: its tag sits in the compare pane's tab row, its panel in the compare pane
-  const { aida, nodes: aidaNodes, shown: aidaShown, chartChanged: aidaChartChanged, taskChanged: aidaTaskChanged } = useAida({
+  // The AI sidebar: an 'aida' tab in either pane, whose panel shows when the tab is selected
+  const { aida, state: aidaState, nodes: aidaNodes, shown: aidaShown, chartChanged: aidaChartChanged, taskChanged: aidaTaskChanged } = useAida({
     // The selected patient at once, not after their chart arrives: the sidebar server reads the chart
     // itself, and the sidebar mustn't keep showing the previous patient meanwhile
     patientId: !showPatientList && selectedId ? selectedId : null,
@@ -104,7 +104,7 @@ export function EhrPage() {
     onToggleTask: (taskId, completed) => patchTask(taskId, completed),
     onError: (message) => announce(message),
   });
-  const demoStep: DemoStep | null = !demo ? null : showPatientList || !chart ? 'patient' : showCompare && aidaShown ? 'sidebar' : 'chart';
+  const demoStep: DemoStep | null = !demo ? null : showPatientList || !chart ? 'patient' : aidaShown ? 'sidebar' : 'chart';
 
   useEffect(() => { document.title = 'Hyperspace - Production - Inpatient Nursing - Alex Rivera, RN'; }, []);
   useEffect(() => {
@@ -200,6 +200,7 @@ export function EhrPage() {
       moveTab(tab, 'compare', 'center');
       return;
     }
+    if (tab === 'aida') aida?.open();
     setActivities((current) => current.includes(tab) ? current : [...current, tab]);
     setActivity(tab);
   };
@@ -210,7 +211,7 @@ export function EhrPage() {
       return;
     }
     setShowCompare(true);
-    aida?.setActive(false);
+    if (tab === 'aida') aida?.open();
     setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, activities: compare.activities.includes(tab) ? compare.activities : [...compare.activities, tab], active: tab, open: true } }));
     setPickerLocation(null);
   };
@@ -261,11 +262,39 @@ export function EhrPage() {
     const content = document.querySelector('.workspace')?.clientWidth ?? window.innerWidth;
     return Math.round(Math.min(content * 0.5, Math.max(content * 0.33, width)));
   };
+  // The aida tab, in whichever pane holds it. Opening aida (its launcher) without one puts the tab in
+  // the right pane; the tab's close control closes aida.
+  const aidaOpen = Boolean(aidaState?.open);
+  const aidaLocation: ActivityTabLocation | null = activities.includes('aida') ? 'center' : compare.activities.includes('aida') ? 'compare' : null;
+  const aidaSelected = !showPatientList && (aidaLocation === 'center' ? activity === 'aida' : aidaLocation === 'compare' && showCompare && compare.active === 'aida');
+  // aida in the right pane keeps that pane at 33–50% of the content width
+  const aidaInCompare = aidaLocation === 'compare' && compare.active === 'aida' && aidaShown;
   useEffect(() => {
-    if (!aidaShown || !selectedId) return;
+    if (!aidaOpen || !selectedId || showPatientList || aidaLocation) return;
     setShowCompare(true);
-    setCompareByPatient((current) => ({ ...current, [selectedId]: { ...(current[selectedId] ?? defaultCompare()), open: true, width: aidaWidth(0) } }));
-  }, [aidaShown, selectedId]);
+    setCompareByPatient((current) => {
+      const pane = current[selectedId] ?? defaultCompare();
+      return { ...current, [selectedId]: { ...pane, activities: [...pane.activities, 'aida'], active: 'aida', open: true, width: aidaWidth(0) } };
+    });
+  }, [aidaOpen, selectedId, showPatientList, aidaLocation]);
+  // The launcher selects aida from inside the component: show its tab
+  useEffect(() => {
+    if (!aidaState?.selected || aidaSelected) return;
+    if (aidaLocation === 'center') setActivity('aida');
+    else if (aidaLocation === 'compare') {
+      setShowCompare(true);
+      updateCompare({ active: 'aida', open: true });
+    }
+  }, [aidaState?.selected]);
+  // Selecting another tab hides aida, and selecting its tab shows it
+  useEffect(() => {
+    if (aida && aidaOpen && aidaState?.selected !== aidaSelected) aida.setActive(aidaSelected);
+  }, [aidaSelected]);
+  const closeAida = () => {
+    aida?.close();
+    if (aidaLocation === 'center') removeCenterTab('aida');
+    else if (aidaLocation === 'compare') removeCompareTab('aida');
+  };
   const closeCompare = () => {
     setShowCompare(false);
     updateCompare({ open: false });
@@ -295,7 +324,7 @@ export function EhrPage() {
     document.body.classList.add('dock-resizing');
     const move = (moveEvent: PointerEvent) => {
       const width = startWidth + startX - moveEvent.clientX;
-      setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, width: aidaShown ? aidaWidth(width) : Math.min(maxWidth, Math.max(120, width)) } }));
+      setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, width: aidaInCompare ? aidaWidth(width) : Math.min(maxWidth, Math.max(120, width)) } }));
     };
     const stop = () => {
       document.body.classList.remove('dock-resizing');
@@ -347,9 +376,9 @@ export function EhrPage() {
     {notice && <Toast message={notice} />}
     {demoStep && <DemoGuide step={demoStep} onBack={demoStep === 'chart' ? () => setShowPatientList(true) : demoStep === 'sidebar' ? closeCompare : undefined} onNext={demoStep === 'chart' ? openSidebar : undefined} onExit={() => setDemo(false)} />}
     <main className="workspace">{showPatientList ? <>{listStoryboardOpen && <MyListsStoryboard lists={lists} patients={patients} listId={listId} selectedId={selectedId} onList={setListId} onSelect={openChart} />}<PatientList title={lists.find((item) => item.id === listId)?.name ?? 'My Patients'} patients={listPatients} selectedId={selectedId} onSelect={openChart} onAction={announce} /></> : chart ? <>{storyboard.open ? <Storyboard chart={chart} practitioners={practitioners} /> : <div className="storyboard-placeholder" />}<section className="patient-content" ref={centerRef}>
-      <div className="activity-tabs" ref={centerTabsRef}><TabStrip dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('center', index)}>{activities.map((item) => <ActivityTabButton key={item} activity={item} selected={activity === item} onDragStart={() => startDockDrag(item, 'center')} onSelect={() => (demo && item === 'Summary' ? showSummary() : demo && item === 'Navigators' ? showDischarge() : setActivity(item))} onContextMenu={(event) => { event.preventDefault(); moveTab(item, 'center', 'compare'); }} />)}</TabStrip><button className="tab-add-button" onClick={() => setPickerLocation('center')} aria-label="Add center window"><Plus size={18} /></button></div>
-      {activities.length === 0 ? <EmptyState icon={<Plus size={28} />} title="No windows open" detail="Use the plus button to add one, or drag a tab here." /> : <ChartActivity key={sourceJump?.activity === activity ? `source-${sourceJump.count}` : 'center'} activity={activity} initialSubtab={sourceJump?.activity === activity ? sourceJump.subtab : undefined} initialRecordId={sourceJump?.activity === activity ? sourceJump.recordId : undefined} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCenterTab(activity)} onOpenSource={openSource} onSubtabChange={setCenterSubtab} onSubtabDragStart={(subtab) => startDockDrag(activity, 'center', subtab)} />}
-    </section>{showCompare && <aside className="compare-pane" style={{ width: aidaShown ? aidaWidth(compare.width) : compare.width }}><div className="compare-resize-handle" onPointerDown={resizeCompare} role="separator" aria-label="Resize compare pane" /><div className="activity-tabs compare-tabs"><TabStrip arrows={false} dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('compare', index)}>{compare.activities.map((item) => <ActivityTabButton key={item} activity={item} selected={!aidaShown && compare.active === item} onDragStart={() => startDockDrag(item, 'compare')} onSelect={() => { aida?.setActive(false); setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, active: item } })); }} />)}</TabStrip><AidaSlot node={aidaNodes.tag} className="aida-tag" /></div><div className={aidaShown ? 'compare-content compare-content-aida' : 'compare-content'} ref={compareContentRef}>{aidaShown ? <AidaSlot node={aidaNodes.panel} className="aida-panel" /> : chart && compare.active ? <ChartActivity activity={compare.active} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCompareTab(compare.active as Activity)} initialSubtab={compare.activeSubtabs[compare.active]} compact onOpenSource={openSource} onSubtabDragStart={(subtab) => startDockDrag(compare.active as Activity, 'compare', subtab)} /> : <EmptyState icon={<Plus size={28} />} title="Empty compare pane" detail="Use the plus button to add a tab." />}</div></aside>}</> : null}</main>
+      <div className="activity-tabs" ref={centerTabsRef}><TabStrip dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('center', index)}>{activities.map((item) => <ActivityTabButton key={item} activity={item} selected={activity === item} onDragStart={() => startDockDrag(item, 'center')} onSelect={() => (demo && item === 'Summary' ? showSummary() : demo && item === 'Navigators' ? showDischarge() : setActivity(item))} onContextMenu={(event) => { event.preventDefault(); moveTab(item, 'center', 'compare'); }} {...(item === 'aida' ? { onClose: closeAida, updated: Boolean(aidaState?.updated) } : {})} />)}</TabStrip><button className="tab-add-button" onClick={() => setPickerLocation('center')} aria-label="Add center window"><Plus size={18} /></button></div>
+      {activities.length === 0 ? <EmptyState icon={<Plus size={28} />} title="No windows open" detail="Use the plus button to add one, or drag a tab here." /> : activity === 'aida' ? <div className="aida-center"><AidaSlot node={aidaNodes.panel} className="aida-panel" /></div> : <ChartActivity key={sourceJump?.activity === activity ? `source-${sourceJump.count}` : 'center'} activity={activity} initialSubtab={sourceJump?.activity === activity ? sourceJump.subtab : undefined} initialRecordId={sourceJump?.activity === activity ? sourceJump.recordId : undefined} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCenterTab(activity)} onOpenSource={openSource} onSubtabChange={setCenterSubtab} onSubtabDragStart={(subtab) => startDockDrag(activity, 'center', subtab)} />}
+    </section>{showCompare && <aside className="compare-pane" style={{ width: aidaInCompare ? aidaWidth(compare.width) : compare.width }}><div className="compare-resize-handle" onPointerDown={resizeCompare} role="separator" aria-label="Resize compare pane" /><div className="activity-tabs compare-tabs"><TabStrip arrows={false} dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('compare', index)}>{compare.activities.map((item) => <ActivityTabButton key={item} activity={item} selected={compare.active === item} onDragStart={() => startDockDrag(item, 'compare')} onSelect={() => setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, active: item } }))} {...(item === 'aida' ? { onClose: closeAida, updated: Boolean(aidaState?.updated) } : {})} />)}</TabStrip></div><div className={compare.active === 'aida' ? 'compare-content compare-content-aida' : 'compare-content'} ref={compareContentRef}>{compare.active === 'aida' ? <AidaSlot node={aidaNodes.panel} className="aida-panel" /> : chart && compare.active ? <ChartActivity activity={compare.active} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCompareTab(compare.active as Activity)} initialSubtab={compare.activeSubtabs[compare.active]} compact onOpenSource={openSource} onSubtabDragStart={(subtab) => startDockDrag(compare.active as Activity, 'compare', subtab)} /> : <EmptyState icon={<Plus size={28} />} title="Empty compare pane" detail="Use the plus button to add a tab." />}</div></aside>}</> : null}</main>
     {showPatientList && <button className={listStoryboardOpen ? 'storyboard-pull-tab pull-open' : 'storyboard-pull-tab'} onClick={() => setListStoryboardOpen(!listStoryboardOpen)} aria-label={listStoryboardOpen ? 'Close My Lists sidebar' : 'Open My Lists sidebar'}>{listStoryboardOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>}
     {chart && !showPatientList && <><button className={storyboard.open ? 'storyboard-pull-tab pull-open' : 'storyboard-pull-tab'} onClick={() => setStoryboardByPatient((current) => ({ ...current, [selectedId]: { ...storyboard, open: !storyboard.open } }))} aria-label={storyboard.open ? 'Close patient information sidebar' : 'Open patient information sidebar'}>{storyboard.open ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>
     <button className={showCompare ? 'compare-pull-tab pull-open' : 'compare-pull-tab'} style={{ right: showCompare ? compare.width : 0 }} onClick={() => { const open = !showCompare; setShowCompare(open); updateCompare({ open }); }} onDragOver={(event) => { if (dockDrag) event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); dropTab('compare'); }} aria-label={showCompare ? 'Close compare pane' : 'Open compare pane'}>{showCompare ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button></>}

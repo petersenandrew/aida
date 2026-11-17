@@ -5,14 +5,17 @@ import { composeEventSchema, workflowOf, type CardsResponse, type PayloadRecord,
 
 // The AI sidebar is the design team's aida component (sidebar/component), served by the sidebar
 // server and imported here at runtime, so the EHR never builds against sidebar code. The EHR owns
-// placement (tag in the compare pane's tab row, launcher in the toolbar, panel in the compare pane),
+// placement (its own aida tab, which moves like any other, the launcher in the toolbar, and the
+// panel in whichever pane holds the tab),
 // the open tab, source navigation and checklist writes; the sidebar server owns the data and the AI.
 
 const sidebarUrl = (import.meta.env.EHR_WEB_SIDEBAR_URL ?? 'http://localhost:3002').replace(/\/$/, '');
+// The aida mark, shown on the EHR's own aida tab
+export const aidaLogoUrl = `${sidebarUrl}/aida-component/assets/ehr-logo-546-2882.png`;
 // How long the nurse stays on a tab before the sidebar regenerates for it
 const settleMs = 300;
 
-export type AidaState = { patientId: string; stage: number; shownStage: number; open: boolean; selected: boolean; frozen: boolean; loading: boolean };
+export type AidaState = { patientId: string; stage: number; shownStage: number; open: boolean; selected: boolean; updated: boolean; frozen: boolean; loading: boolean };
 type AidaController = {
   load: (request: { patientId: string; context: string; tab: NurseContext }) => Promise<void>;
   setContext: (context: string, tab: NurseContext) => Promise<void>;
@@ -103,7 +106,7 @@ const nodeOf = (className: string) => {
 export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onError }: Options) {
   // Created once and moved into whichever slot is on screen, so the component survives the compare
   // pane closing and the toolbar re-rendering
-  const [nodes] = useState(() => ({ panel: nodeOf('aida-panel-slot'), tag: nodeOf('aida-tag-slot'), launcher: nodeOf('aida-launcher-slot') }));
+  const [nodes] = useState(() => ({ panel: nodeOf('aida-panel-slot'), launcher: nodeOf('aida-launcher-slot') }));
   const [aida, setAida] = useState<AidaController | null>(null);
   const [state, setState] = useState<AidaState | null>(null);
   const latest = useRef({ patientId, tab, demo, onOpenSource, onToggleTask, onError });
@@ -136,7 +139,7 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
       if (cancelled) return;
       mounted = await mountAida({
         panelContainer: nodes.panel,
-        tagContainer: nodes.tag,
+        // No tag: the EHR shows aida as one of its own tabs
         launcherContainer: nodes.launcher,
         // The EHR's compare pane owns the width (33–50% while aida shows)
         manageLayout: false,

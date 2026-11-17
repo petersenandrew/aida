@@ -9,7 +9,7 @@
 > | Part of the Rules | In this repo |
 > |---|---|
 > | Runtime component (templates, Freeze, stacking, Add Card, motion) | `sidebar/component/`, as delivered, with small patches marked `aida:` |
-> | EHR host (tag, launcher, panel, tab context, source navigation, checklist writes) | `ehr/web/src/aida.tsx`, used by `EhrPage.tsx` |
+> | EHR host (aida tab, launcher, panel, tab context, source navigation, checklist writes) | `ehr/web/src/aida.tsx`, used by `EhrPage.tsx` |
 > | AI selection and data access (`composeSidebar`) | `sidebar/server/`: `POST /api/sidebar/patients/:id/compose` |
 > | Co-design Values, initial and optional topics, composer priorities | `sidebar/server/src/research.ts` |
 > | Prompt rules (grounding, templates, categories, fixed panel, no recommendations) | `sidebar/server/src/composeView.ts` |
@@ -27,7 +27,8 @@
 > - **Checklist.** Only the EHR's discharge checklist tasks use the Checklist template, because ticking one writes to the EHR (`PATCH /api/ehr/patients/:id/tasks/:taskId`). The server drops checklist items that don't cite an EHR task and takes each item's done state from the chart. Other actionable items use Info Row with a status. In the Discharge Navigation context the server always adds the discharge checklist itself, copied from the EHR, instead of leaving it to the model.
 > - **Sources.** A source link opens the EHR place where the records live. Only notes are also selected inside that place.
 > - **Fixed EHR panel.** The facts the EHR already shows (storyboard and Sidebar Summary) are listed in the prompt so the AI doesn't repeat them in standalone cards.
-> - **Width.** aida opens in the compare pane at 33% of the EHR content width and resizes between 33% and 50%.
+> - **Tag.** The aida tag is one of the EHR's own activity tabs, not the component's tag: it reorders and drags between the center and right panes like any other tab, keeps the aida mark, its close control and the yellow update state, and the panel shows in whichever pane holds it.
+> - **Width.** aida opens in the compare pane at 33% of the EHR content width and resizes between 33% and 50% there; in the center pane it takes the pane's width.
 > - **Not implemented.** Detaching into a separate window, safety alert presentation, skeleton placeholders, and Value-based ranking beyond what the prompt and the rule-built fallback do.
 
 This specification defines how aida selects source-backed information, uses the approved Hi-fi components, and responds to user actions in an EHR. The EHR database is the source of patient facts. Co-design research defines information needs. The delivered runtime contains presentation and interaction logic, with no patient fixtures or fixed topic-to-card selection engine. All delivered interfaces, code comments, documentation and UI copy are in English.
