@@ -216,14 +216,15 @@ dialog::backdrop{background:#30203f40;backdrop-filter:blur(3px)}
 .card:has(.ring) .heading-block{padding-right:0}
 .summary-target{font-size:12px;line-height:18px;padding:0;margin-top:8px;color:#9d5ac2;text-align:left}
 .card.is-updated{border:1px solid #ffdd31;box-shadow:3px 4px 20px 7px #ffdd3166}
-.stacked{gap:0;perspective:1100px;padding:12px 0 110px;isolation:isolate}
-.stacked .card{min-height:190px;margin-top:-52px;transform:rotateX(-20deg);transform-origin:center top;border:1px solid #eeeaf2;border-radius:24px;box-shadow:0 -4px 16px #30203f12,0 12px 18px -8px #30203f40;transition:transform .35s ease,box-shadow .35s ease,margin .35s ease;cursor:pointer}
+.stacked{gap:0;perspective:none;padding:12px 0 110px;isolation:isolate}
+/* aida: each card has its own perspective, so every card tilts the same wherever it sits or scrolls */
+.stacked .card{min-height:190px;margin-top:-52px;transform:perspective(1100px) rotateX(-20deg);transform-origin:center top;border:1px solid #eeeaf2;border-radius:24px;box-shadow:0 -4px 16px #30203f12,0 12px 18px -8px #30203f40;transition:transform .35s ease,box-shadow .35s ease,margin .35s ease;cursor:pointer}
 .stacked .card:first-child{margin-top:0}
 .stacked .card:not(.expanded){height:190px;background:#fff;box-shadow:0 -3px 10px #30203f0c,0 15px 18px -8px #30203f38}
 .stacked .card:not(.expanded):before{display:none}
 .stacked .card:not(.expanded) .heading-block{gap:8px}
 .stacked .card:not(.expanded) .action-trigger{top:8.09px}
-.stacked .card.expanded{transform:rotateX(0deg);height:auto;min-height:0;margin-top:-36px;margin-bottom:70px;box-shadow:0 16px 32px -12px #30203f38;cursor:default;z-index:1}
+.stacked .card.expanded{transform:perspective(1100px) rotateX(0deg);height:auto;min-height:0;margin-top:-36px;margin-bottom:70px;box-shadow:0 16px 32px -12px #30203f38;cursor:default;z-index:1}
 .stacked .card:first-child.expanded{margin-top:0}
 .stacked .card.expanded+.card{margin-top:-52px}
 .stacked .card:not(.expanded).is-updated{box-shadow:0 0 12px #ffdd3140,0 15px 18px -8px #30203f38}
