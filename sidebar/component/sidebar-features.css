@@ -109,3 +109,4 @@ body.embedded-sidebar{background:#f5f5f5;overflow:hidden}
 .add-pending button:hover,.add-pending button:focus-visible{background:#7500c0;border-color:#7500c0;color:#fff}
 @keyframes add-pending-pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.add-pending-dot{animation:none}}
+.regeneration-region+.card-scroll .screen-tab{margin-top:16px}
