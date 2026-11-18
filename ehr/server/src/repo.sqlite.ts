@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import type { Patient, PatientChart, PatientList, Practitioner, Task } from '@app/contracts';
+import type { Patient, PatientChart, PatientList, PatientStage, Practitioner, Task } from '@app/contracts';
 import {
   administrationSchema, assessmentSchema, assignmentSchema, bookmarkSchema, conditionSchema, documentSchema, encounterSchema, episodeSchema,
   intakeOutputSchema, ldaSchema, medicationSchema, noteSchema, observationSchema, orderSchema, patientListSchema, patientSchema, practitionerSchema, reportSchema, taskSchema, worklistItemSchema,
 } from '@app/contracts';
+import { resetPatient, timelines, writeStage } from '../db/charts';
 import type { EhrRepo } from './repo';
 
 type Row = Record<string, unknown>;
@@ -35,6 +36,42 @@ export class SqliteEhrRepo implements EhrRepo {
   async listPatientLists(): Promise<PatientList[]> {
     const rows = this.db.prepare('SELECT * FROM patient_lists ORDER BY position').all() as Row[];
     return rows.map((row) => patientListSchema.parse({ id: row.id, name: row.name, patientIds: parseJson(row.patient_ids_json) }));
+  }
+
+  async listPatientStages(): Promise<PatientStage[]> {
+    const rows = this.db.prepare('SELECT * FROM patient_stages').all() as Row[];
+    return timelines.flatMap((timeline) => {
+      const row = rows.find((item) => item.patient_id === timeline.key);
+      return row ? [{ patientId: timeline.key, stage: Number(row.stage), stages: timeline.stages.map((stage) => stage.name) }] : [];
+    });
+  }
+
+  // Moves the patient's stay to another stage: only the records that differ between the two stages
+  // are written, so everything else in the chart, the nurse's own edits included, stays as it is
+  async setPatientStage(patientId: string, stage: number): Promise<PatientStage | null> {
+    const timeline = timelines.find((item) => item.key === patientId);
+    if (!timeline || !timeline.stages[stage]) return null;
+    this.db.exec('BEGIN');
+    try {
+      writeStage(this.db, timeline, stage);
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+    return { patientId, stage, stages: timeline.stages.map((item) => item.name) };
+  }
+
+  async resetPatients(): Promise<PatientStage[]> {
+    this.db.exec('BEGIN');
+    try {
+      for (const timeline of timelines) resetPatient(this.db, timeline);
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+    return this.listPatientStages();
   }
 
   async getPatientChart(patientId: string): Promise<PatientChart | null> {

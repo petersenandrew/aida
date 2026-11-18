@@ -12,6 +12,8 @@
 .global-toolbar { display: flex; align-items: center; gap: 1px; height: 30px; padding: 0 6px; overflow: hidden; color: #17202b; font-size: 12px; background: linear-gradient(#ffffff33, #ffffff00), var(--color-toolbar-bg); }
 .global-toolbar button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 0; border-radius: 2px; background: transparent; color: inherit; white-space: nowrap; }
 .global-toolbar button:hover { background: #ffffff66; }
+.global-toolbar .stage-menu { display: inline-flex; align-items: center; gap: 4px; margin: 0 4px; white-space: nowrap; }
+.global-toolbar .stage-menu select { height: 22px; border: 1px solid #00000033; border-radius: 2px; background: #ffffffcc; color: inherit; font: inherit; }
 .global-toolbar .ehr-menu-button { margin-right: 6px; padding: 2px 8px; color: #c8102e; font-size: 16px; font-weight: 800; font-style: italic; }
 .chart-search { display: flex; align-items: center; gap: 4px; margin-right: 4px; padding: 2px 8px; border: 1px solid #b7c2ce; border-radius: 3px; color: #60758a; }
 .chart-search input { width: 130px; border: 0; outline: 0; }
@@ -25,9 +27,16 @@
 .workspace-tabs .workspace-tab:hover { background: #ffffff40; }
 .workspace-tabs .selected-workspace, .workspace-tabs .selected-workspace:hover { border-color: #3f86b8; background: var(--color-activity-tabs-bg); }
 .workspace-tabs .icon-tab { justify-content: center; width: 28px; padding: 0; }
-/* The aida component's own launcher and tag sit in these slots */
+/* The aida component's own launcher sits in this slot */
 .workspace-tabs .aida-launcher { display: inline-flex; align-items: center; align-self: center; border-radius: 8px; }
-.compare-tabs .aida-tag { display: inline-flex; align-items: flex-end; flex: none; }
+/* The aida tab: the mark as its icon, a close control, and the approved yellow update state, eased in */
+.tab-aida { transition: background-color .65s ease, border-color .65s ease, box-shadow .65s ease; }
+.tab-aida .tab-icon { display: inline-block; width: 14px; height: 15px; overflow: hidden; position: relative; }
+.tab-aida-logo { position: absolute; width: 176.62%; height: 161.67%; left: -38.31%; top: -29.85%; max-width: none; }
+.activity-tabs .tab-folder.tab-aida.tab-aida-updated { background: #fff7d9; border-top-color: #ffdd31; box-shadow: inset 0 8px 7.6px #ffdd314d; }
+.tab .tab-close { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 2px; border-radius: 3px; opacity: .7; }
+.tab .tab-close:hover { opacity: 1; background: #0000001a; }
+.aida-center { position: relative; height: calc(100% - 52px); overflow: hidden; }
 .workspace-tabs .patient-tab { justify-content: space-between; min-width: 170px; }
 .workspace-tabs .patient-tab > span:first-child { display: inline-flex; align-items: center; gap: 5px; }
 .tab-stage { padding: 0 5px; border-radius: 8px; background: #dde6ef; color: #3e4f61; font-size: 10px; font-weight: 600; }
@@ -575,11 +584,11 @@ th.io-total-col { color: #26394b; font-weight: 400; }
 .demo-mode .compare-pull-tab,
 .demo-mode:not(.demo-step-sidebar) .compare-pane,
 .demo-mode .compare-resize-handle,
-.demo-mode .compare-tabs .tab,
+.demo-mode .compare-tabs .tab:not(.tab-aida),
 .demo-mode .tab-arrows,
 .demo-mode .tab-add-button,
 .demo-mode .page-toolbar > button,
-.demo-mode .patient-content .activity-tabs .tab:not([aria-label="Summary activity tab"], [aria-label="Navigators activity tab"]),
+.demo-mode .patient-content .activity-tabs .tab:not([aria-label="Summary activity tab"], [aria-label="Navigators activity tab"], .tab-aida),
 .demo-mode .patient-content .subtabs button:not(.selected-subtab) { opacity: .35; filter: grayscale(1); pointer-events: none; }
 /* The next thing to click */
 .demo-step-patient .list-table tbody tr { animation: demo-pulse 1.6s ease-in-out infinite; }

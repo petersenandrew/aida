@@ -33,7 +33,18 @@ export class EhrNotFoundError extends Error {
   }
 }
 
+// The demo's stage menu, for scripts that walk a patient through their stay
+async function putStage(patientId: string, stage: number) {
+  const response = await fetchRetry(`${baseUrl}/api/ehr/patients/${encodeURIComponent(patientId)}/stage`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ stage }),
+  });
+  if (!response.ok) throw new Error(`EHR API stage ${stage} for ${patientId} returned ${response.status}`);
+}
+
 export const ehrClient = {
+  setPatientStage: putStage,
   listPatients: () => getEhr('/patients', z.array(patientSchema)),
   getPatientChart: (patientId: string) => getEhr(`/patients/${encodeURIComponent(patientId)}`, patientChartSchema),
   getPractitioners: () => getEhr('/practitioners', z.array(practitionerSchema)),

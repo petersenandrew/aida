@@ -1,5 +1,5 @@
 {
-  "anne-1|discharge|Navigators › Discharge|admitted": {
+  "anne|discharge|Navigators › Discharge|admitted": {
     "model": "anthropic:claude-sonnet-5-5",
     "recordedAt": "2026-11-17T19:59:59.758Z",
     "object": {
@@ -16,29 +16,29 @@
               "detail": "Uncomplicated; spinal anesthesia",
               "date": "2026-10-27T11:45:00",
               "sources": [
-                "anne-1-rpt-008"
+                "anne-rpt-008"
               ]
             },
             {
               "title": "Fascia iliaca block, right: effective analgesia",
               "date": "2026-10-26T18:10:00",
               "sources": [
-                "anne-1-rpt-005"
+                "anne-rpt-005"
               ]
             },
             {
               "title": "Cefazolin 2 g IV every 8 hours x 2 doses",
               "detail": "Last dose 10/28 03:00",
               "sources": [
-                "anne-1-med-006"
+                "anne-med-006"
               ]
             },
             {
               "title": "Enoxaparin 40 mg SC daily, first dose 10/28 09:00",
               "detail": "28 days planned",
               "sources": [
-                "anne-1-med-010",
-                "anne-1-note-005"
+                "anne-med-010",
+                "anne-note-005"
               ]
             }
           ]
@@ -55,22 +55,22 @@
               "detail": "Was 5 before dose",
               "date": "2026-10-27T16:25:00",
               "sources": [
-                "anne-1-asm-046"
+                "anne-asm-046"
               ]
             },
             {
               "title": "Mobility: bedrest until PT POD 1",
               "detail": "Turns with assist x2, abduction pillow",
               "sources": [
-                "anne-1-asm-028"
+                "anne-asm-028"
               ]
             },
             {
               "title": "Nausea, no emesis; ondansetron given",
               "date": "2026-10-27T16:20:00",
               "sources": [
-                "anne-1-asm-022",
-                "anne-1-mar-031"
+                "anne-asm-022",
+                "anne-mar-031"
               ]
             },
             {
@@ -78,7 +78,7 @@
               "detail": "Needs reinforcement; drowsy",
               "date": "2026-10-27T17:30:00",
               "sources": [
-                "anne-1-asm-048"
+                "anne-asm-048"
               ]
             }
           ]
@@ -94,7 +94,7 @@
               "label": "Expected discharge",
               "value": "Not yet set",
               "sources": [
-                "anne-1"
+                "anne"
               ]
             },
             {
@@ -102,7 +102,7 @@
               "value": "Ordered; lives alone, two-story home",
               "status": "Active",
               "sources": [
-                "anne-1-ord-031"
+                "anne-ord-031"
               ]
             },
             {
@@ -110,8 +110,8 @@
               "value": "Evaluate and treat from POD 1",
               "status": "Active",
               "sources": [
-                "anne-1-ord-029",
-                "anne-1-ord-030"
+                "anne-ord-029",
+                "anne-ord-030"
               ]
             }
           ]
@@ -128,7 +128,7 @@
               "value": "84",
               "unit": "bpm",
               "sources": [
-                "anne-1-obs-077"
+                "anne-obs-077"
               ]
             },
             {
@@ -136,7 +136,7 @@
               "value": "120",
               "unit": "mmHg",
               "sources": [
-                "anne-1-obs-078"
+                "anne-obs-078"
               ]
             },
             {
@@ -144,7 +144,7 @@
               "value": "64",
               "unit": "mmHg",
               "sources": [
-                "anne-1-obs-079"
+                "anne-obs-079"
               ]
             },
             {
@@ -152,7 +152,7 @@
               "value": "95",
               "unit": "%",
               "sources": [
-                "anne-1-obs-081"
+                "anne-obs-081"
               ]
             },
             {
@@ -160,7 +160,7 @@
               "value": "2",
               "unit": "L/min",
               "sources": [
-                "anne-1-obs-082"
+                "anne-obs-082"
               ]
             },
             {
@@ -168,7 +168,7 @@
               "value": "4",
               "unit": "/10",
               "sources": [
-                "anne-1-obs-083"
+                "anne-obs-083"
               ]
             }
           ]
@@ -184,36 +184,36 @@
               "title": "Hemoglobin 10.4 g/dL, down from 12.1",
               "date": "2026-10-27T16:30:00",
               "sources": [
-                "anne-1-obs-295",
-                "anne-1-obs-278"
+                "anne-obs-295",
+                "anne-obs-278"
               ]
             },
             {
               "title": "WBC 11.2 K/uL, up from 9.8",
               "date": "2026-10-27T16:30:00",
               "sources": [
-                "anne-1-obs-294"
+                "anne-obs-294"
               ]
             },
             {
               "title": "Glucose 178 mg/dL",
               "date": "2026-10-27T16:30:00",
               "sources": [
-                "anne-1-obs-304"
+                "anne-obs-304"
               ]
             },
             {
               "title": "Surgical pathology, femoral head: pending",
               "date": "2026-10-27T13:00:00",
               "sources": [
-                "anne-1-rpt-010"
+                "anne-rpt-010"
               ]
             },
             {
               "title": "Post-op hip XR: satisfactory",
               "date": "2026-10-27T14:05:00",
               "sources": [
-                "anne-1-rpt-009"
+                "anne-rpt-009"
               ]
             }
           ]
@@ -229,26 +229,26 @@
               "title": "Peripheral IV left forearm, 20 g; site clean",
               "detail": "LR 75 mL/hr",
               "sources": [
-                "anne-1-lda-001"
+                "anne-lda-001"
               ]
             },
             {
               "title": "Right hip incision stapled; dressing clean, dry, intact",
               "sources": [
-                "anne-1-lda-002"
+                "anne-lda-002"
               ]
             },
             {
               "title": "Braden 16, at risk; heels intact",
               "sources": [
-                "anne-1-asm-036",
-                "anne-1-asm-026"
+                "anne-asm-036",
+                "anne-asm-026"
               ]
             },
             {
               "title": "No Foley; needs to void by 19:00 or bladder scan",
               "sources": [
-                "anne-1-note-007"
+                "anne-note-007"
               ]
             }
           ]
@@ -264,14 +264,14 @@
               "title": "Care plan and hip precautions teaching",
               "date": "2026-10-27T19:00:00",
               "sources": [
-                "anne-1-wl-004"
+                "anne-wl-004"
               ]
             },
             {
               "title": "Admission database and home med review",
               "date": "2026-10-27T23:10:00",
               "sources": [
-                "anne-1-wl-002"
+                "anne-wl-002"
               ]
             }
           ]
@@ -279,7 +279,7 @@
       ]
     }
   },
-  "anne-1|overview|Summary|admitted": {
+  "anne|overview|Summary|admitted": {
     "model": "anthropic:claude-sonnet-5-5",
     "recordedAt": "2026-11-17T19:59:49.776Z",
     "object": {
@@ -296,27 +296,27 @@
               "detail": "Uncomplicated; EBL 250 mL",
               "date": "2026-10-27T11:45:00",
               "sources": [
-                "anne-1-rpt-008",
-                "anne-1-note-005"
+                "anne-rpt-008",
+                "anne-note-005"
               ]
             },
             {
               "title": "WBAT right leg with posterior hip precautions",
               "sources": [
-                "anne-1-ord-012"
+                "anne-ord-012"
               ]
             },
             {
               "title": "Enoxaparin 40 mg daily from 10/28 09:00, 28 days",
               "sources": [
-                "anne-1-med-010",
-                "anne-1-note-005"
+                "anne-med-010",
+                "anne-note-005"
               ]
             },
             {
               "title": "PT/OT start POD 1; staples out at 2-week visit",
               "sources": [
-                "anne-1-note-005"
+                "anne-note-005"
               ]
             }
           ]
@@ -333,7 +333,7 @@
               "value": "84",
               "unit": "bpm",
               "sources": [
-                "anne-1-obs-077"
+                "anne-obs-077"
               ]
             },
             {
@@ -341,8 +341,8 @@
               "value": "120/64",
               "unit": "mmHg",
               "sources": [
-                "anne-1-obs-078",
-                "anne-1-obs-079"
+                "anne-obs-078",
+                "anne-obs-079"
               ]
             },
             {
@@ -350,7 +350,7 @@
               "value": "16",
               "unit": "/min",
               "sources": [
-                "anne-1-obs-080"
+                "anne-obs-080"
               ]
             },
             {
@@ -358,7 +358,7 @@
               "value": "95",
               "unit": "%",
               "sources": [
-                "anne-1-obs-081"
+                "anne-obs-081"
               ]
             },
             {
@@ -366,7 +366,7 @@
               "value": "2",
               "unit": "L/min",
               "sources": [
-                "anne-1-obs-082"
+                "anne-obs-082"
               ]
             },
             {
@@ -374,7 +374,7 @@
               "value": "4",
               "unit": "/10",
               "sources": [
-                "anne-1-obs-083"
+                "anne-obs-083"
               ]
             },
             {
@@ -382,7 +382,7 @@
               "value": "98.4",
               "unit": "°F",
               "sources": [
-                "anne-1-obs-062"
+                "anne-obs-062"
               ]
             }
           ]
@@ -398,43 +398,43 @@
               "title": "Hemoglobin 10.4 g/dL, down from 12.1",
               "date": "2026-10-27T16:30:00",
               "sources": [
-                "anne-1-obs-295",
-                "anne-1-obs-278"
+                "anne-obs-295",
+                "anne-obs-278"
               ]
             },
             {
               "title": "Hematocrit 31.5%, down from 36.4",
               "date": "2026-10-27T16:30:00",
               "sources": [
-                "anne-1-obs-296"
+                "anne-obs-296"
               ]
             },
             {
               "title": "WBC 11.2 K/uL, up from 9.8",
               "date": "2026-10-27T16:30:00",
               "sources": [
-                "anne-1-obs-294"
+                "anne-obs-294"
               ]
             },
             {
               "title": "Glucose 178 mg/dL; POC 184",
               "date": "2026-10-27T17:00:00",
               "sources": [
-                "anne-1-obs-304",
-                "anne-1-obs-361"
+                "anne-obs-304",
+                "anne-obs-361"
               ]
             },
             {
               "title": "Calcium 8.7 mg/dL, down from 9.3",
               "sources": [
-                "anne-1-obs-305"
+                "anne-obs-305"
               ]
             },
             {
               "title": "Creatinine 1.1, eGFR 52 (stable)",
               "sources": [
-                "anne-1-obs-303",
-                "anne-1-obs-306"
+                "anne-obs-303",
+                "anne-obs-306"
               ]
             }
           ]
@@ -450,40 +450,40 @@
               "title": "High fall risk, Morse 75",
               "detail": "Bed alarm on, non-skid socks",
               "sources": [
-                "anne-1-asm-035",
-                "anne-1-ord-019"
+                "anne-asm-035",
+                "anne-ord-019"
               ]
             },
             {
               "title": "Skin risk, Braden 16",
               "sources": [
-                "anne-1-asm-036"
+                "anne-asm-036"
               ]
             },
             {
               "title": "Delirium risk: MCI, drowsy; CAM negative",
               "sources": [
-                "anne-1-ord-020",
-                "anne-1-asm-012",
-                "anne-1-asm-010"
+                "anne-ord-020",
+                "anne-asm-012",
+                "anne-asm-010"
               ]
             },
             {
               "title": "BP below baseline; lisinopril held",
               "sources": [
-                "anne-1-med-h01"
+                "anne-med-h01"
               ]
             },
             {
               "title": "Must void by 19:00, else bladder scan",
               "sources": [
-                "anne-1-note-007"
+                "anne-note-007"
               ]
             },
             {
               "title": "CKD 3a: avoid NSAIDs",
               "sources": [
-                "anne-1-note-003"
+                "anne-note-003"
               ]
             }
           ]
@@ -500,28 +500,28 @@
               "detail": "5 to 4 after oxycodone",
               "date": "2026-10-27T16:25:00",
               "sources": [
-                "anne-1-asm-032",
-                "anne-1-asm-046"
+                "anne-asm-032",
+                "anne-asm-046"
               ]
             },
             {
               "title": "Nausea, no emesis",
               "detail": "Ondansetron 4 mg IV given 16:20",
               "sources": [
-                "anne-1-asm-022",
-                "anne-1-mar-031"
+                "anne-asm-022",
+                "anne-mar-031"
               ]
             },
             {
               "title": "Drowsy, arousable to voice",
               "sources": [
-                "anne-1-asm-010"
+                "anne-asm-010"
               ]
             },
             {
               "title": "Diminished lung bases on 2 L",
               "sources": [
-                "anne-1-asm-018"
+                "anne-asm-018"
               ]
             }
           ]
@@ -537,33 +537,33 @@
               "title": "Femoral head pathology: pending",
               "date": "2026-10-27T13:00:00",
               "sources": [
-                "anne-1-rpt-010"
+                "anne-rpt-010"
               ]
             },
             {
               "title": "Post-op hip XR: satisfactory",
               "date": "2026-10-27T14:05:00",
               "sources": [
-                "anne-1-rpt-009"
+                "anne-rpt-009"
               ]
             },
             {
               "title": "Pre-op XR: Garden IV femoral neck fracture",
               "sources": [
-                "anne-1-rpt-001"
+                "anne-rpt-001"
               ]
             },
             {
               "title": "CT head and chest XR: no acute findings",
               "sources": [
-                "anne-1-rpt-002",
-                "anne-1-rpt-003"
+                "anne-rpt-002",
+                "anne-rpt-003"
               ]
             },
             {
               "title": "Urinalysis: no UTI, glucosuria",
               "sources": [
-                "anne-1-rpt-007"
+                "anne-rpt-007"
               ]
             }
           ]
@@ -579,27 +579,27 @@
               "title": "Hip precautions teaching: partial understanding, reinforce",
               "date": "2026-10-27T17:30:00",
               "sources": [
-                "anne-1-asm-048"
+                "anne-asm-048"
               ]
             },
             {
               "title": "Care plan and teaching due 19:00",
               "date": "2026-10-27T19:00:00",
               "sources": [
-                "anne-1-wl-004"
+                "anne-wl-004"
               ]
             },
             {
               "title": "Admission database and home med review",
               "date": "2026-10-27T23:10:00",
               "sources": [
-                "anne-1-wl-002"
+                "anne-wl-002"
               ]
             },
             {
               "title": "Neurovascular checks q4h x 24 h",
               "sources": [
-                "anne-1-ord-014"
+                "anne-ord-014"
               ]
             }
           ]
@@ -607,7 +607,7 @@
       ]
     }
   },
-  "anne-2|discharge|Navigators › Discharge|treating": {
+  "anne|discharge|Navigators › Discharge|treating": {
     "model": "anthropic:claude-sonnet-5-5",
     "recordedAt": "2026-11-17T20:00:21.775Z",
     "object": {
@@ -623,8 +623,8 @@
               "label": "Estimated discharge",
               "value": "10/31 if PT progresses; EHR date not set",
               "sources": [
-                "anne-2-note-014",
-                "anne-2-note-012"
+                "anne-note-014",
+                "anne-note-012"
               ]
             },
             {
@@ -632,21 +632,21 @@
               "value": "Home with daughter + home health vs SNF",
               "status": "Pending PT",
               "sources": [
-                "anne-2-note-012"
+                "anne-note-012"
               ]
             },
             {
               "label": "Patient preference",
               "value": "Strongly prefers home",
               "sources": [
-                "anne-2-note-012"
+                "anne-note-012"
               ]
             },
             {
               "label": "Discharge order",
               "value": "Not documented in chart",
               "sources": [
-                "anne-2-note-014"
+                "anne-note-014"
               ]
             }
           ]
@@ -663,8 +663,8 @@
               "detail": "Home has 12 stairs, bedroom upstairs",
               "date": "2026-10-29T11:30:00",
               "sources": [
-                "anne-2-note-016",
-                "anne-2-note-010"
+                "anne-note-016",
+                "anne-note-010"
               ]
             },
             {
@@ -672,8 +672,8 @@
               "detail": "Otherwise SNF per PT",
               "date": "2026-10-29T11:30:00",
               "sources": [
-                "anne-2-note-016",
-                "anne-2-note-010"
+                "anne-note-016",
+                "anne-note-010"
               ]
             },
             {
@@ -681,15 +681,15 @@
               "detail": "Bowel regimen started",
               "date": "2026-10-29T08:30:00",
               "sources": [
-                "anne-2-asm-135",
-                "anne-2-asm-133"
+                "anne-asm-135",
+                "anne-asm-133"
               ]
             },
             {
               "title": "Social work consult for caregiver support ordered",
               "date": "2026-10-29T09:30:00",
               "sources": [
-                "anne-2-ord-037"
+                "anne-ord-037"
               ]
             }
           ]
@@ -705,25 +705,25 @@
               "title": "Front-wheeled walker",
               "detail": "Delivery not documented",
               "sources": [
-                "anne-2-note-012"
+                "anne-note-012"
               ]
             },
             {
               "title": "3-in-1 commode or raised toilet seat",
               "sources": [
-                "anne-2-note-011"
+                "anne-note-011"
               ]
             },
             {
               "title": "Hip kit: reacher, sock aid, long shoehorn",
               "sources": [
-                "anne-2-note-011"
+                "anne-note-011"
               ]
             },
             {
               "title": "Shower chair",
               "sources": [
-                "anne-2-note-011"
+                "anne-note-011"
               ]
             }
           ]
@@ -740,7 +740,7 @@
               "detail": "WBAT, posterior hip precautions",
               "date": "2026-10-27T11:45:00",
               "sources": [
-                "anne-2-rpt-008"
+                "anne-rpt-008"
               ]
             },
             {
@@ -748,27 +748,27 @@
               "detail": "Up from 10 ft yesterday; needs precaution cues",
               "date": "2026-10-29T11:30:00",
               "sources": [
-                "anne-2-note-016"
+                "anne-note-016"
               ]
             },
             {
               "title": "PT and OT twice daily",
               "sources": [
-                "anne-2-ord-029",
-                "anne-2-ord-030"
+                "anne-ord-029",
+                "anne-ord-030"
               ]
             },
             {
               "title": "Enoxaparin 40 mg SC daily continues",
               "sources": [
-                "anne-2-med-010"
+                "anne-med-010"
               ]
             },
             {
               "title": "Oxycodone reduced to 2.5 mg q6h PRN after delirium",
               "date": "2026-10-29T10:00:00",
               "sources": [
-                "anne-2-med-017"
+                "anne-med-017"
               ]
             }
           ]
@@ -784,7 +784,7 @@
               "title": "Surgical pathology, femoral head: pending",
               "date": "2026-10-27T13:00:00",
               "sources": [
-                "anne-2-rpt-010"
+                "anne-rpt-010"
               ]
             },
             {
@@ -792,28 +792,28 @@
               "detail": "No transfusion",
               "date": "2026-10-29T05:30:00",
               "sources": [
-                "anne-2-obs-323"
+                "anne-obs-323"
               ]
             },
             {
               "title": "eGFR 48 mL/min/1.73m²",
               "date": "2026-10-29T05:30:00",
               "sources": [
-                "anne-2-obs-334"
+                "anne-obs-334"
               ]
             },
             {
               "title": "Vitamin D 18 ng/mL, low",
               "date": "2026-10-28T07:15:00",
               "sources": [
-                "anne-2-obs-321"
+                "anne-obs-321"
               ]
             },
             {
               "title": "Post-op hip XR: satisfactory",
               "date": "2026-10-27T14:05:00",
               "sources": [
-                "anne-2-rpt-009"
+                "anne-rpt-009"
               ]
             }
           ]
@@ -830,7 +830,7 @@
               "value": "78",
               "unit": "bpm",
               "sources": [
-                "anne-2-obs-172"
+                "anne-obs-172"
               ]
             },
             {
@@ -838,7 +838,7 @@
               "value": "136",
               "unit": "mmHg",
               "sources": [
-                "anne-2-obs-173"
+                "anne-obs-173"
               ]
             },
             {
@@ -846,7 +846,7 @@
               "value": "70",
               "unit": "mmHg",
               "sources": [
-                "anne-2-obs-174"
+                "anne-obs-174"
               ]
             },
             {
@@ -854,7 +854,7 @@
               "value": "96",
               "unit": "%",
               "sources": [
-                "anne-2-obs-176"
+                "anne-obs-176"
               ]
             },
             {
@@ -862,7 +862,7 @@
               "value": "99",
               "unit": "°F",
               "sources": [
-                "anne-2-obs-164"
+                "anne-obs-164"
               ]
             },
             {
@@ -870,7 +870,7 @@
               "value": "2",
               "unit": "/10",
               "sources": [
-                "anne-2-obs-178"
+                "anne-obs-178"
               ]
             }
           ]
@@ -887,22 +887,22 @@
               "detail": "Thigh swelling and bruising; stapled",
               "date": "2026-10-29T08:30:00",
               "sources": [
-                "anne-2-lda-002",
-                "anne-2-asm-138"
+                "anne-lda-002",
+                "anne-asm-138"
               ]
             },
             {
               "title": "Peripheral IV removed 09:00",
               "date": "2026-10-29T12:00:00",
               "sources": [
-                "anne-2-asm-151"
+                "anne-asm-151"
               ]
             },
             {
               "title": "Skin intact; Braden 16, at risk",
               "sources": [
-                "anne-2-asm-137",
-                "anne-2-asm-036"
+                "anne-asm-137",
+                "anne-asm-036"
               ]
             }
           ]
@@ -910,7 +910,7 @@
       ]
     }
   },
-  "anne-2|overview|Summary|treating": {
+  "anne|overview|Summary|treating": {
     "model": "anthropic:claude-sonnet-5-5",
     "recordedAt": "2026-11-17T20:00:10.741Z",
     "object": {
@@ -927,8 +927,8 @@
               "detail": "Resolved by morning; CAM negative",
               "date": "2026-10-29T04:30:00",
               "sources": [
-                "anne-2-note-013",
-                "anne-2-asm-127"
+                "anne-note-013",
+                "anne-asm-127"
               ]
             },
             {
@@ -936,33 +936,33 @@
               "detail": "After delirium",
               "date": "2026-10-29T10:00:00",
               "sources": [
-                "anne-2-med-017"
+                "anne-med-017"
               ]
             },
             {
               "title": "Lisinopril and metformin resumed",
               "date": "2026-10-29T10:00:00",
               "sources": [
-                "anne-2-note-015"
+                "anne-note-015"
               ]
             },
             {
               "title": "Correction insulin stopped; fasting POC glucose daily",
               "sources": [
-                "anne-2-note-015"
+                "anne-note-015"
               ]
             },
             {
               "title": "Peripheral IV removed",
               "date": "2026-10-29T09:00:00",
               "sources": [
-                "anne-2-asm-151"
+                "anne-asm-151"
               ]
             },
             {
               "title": "Walked 40 ft, up from 10 ft",
               "sources": [
-                "anne-2-note-016"
+                "anne-note-016"
               ]
             }
           ]
@@ -978,40 +978,40 @@
               "title": "High fall risk, Morse 75",
               "detail": "Bed alarm on",
               "sources": [
-                "anne-2-asm-145",
-                "anne-2-ord-019"
+                "anne-asm-145",
+                "anne-ord-019"
               ]
             },
             {
               "title": "Posterior hip precautions; needs cues",
               "sources": [
-                "anne-2-ord-012",
-                "anne-2-note-016"
+                "anne-ord-012",
+                "anne-note-016"
               ]
             },
             {
               "title": "Delirium precautions active; CAM every shift",
               "sources": [
-                "anne-2-ord-020",
-                "anne-2-ord-034"
+                "anne-ord-020",
+                "anne-ord-034"
               ]
             },
             {
               "title": "Skin risk, Braden 16",
               "sources": [
-                "anne-2-asm-036"
+                "anne-asm-036"
               ]
             },
             {
               "title": "Allergies: penicillin, codeine; cefazolin tolerated",
               "sources": [
-                "anne-2-med-002"
+                "anne-med-002"
               ]
             },
             {
               "title": "Right thigh 1+ swelling, firm; calf nontender",
               "sources": [
-                "anne-2-asm-130"
+                "anne-asm-130"
               ]
             }
           ]
@@ -1026,33 +1026,33 @@
             {
               "title": "No BM since 10/26; abdomen mildly distended",
               "sources": [
-                "anne-2-asm-133",
-                "anne-2-asm-135"
+                "anne-asm-133",
+                "anne-asm-135"
               ]
             },
             {
               "title": "Poor appetite; ate 25% of breakfast",
               "sources": [
-                "anne-2-asm-148"
+                "anne-asm-148"
               ]
             },
             {
               "title": "Incision strike-through under 10%, marked",
               "detail": "Thigh bruising and swelling",
               "sources": [
-                "anne-2-asm-138"
+                "anne-asm-138"
               ]
             },
             {
               "title": "Slept about 3 hours overnight",
               "sources": [
-                "anne-2-asm-122"
+                "anne-asm-122"
               ]
             },
             {
               "title": "Pain 2/10 after oxycodone",
               "sources": [
-                "anne-2-asm-152"
+                "anne-asm-152"
               ]
             }
           ]
@@ -1069,7 +1069,7 @@
               "value": "78",
               "unit": "bpm",
               "sources": [
-                "anne-2-obs-172"
+                "anne-obs-172"
               ]
             },
             {
@@ -1077,8 +1077,8 @@
               "value": "136/70",
               "unit": "mmHg",
               "sources": [
-                "anne-2-obs-173",
-                "anne-2-obs-174"
+                "anne-obs-173",
+                "anne-obs-174"
               ]
             },
             {
@@ -1086,7 +1086,7 @@
               "value": "16",
               "unit": "/min",
               "sources": [
-                "anne-2-obs-175"
+                "anne-obs-175"
               ]
             },
             {
@@ -1094,7 +1094,7 @@
               "value": "96",
               "unit": "%",
               "sources": [
-                "anne-2-obs-176"
+                "anne-obs-176"
               ]
             },
             {
@@ -1102,7 +1102,7 @@
               "value": "99",
               "unit": "°F",
               "sources": [
-                "anne-2-obs-164"
+                "anne-obs-164"
               ]
             },
             {
@@ -1110,7 +1110,7 @@
               "value": "2",
               "unit": "/10",
               "sources": [
-                "anne-2-obs-178"
+                "anne-obs-178"
               ]
             }
           ]
@@ -1127,7 +1127,7 @@
               "value": "9.4",
               "unit": "g/dL",
               "sources": [
-                "anne-2-obs-323"
+                "anne-obs-323"
               ]
             },
             {
@@ -1135,7 +1135,7 @@
               "value": "28.4",
               "unit": "%",
               "sources": [
-                "anne-2-obs-324"
+                "anne-obs-324"
               ]
             },
             {
@@ -1143,7 +1143,7 @@
               "value": "48",
               "unit": "mL/min/1.73m²",
               "sources": [
-                "anne-2-obs-334"
+                "anne-obs-334"
               ]
             },
             {
@@ -1151,7 +1151,7 @@
               "value": "138",
               "unit": "mg/dL",
               "sources": [
-                "anne-2-obs-332"
+                "anne-obs-332"
               ]
             },
             {
@@ -1159,7 +1159,7 @@
               "value": "18",
               "unit": "ng/mL",
               "sources": [
-                "anne-2-obs-321"
+                "anne-obs-321"
               ]
             },
             {
@@ -1167,7 +1167,7 @@
               "value": "9.6",
               "unit": "K/uL",
               "sources": [
-                "anne-2-obs-322"
+                "anne-obs-322"
               ]
             }
           ]
@@ -1182,33 +1182,33 @@
             {
               "title": "Aim for discharge 10/31 if PT progresses",
               "sources": [
-                "anne-2-note-014"
+                "anne-note-014"
               ]
             },
             {
               "title": "Stairs trial planned tomorrow",
               "sources": [
-                "anne-2-note-016"
+                "anne-note-016"
               ]
             },
             {
               "title": "Home with daughter 24/7 if contact guard on stairs",
               "detail": "Home health PT/OT; otherwise SNF",
               "sources": [
-                "anne-2-note-016",
-                "anne-2-note-010"
+                "anne-note-016",
+                "anne-note-010"
               ]
             },
             {
               "title": "Likely equipment: walker, 3-in-1 commode, hip kit",
               "sources": [
-                "anne-2-note-012"
+                "anne-note-012"
               ]
             },
             {
               "title": "Social work consult ordered",
               "sources": [
-                "anne-2-ord-037"
+                "anne-ord-037"
               ]
             }
           ]
@@ -1224,21 +1224,21 @@
               "title": "Surgical pathology, right femoral head: pending",
               "date": "2026-10-27T13:00:00",
               "sources": [
-                "anne-2-rpt-010"
+                "anne-rpt-010"
               ]
             },
             {
               "title": "Post-op hip XR: satisfactory",
               "date": "2026-10-27T14:05:00",
               "sources": [
-                "anne-2-rpt-009"
+                "anne-rpt-009"
               ]
             },
             {
               "title": "Daily CBC and BMP through 10/31",
               "sources": [
-                "anne-2-ord-027",
-                "anne-2-ord-028"
+                "anne-ord-027",
+                "anne-ord-028"
               ]
             }
           ]
@@ -1246,7 +1246,7 @@
       ]
     }
   },
-  "anne-3|discharge|Navigators › Discharge|planning": {
+  "anne|discharge|Navigators › Discharge|planning": {
     "model": "anthropic:claude-sonnet-5-5",
     "recordedAt": "2026-11-17T20:00:43.672Z",
     "object": {
@@ -1262,21 +1262,21 @@
               "label": "Target discharge",
               "value": "Sat 10/31, if stairs trial passes and services confirmed",
               "sources": [
-                "anne-3-note-018"
+                "anne-note-018"
               ]
             },
             {
               "label": "Discharge order",
               "value": "Not documented",
               "sources": [
-                "anne-3-note-019"
+                "anne-note-019"
               ]
             },
             {
               "label": "Destination",
               "value": "Home with daughter, 2 weeks",
               "sources": [
-                "anne-3-note-022"
+                "anne-note-022"
               ]
             },
             {
@@ -1284,14 +1284,14 @@
               "value": "Riverbend, start Mon 11/2",
               "status": "Acceptance pending",
               "sources": [
-                "anne-3-note-022"
+                "anne-note-022"
               ]
             },
             {
               "label": "SNF",
               "value": "Declined by patient",
               "sources": [
-                "anne-3-note-020"
+                "anne-note-020"
               ]
             }
           ]
@@ -1308,29 +1308,29 @@
               "detail": "Home delivery requested Sat 10/31",
               "date": "2026-10-30T13:00:00",
               "sources": [
-                "anne-3-ord-039",
-                "anne-3-note-022"
+                "anne-ord-039",
+                "anne-note-022"
               ]
             },
             {
               "title": "Home health start of care awaiting confirmation",
               "date": "2026-10-30T13:00:00",
               "sources": [
-                "anne-3-note-022"
+                "anne-note-022"
               ]
             },
             {
               "title": "12-stair PT trial planned tomorrow morning",
               "date": "2026-10-30T11:15:00",
               "sources": [
-                "anne-3-note-021"
+                "anne-note-021"
               ]
             },
             {
               "title": "Week-1 CBC and BMP order needed for home health",
               "date": "2026-10-30T13:00:00",
               "sources": [
-                "anne-3-note-022"
+                "anne-note-022"
               ]
             }
           ]
@@ -1347,7 +1347,7 @@
               "value": "To bedside before discharge",
               "status": "Ordered",
               "sources": [
-                "anne-3-ord-038"
+                "anne-ord-038"
               ]
             },
             {
@@ -1355,14 +1355,14 @@
               "value": "Home delivery Sat 10/31",
               "status": "Window unconfirmed",
               "sources": [
-                "anne-3-ord-039"
+                "anne-ord-039"
               ]
             },
             {
               "label": "Raised seat, shower chair",
               "value": "Not covered; daughter to buy",
               "sources": [
-                "anne-3-note-022"
+                "anne-note-022"
               ]
             }
           ]
@@ -1379,8 +1379,8 @@
               "detail": "Needs scheduling",
               "date": "2026-10-30T13:00:00",
               "sources": [
-                "anne-3-ord-041",
-                "anne-3-note-022"
+                "anne-ord-041",
+                "anne-note-022"
               ]
             },
             {
@@ -1388,8 +1388,8 @@
               "detail": "BP, diabetes, kidney, Hgb; osteoporosis treatment",
               "date": "2026-10-30T13:00:00",
               "sources": [
-                "anne-3-ord-042",
-                "anne-3-note-022"
+                "anne-ord-042",
+                "anne-note-022"
               ]
             }
           ]
@@ -1406,8 +1406,8 @@
               "detail": "WBAT, posterior hip precautions 6 weeks",
               "date": "2026-10-27T11:45:00",
               "sources": [
-                "anne-3-rpt-008",
-                "anne-3-note-018"
+                "anne-rpt-008",
+                "anne-note-018"
               ]
             },
             {
@@ -1415,22 +1415,22 @@
               "detail": "3 stairs with rail",
               "date": "2026-10-30T08:30:00",
               "sources": [
-                "anne-3-asm-176"
+                "anne-asm-176"
               ]
             },
             {
               "title": "Delirium resolved; CAM negative",
               "date": "2026-10-30T08:30:00",
               "sources": [
-                "anne-3-note-019",
-                "anne-3-asm-167"
+                "anne-note-019",
+                "anne-asm-167"
               ]
             },
             {
               "title": "Pain 3/10 on oral regimen",
               "date": "2026-10-30T14:40:00",
               "sources": [
-                "anne-3-obs-234"
+                "anne-obs-234"
               ]
             }
           ]
@@ -1447,35 +1447,35 @@
               "detail": "Nadir 9.2 on 10/28",
               "date": "2026-10-30T05:30:00",
               "sources": [
-                "anne-3-obs-336"
+                "anne-obs-336"
               ]
             },
             {
               "title": "Post-op hip X-ray satisfactory",
               "date": "2026-10-27T14:05:00",
               "sources": [
-                "anne-3-rpt-009"
+                "anne-rpt-009"
               ]
             },
             {
               "title": "Pathology negative for malignancy",
               "date": "2026-10-27T13:00:00",
               "sources": [
-                "anne-3-rpt-010"
+                "anne-rpt-010"
               ]
             },
             {
               "title": "Vitamin D 18 ng/mL, low",
               "date": "2026-10-28T07:15:00",
               "sources": [
-                "anne-3-obs-321"
+                "anne-obs-321"
               ]
             },
             {
               "title": "AM CBC and BMP ordered through 10/31",
               "sources": [
-                "anne-3-ord-027",
-                "anne-3-ord-028"
+                "anne-ord-027",
+                "anne-ord-028"
               ]
             }
           ]
@@ -1492,7 +1492,7 @@
               "value": "98.6",
               "unit": "°F",
               "sources": [
-                "anne-3-obs-227"
+                "anne-obs-227"
               ]
             },
             {
@@ -1500,7 +1500,7 @@
               "value": "76",
               "unit": "bpm",
               "sources": [
-                "anne-3-obs-228"
+                "anne-obs-228"
               ]
             },
             {
@@ -1508,8 +1508,8 @@
               "value": "132/70",
               "unit": "mmHg",
               "sources": [
-                "anne-3-obs-229",
-                "anne-3-obs-230"
+                "anne-obs-229",
+                "anne-obs-230"
               ]
             },
             {
@@ -1517,7 +1517,7 @@
               "value": "97",
               "unit": "%",
               "sources": [
-                "anne-3-obs-232"
+                "anne-obs-232"
               ]
             },
             {
@@ -1525,7 +1525,7 @@
               "value": "3",
               "unit": "/10",
               "sources": [
-                "anne-3-obs-234"
+                "anne-obs-234"
               ]
             }
           ]
@@ -1541,15 +1541,15 @@
               "title": "Right hip incision stapled, dressing clean, dry, intact",
               "date": "2026-10-30T08:30:00",
               "sources": [
-                "anne-3-lda-002",
-                "anne-3-asm-175"
+                "anne-lda-002",
+                "anne-asm-175"
               ]
             },
             {
               "title": "Braden 16, at risk",
               "date": "2026-10-27T15:30:00",
               "sources": [
-                "anne-3-asm-036"
+                "anne-asm-036"
               ]
             }
           ]
@@ -1557,7 +1557,7 @@
       ]
     }
   },
-  "anne-3|overview|Summary|planning": {
+  "anne|overview|Summary|planning": {
     "model": "anthropic:claude-sonnet-5-5",
     "recordedAt": "2026-11-17T20:00:32.174Z",
     "object": {
@@ -1573,32 +1573,32 @@
               "title": "Hospitalist: medically ready once ortho and therapy agree",
               "date": "2026-10-30T09:45:00",
               "sources": [
-                "anne-3-note-019"
+                "anne-note-019"
               ]
             },
             {
               "title": "Ortho: discharge 10/31 if stairs trial passes, services confirmed",
               "date": "2026-10-30T08:00:00",
               "sources": [
-                "anne-3-note-018"
+                "anne-note-018"
               ]
             },
             {
               "title": "Delirium resolved; CAM negative 24+ h",
               "sources": [
-                "anne-3-note-019"
+                "anne-note-019"
               ]
             },
             {
               "title": "Enoxaparin through 11/24; hip precautions 6 weeks",
               "sources": [
-                "anne-3-note-018"
+                "anne-note-018"
               ]
             },
             {
               "title": "PCP to start osteoporosis therapy; vitamin D 18",
               "sources": [
-                "anne-3-note-019"
+                "anne-note-019"
               ]
             }
           ]
@@ -1614,42 +1614,42 @@
               "title": "Stairs trial with PT (12 stairs, contact guard)",
               "done": false,
               "sources": [
-                "anne-3-tsk-001"
+                "anne-tsk-001"
               ]
             },
             {
               "title": "AM Hgb stable before discharge",
               "done": false,
               "sources": [
-                "anne-3-tsk-002"
+                "anne-tsk-002"
               ]
             },
             {
               "title": "Pain controlled for 24 h on oral regimen",
               "done": false,
               "sources": [
-                "anne-3-tsk-003"
+                "anne-tsk-003"
               ]
             },
             {
               "title": "Hip precautions and car transfer teach-back with patient and daughter",
               "done": false,
               "sources": [
-                "anne-3-tsk-004"
+                "anne-tsk-004"
               ]
             },
             {
               "title": "3-in-1 commode home delivery window confirmed",
               "done": false,
               "sources": [
-                "anne-3-tsk-006"
+                "anne-tsk-006"
               ]
             },
             {
               "title": "Home health start of care confirmed (Mon 11/2)",
               "done": false,
               "sources": [
-                "anne-3-tsk-007"
+                "anne-tsk-007"
               ]
             }
           ]
@@ -1665,26 +1665,26 @@
               "title": "Commode weekend delivery not confirmed",
               "date": "2026-10-30T13:00:00",
               "sources": [
-                "anne-3-note-022"
+                "anne-note-022"
               ]
             },
             {
               "title": "Home health acceptance pending (Riverbend)",
               "date": "2026-10-30T13:00:00",
               "sources": [
-                "anne-3-note-022"
+                "anne-note-022"
               ]
             },
             {
               "title": "Full-flight stairs trial planned 10/31 morning",
               "sources": [
-                "anne-3-note-021"
+                "anne-note-021"
               ]
             },
             {
               "title": "Enoxaparin teaching: daughter demo planned 10/31 09:00",
               "sources": [
-                "anne-3-asm-187"
+                "anne-asm-187"
               ]
             }
           ]
@@ -1701,7 +1701,7 @@
               "value": "98.6",
               "unit": "°F",
               "sources": [
-                "anne-3-obs-227"
+                "anne-obs-227"
               ]
             },
             {
@@ -1709,7 +1709,7 @@
               "value": "76",
               "unit": "bpm",
               "sources": [
-                "anne-3-obs-228"
+                "anne-obs-228"
               ]
             },
             {
@@ -1717,8 +1717,8 @@
               "value": "132/70",
               "unit": "mmHg",
               "sources": [
-                "anne-3-obs-229",
-                "anne-3-obs-230"
+                "anne-obs-229",
+                "anne-obs-230"
               ]
             },
             {
@@ -1726,7 +1726,7 @@
               "value": "16",
               "unit": "/min",
               "sources": [
-                "anne-3-obs-231"
+                "anne-obs-231"
               ]
             },
             {
@@ -1734,7 +1734,7 @@
               "value": "97",
               "unit": "%",
               "sources": [
-                "anne-3-obs-232"
+                "anne-obs-232"
               ]
             },
             {
@@ -1742,7 +1742,7 @@
               "value": "3",
               "unit": "/10",
               "sources": [
-                "anne-3-obs-234"
+                "anne-obs-234"
               ]
             }
           ]
@@ -1759,7 +1759,7 @@
               "value": "9.6",
               "unit": "g/dL",
               "sources": [
-                "anne-3-obs-336"
+                "anne-obs-336"
               ]
             },
             {
@@ -1767,7 +1767,7 @@
               "value": "29",
               "unit": "%",
               "sources": [
-                "anne-3-obs-337"
+                "anne-obs-337"
               ]
             },
             {
@@ -1775,7 +1775,7 @@
               "value": "1.1",
               "unit": "mg/dL",
               "sources": [
-                "anne-3-obs-344"
+                "anne-obs-344"
               ]
             },
             {
@@ -1783,7 +1783,7 @@
               "value": "52",
               "unit": "mL/min/1.73m²",
               "sources": [
-                "anne-3-obs-347"
+                "anne-obs-347"
               ]
             },
             {
@@ -1791,7 +1791,7 @@
               "value": "132",
               "unit": "mg/dL",
               "sources": [
-                "anne-3-obs-345"
+                "anne-obs-345"
               ]
             },
             {
@@ -1799,7 +1799,7 @@
               "value": "18",
               "unit": "ng/mL",
               "sources": [
-                "anne-3-obs-321"
+                "anne-obs-321"
               ]
             }
           ]
@@ -1814,31 +1814,31 @@
             {
               "title": "Fall risk high: Morse 65",
               "sources": [
-                "anne-3-asm-182"
+                "anne-asm-182"
               ]
             },
             {
               "title": "Posterior hip precautions; follows with one cue",
               "sources": [
-                "anne-3-asm-184"
+                "anne-asm-184"
               ]
             },
             {
               "title": "Skin risk: Braden 16",
               "sources": [
-                "anne-3-asm-036"
+                "anne-asm-036"
               ]
             },
             {
               "title": "Recent post-op delirium; CAM negative today",
               "sources": [
-                "anne-3-asm-167"
+                "anne-asm-167"
               ]
             },
             {
               "title": "Avoid NSAIDs (CKD, enoxaparin); no codeine",
               "sources": [
-                "anne-3-note-023"
+                "anne-note-023"
               ]
             }
           ]
@@ -1854,21 +1854,21 @@
               "title": "Right hip hemiarthroplasty, uncomplicated",
               "date": "2026-10-27T11:45:00",
               "sources": [
-                "anne-3-rpt-008"
+                "anne-rpt-008"
               ]
             },
             {
               "title": "Post-op hip X-ray: satisfactory",
               "date": "2026-10-27T14:05:00",
               "sources": [
-                "anne-3-rpt-009"
+                "anne-rpt-009"
               ]
             },
             {
               "title": "Pathology: negative for malignancy",
               "date": "2026-10-27T13:00:00",
               "sources": [
-                "anne-3-rpt-010"
+                "anne-rpt-010"
               ]
             }
           ]
@@ -1876,7 +1876,7 @@
       ]
     }
   },
-  "anne-4|discharge|Navigators › Discharge|ready": {
+  "anne|discharge|Navigators › Discharge|ready": {
     "model": "anthropic:claude-sonnet-5-5",
     "recordedAt": "2026-11-17T20:01:06.386Z",
     "object": {
@@ -1893,28 +1893,28 @@
               "value": "Signed 10:20",
               "status": "Active",
               "sources": [
-                "anne-4-ord-046"
+                "anne-ord-046"
               ]
             },
             {
               "label": "Destination",
               "value": "Home with home health PT/OT/RN",
               "sources": [
-                "anne-4-ord-046"
+                "anne-ord-046"
               ]
             },
             {
               "label": "Caregiver",
               "value": "Daughter staying 2 weeks",
               "sources": [
-                "anne-4-note-028"
+                "anne-note-028"
               ]
             },
             {
               "label": "Transport",
               "value": "Daughter driving, 13:00",
               "sources": [
-                "anne-4-note-025"
+                "anne-note-025"
               ]
             }
           ]
@@ -1931,39 +1931,39 @@
               "detail": "Daughter watched 09:00 dose",
               "date": "2026-10-31T10:28:00",
               "sources": [
-                "anne-4-note-029"
+                "anne-note-029"
               ]
             },
             {
               "title": "AVS review with teach-back due before 13:00",
               "date": "2026-10-31T12:45:00",
               "sources": [
-                "anne-4-wl-012"
+                "anne-wl-012"
               ]
             },
             {
               "title": "PCP appointment still needed by 11/6",
               "sources": [
-                "anne-4-ord-042"
+                "anne-ord-042"
               ]
             },
             {
               "title": "Handoff to home health and PCP not done",
               "sources": [
-                "anne-4-note-029"
+                "anne-note-029"
               ]
             },
             {
               "title": "Belongings inventory not done",
               "sources": [
-                "anne-4-note-029"
+                "anne-note-029"
               ]
             },
             {
               "title": "Acknowledge discharge order, start workflow",
               "date": "2026-10-31T11:00:00",
               "sources": [
-                "anne-4-wl-011"
+                "anne-wl-011"
               ]
             }
           ]
@@ -1980,7 +1980,7 @@
               "value": "Delivered to bedside 08:30",
               "status": "Delivered",
               "sources": [
-                "anne-4-ord-038"
+                "anne-ord-038"
               ]
             },
             {
@@ -1988,14 +1988,14 @@
               "value": "Home delivery Sat; window not confirmed",
               "status": "Pending",
               "sources": [
-                "anne-4-ord-039"
+                "anne-ord-039"
               ]
             },
             {
               "label": "Commode backup",
               "value": "Daughter pickup at store before 16:00",
               "sources": [
-                "anne-4-note-025"
+                "anne-note-025"
               ]
             }
           ]
@@ -2012,7 +2012,7 @@
               "date": "2026-11-10",
               "status": "Booked",
               "sources": [
-                "anne-4-enc-005"
+                "anne-enc-005"
               ]
             }
           ]
@@ -2029,7 +2029,7 @@
               "value": "Visit by 11/6; not scheduled",
               "status": "Pending",
               "sources": [
-                "anne-4-ord-042"
+                "anne-ord-042"
               ]
             },
             {
@@ -2037,14 +2037,14 @@
               "value": "Accepted 10/31 08:00",
               "status": "Accepted",
               "sources": [
-                "anne-4-ord-040"
+                "anne-ord-040"
               ]
             },
             {
               "label": "Start of care",
               "value": "Mon 11/2",
               "sources": [
-                "anne-4-tsk-007"
+                "anne-tsk-007"
               ]
             }
           ]
@@ -2060,26 +2060,26 @@
               "title": "Right hip hemiarthroplasty, uncomplicated",
               "date": "2026-10-27T11:45:00",
               "sources": [
-                "anne-4-rpt-008"
+                "anne-rpt-008"
               ]
             },
             {
               "title": "Enoxaparin 40 mg SC daily through 11/24",
               "detail": "New at discharge",
               "sources": [
-                "anne-4-note-028"
+                "anne-note-028"
               ]
             },
             {
               "title": "Incision stapled, dressing intact until 11/10 visit",
               "sources": [
-                "anne-4-lda-002"
+                "anne-lda-002"
               ]
             },
             {
               "title": "WBAT with posterior hip precautions, 6 weeks",
               "sources": [
-                "anne-4-ord-012"
+                "anne-ord-012"
               ]
             }
           ]
@@ -2095,27 +2095,27 @@
               "title": "Hemoglobin 9.7 g/dL, stable (nadir 9.2)",
               "date": "2026-10-31T05:30:00",
               "sources": [
-                "anne-4-obs-349"
+                "anne-obs-349"
               ]
             },
             {
               "title": "Vitamin D 18 ng/mL, low",
               "date": "2026-10-28T07:15:00",
               "sources": [
-                "anne-4-obs-321"
+                "anne-obs-321"
               ]
             },
             {
               "title": "Post-op hip X-ray satisfactory",
               "date": "2026-10-27T14:05:00",
               "sources": [
-                "anne-4-rpt-009"
+                "anne-rpt-009"
               ]
             },
             {
               "title": "Home health RN: CBC and BMP at 1 week",
               "sources": [
-                "anne-4-note-028"
+                "anne-note-028"
               ]
             }
           ]
@@ -2123,7 +2123,7 @@
       ]
     }
   },
-  "anne-4|overview|Summary|ready": {
+  "anne|overview|Summary|ready": {
     "model": "anthropic:claude-sonnet-5-5",
     "recordedAt": "2026-11-17T20:00:57.511Z",
     "object": {
@@ -2139,28 +2139,28 @@
               "title": "PCP follow-up scheduled by 11/6",
               "done": false,
               "sources": [
-                "anne-4-tsk-012"
+                "anne-tsk-012"
               ]
             },
             {
               "title": "After-visit summary reviewed with teach-back",
               "done": false,
               "sources": [
-                "anne-4-tsk-013"
+                "anne-tsk-013"
               ]
             },
             {
               "title": "Handoff to home health and PCP",
               "done": false,
               "sources": [
-                "anne-4-tsk-014"
+                "anne-tsk-014"
               ]
             },
             {
               "title": "Belongings inventory",
               "done": false,
               "sources": [
-                "anne-4-tsk-015"
+                "anne-tsk-015"
               ]
             }
           ]
@@ -2178,7 +2178,7 @@
               "statusLabel": "Signed",
               "date": "2026-10-31T10:20:00",
               "sources": [
-                "anne-4-ord-046"
+                "anne-ord-046"
               ]
             },
             {
@@ -2187,7 +2187,7 @@
               "statusLabel": "Completed",
               "date": "2026-10-31T10:05:00",
               "sources": [
-                "anne-4-tsk-008"
+                "anne-tsk-008"
               ]
             },
             {
@@ -2196,7 +2196,7 @@
               "statusLabel": "Completed",
               "date": "2026-10-31T10:28:00",
               "sources": [
-                "anne-4-tsk-010"
+                "anne-tsk-010"
               ]
             },
             {
@@ -2205,7 +2205,7 @@
               "statusLabel": "Confirmed",
               "date": "2026-10-31T10:28:00",
               "sources": [
-                "anne-4-tsk-007"
+                "anne-tsk-007"
               ]
             },
             {
@@ -2214,7 +2214,7 @@
               "statusLabel": "Confirmed",
               "date": "2026-10-31T10:28:00",
               "sources": [
-                "anne-4-tsk-006"
+                "anne-tsk-006"
               ]
             },
             {
@@ -2222,7 +2222,7 @@
               "status": "pending",
               "statusLabel": "Not scheduled",
               "sources": [
-                "anne-4-tsk-012"
+                "anne-tsk-012"
               ]
             }
           ]
@@ -2238,35 +2238,35 @@
               "label": "Code status",
               "value": "DNR/DNI, POLST on file",
               "sources": [
-                "anne-4-ord-007"
+                "anne-ord-007"
               ]
             },
             {
               "label": "Fall risk (Morse)",
               "value": "65, high risk",
               "sources": [
-                "anne-4-asm-212"
+                "anne-asm-212"
               ]
             },
             {
               "label": "Hip precautions",
               "value": "Posterior, 6 weeks",
               "sources": [
-                "anne-4-note-028"
+                "anne-note-028"
               ]
             },
             {
               "label": "Skin risk (Braden)",
               "value": "16, at risk",
               "sources": [
-                "anne-4-asm-036"
+                "anne-asm-036"
               ]
             },
             {
               "label": "Avoid",
               "value": "NSAIDs; no codeine",
               "sources": [
-                "anne-4-note-023"
+                "anne-note-023"
               ]
             }
           ]
@@ -2283,7 +2283,7 @@
               "value": "98.6",
               "unit": "°F",
               "sources": [
-                "anne-4-obs-267"
+                "anne-obs-267"
               ]
             },
             {
@@ -2291,7 +2291,7 @@
               "value": "74",
               "unit": "bpm",
               "sources": [
-                "anne-4-obs-268"
+                "anne-obs-268"
               ]
             },
             {
@@ -2299,8 +2299,8 @@
               "value": "132/70",
               "unit": "mmHg",
               "sources": [
-                "anne-4-obs-269",
-                "anne-4-obs-270"
+                "anne-obs-269",
+                "anne-obs-270"
               ]
             },
             {
@@ -2308,7 +2308,7 @@
               "value": "16",
               "unit": "/min",
               "sources": [
-                "anne-4-obs-271"
+                "anne-obs-271"
               ]
             },
             {
@@ -2316,7 +2316,7 @@
               "value": "97",
               "unit": "%",
               "sources": [
-                "anne-4-obs-272"
+                "anne-obs-272"
               ]
             },
             {
@@ -2324,7 +2324,7 @@
               "value": "2",
               "unit": "/10",
               "sources": [
-                "anne-4-obs-274"
+                "anne-obs-274"
               ]
             }
           ]
@@ -2341,7 +2341,7 @@
               "value": "9.7",
               "unit": "g/dL",
               "sources": [
-                "anne-4-obs-349"
+                "anne-obs-349"
               ]
             },
             {
@@ -2349,7 +2349,7 @@
               "value": "29.3",
               "unit": "%",
               "sources": [
-                "anne-4-obs-350"
+                "anne-obs-350"
               ]
             },
             {
@@ -2357,7 +2357,7 @@
               "value": "1.1",
               "unit": "mg/dL",
               "sources": [
-                "anne-4-obs-357"
+                "anne-obs-357"
               ]
             },
             {
@@ -2365,7 +2365,7 @@
               "value": "52",
               "unit": "mL/min/1.73m²",
               "sources": [
-                "anne-4-obs-360"
+                "anne-obs-360"
               ]
             },
             {
@@ -2373,7 +2373,7 @@
               "value": "128",
               "unit": "mg/dL",
               "sources": [
-                "anne-4-obs-358"
+                "anne-obs-358"
               ]
             },
             {
@@ -2381,7 +2381,7 @@
               "value": "18",
               "unit": "ng/mL",
               "sources": [
-                "anne-4-obs-321"
+                "anne-obs-321"
               ]
             }
           ]
@@ -2397,27 +2397,27 @@
               "title": "Delirium resolved; CAM negative",
               "date": "2026-10-31T08:00:00",
               "sources": [
-                "anne-4-asm-200",
-                "anne-4-note-028"
+                "anne-asm-200",
+                "anne-note-028"
               ]
             },
             {
               "title": "Hgb nadir 9.2, now 9.7; no transfusion",
               "sources": [
-                "anne-4-note-028"
+                "anne-note-028"
               ]
             },
             {
               "title": "Stairs trial passed: 12 stairs, contact guard",
               "date": "2026-10-31T08:00:00",
               "sources": [
-                "anne-4-asm-208"
+                "anne-asm-208"
               ]
             },
             {
               "title": "Lisinopril and metformin resumed 10/29",
               "sources": [
-                "anne-4-note-028"
+                "anne-note-028"
               ]
             }
           ]
@@ -2433,27 +2433,27 @@
               "title": "Right hip hemiarthroplasty, uncomplicated",
               "date": "2026-10-27T11:45:00",
               "sources": [
-                "anne-4-rpt-008"
+                "anne-rpt-008"
               ]
             },
             {
               "title": "Post-op hip X-ray satisfactory",
               "date": "2026-10-27T14:05:00",
               "sources": [
-                "anne-4-rpt-009"
+                "anne-rpt-009"
               ]
             },
             {
               "title": "Pathology negative for malignancy",
               "date": "2026-10-27T13:00:00",
               "sources": [
-                "anne-4-rpt-010"
+                "anne-rpt-010"
               ]
             },
             {
               "title": "Enoxaparin 40 mg SC daily through 11/24",
               "sources": [
-                "anne-4-note-028"
+                "anne-note-028"
               ]
             }
           ]

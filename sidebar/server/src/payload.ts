@@ -14,13 +14,21 @@ const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 type Point = { id: string; at: string; value: number };
 type Reading = { code: string; display: string; unit: string; points: Point[]; point: Point };
 
-export function buildCards(components: UiComponent[], snapshot: PatientSnapshot, index: Map<string, ChartSource>, times: Map<string, string>) {
+export function buildCards(components: UiComponent[], snapshot: PatientSnapshot, index: Map<string, ChartSource>, times: Map<string, string>, versions: Map<string, string>) {
   const cited = new Set<string>();
+  // Ticking a checklist item writes that EHR task, so an item must be one, with the chart's done state
+  const tasks = new Map(snapshot.tasks.map((task) => [task.id, task]));
   const readings = new Map<string, Reading>();
   for (const series of [...snapshot.detail.vitalHistory, ...snapshot.detail.labHistory]) {
     for (const point of series.points) readings.set(point.id, { ...series, point });
   }
-  const cards = components.map((component): PayloadCard => {
+  const unique = components.filter((component, at) => components.findIndex((other) => other.module === component.module) === at);
+  const cards = unique.flatMap((listed): PayloadCard[] => {
+    const component = listed.type === 'checklist' ? { ...listed, items: listed.items.flatMap((item) => {
+      const task = item.sources.find((id) => tasks.has(id));
+      return task ? [{ ...item, done: tasks.get(task)!.completed, sources: [task] }] : [];
+    }) } : listed;
+    if (component.items.length === 0) return [];
     const sourceIds = [...new Set(component.items.flatMap((item) => item.sources))];
     const base = { id: component.module, title: component.title, about: component.about, category: component.category, type: component.type, sourceIds };
     const card: PayloadCard = (() => {
@@ -35,13 +43,13 @@ export function buildCards(components: UiComponent[], snapshot: PatientSnapshot,
     })();
     for (const id of sourceIds) cited.add(id);
     for (const metric of card.metrics ?? []) for (const point of metric.series) cited.add(point.id);
-    return card;
+    return [card];
   });
   const records: PayloadRecord[] = [...cited].flatMap((id) => {
     const source = index.get(id);
     if (!source) return [];
     const at = times.get(id);
-    return [{ id, label: source.label, value: source.label, sourceTitle: placeOf(source.location), sourceDocumentId: placeOf(source.location), date: at?.slice(0, 10), timestamp: at, location: source.location, recordId: source.recordId }];
+    return [{ id, label: source.label, value: source.label, sourceTitle: placeOf(source.location), sourceDocumentId: placeOf(source.location), date: at?.slice(0, 10), timestamp: at, location: source.location, recordId: source.recordId, version: versions.get(id) ?? '' }];
   });
   return { cards, records };
 }

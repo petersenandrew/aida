@@ -86,6 +86,8 @@ export const payloadRecordSchema = z.object({
   timestamp: z.string().optional(),
   location: nurseContextSchema,
   recordId: z.string().optional(),
+  // Changes whenever the chart record itself changes, so the sidebar marks real EHR changes only
+  version: z.string(),
 });
 
 const sourced = { sourceId: z.string() };
@@ -116,6 +118,8 @@ export const sidebarPayloadSchema = z.object({
   optionalTopics: z.array(optionalTopicSchema),
   // The stage the chart points to now, which the EHR proposes when it differs from "stage"
   detectedStage: z.number().int(),
+  // The chart's latest charted time: a record charted after the previous payload's asOf is new
+  asOf: z.string(),
   debug: z.array(debugStepSchema).optional(),
 });
 

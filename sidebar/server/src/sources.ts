@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { NurseContext, PatientChart } from '@app/contracts';
 import type { ChartSource } from '@app/contracts/sidebar';
 import type { UiComponent } from '@app/sidebar-catalog';
@@ -60,6 +61,17 @@ const worklistPlace: Record<PatientChart['worklist'][number]['kind'], NurseConte
   'shift-documentation': at('Flowsheets', 'Shift Assessment'),
   'admission-documentation': at('Navigators', 'Admission'),
 };
+
+// A short fingerprint of each chart record's content, by id: it changes only when the EHR changes
+// the record, so the sidebar can tell a real chart change from a card merely written differently
+export function recordVersions(chart: PatientChart) {
+  const versions = new Map<string, string>();
+  const fingerprint = (value: unknown) => createHash('sha1').update(JSON.stringify(value)).digest('base64url').slice(0, 12);
+  versions.set(chart.patient.id, fingerprint(chart.patient));
+  const { patient: _patient, encounter: _encounter, ...lists } = chart;
+  for (const list of Object.values(lists)) for (const item of list) versions.set(item.id, fingerprint(item));
+  return versions;
+}
 
 // When each chart record was last charted (written, given, resulted, completed or ended), by id
 export function recordTimes(chart: PatientChart) {

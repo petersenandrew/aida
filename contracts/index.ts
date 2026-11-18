@@ -254,7 +254,7 @@ export const worklistItemSchema = z.object({
   completedAt: z.string().nullable(),
 });
 
-// A named patient list (Epic "My Lists"). The demo has one per discharge stage.
+// A named patient list (Epic "My Lists"). The demo has one, with both patients.
 export const patientListSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -263,6 +263,17 @@ export const patientListSchema = z.object({
 
 export const checklistPatchSchema = z.object({
   completed: z.boolean(),
+});
+
+// Where a demo patient's chart stands in their stay: the discharge stage it was cut at (0-based),
+// out of the stay's stages by name. The demo's stage menu moves a patient to another one.
+export const patientStageSchema = z.object({
+  patientId: z.string(),
+  stage: z.number().int().min(0),
+  stages: z.array(z.string()),
+});
+export const patientStagePutSchema = z.object({
+  stage: z.number().int().min(0),
 });
 
 export const patientChartSchema = z.object({
@@ -315,4 +326,5 @@ export type Task = z.infer<typeof taskSchema>;
 export type WorklistItem = z.infer<typeof worklistItemSchema>;
 export type PatientChart = z.infer<typeof patientChartSchema>;
 export type PatientList = z.infer<typeof patientListSchema>;
+export type PatientStage = z.infer<typeof patientStageSchema>;
 export type NurseContext = z.infer<typeof nurseContextSchema>;
