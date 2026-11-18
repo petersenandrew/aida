@@ -293,8 +293,14 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     proposed.current.delete(id);
     if (!aida) return;
     const current = aida.getState();
+    // A composition still running for this patient read the old chart: it is stopped and started
+    // again for the same tab, and afterwards proposes the stage if the new chart points elsewhere
+    if (current.loading && requested.current?.patientId === id) {
+      if (aida.cancel()) interrupted.current = true;
+      return;
+    }
     // Another patient's session: this patient's chart is read fresh when they are shown
-    if (current.patientId !== id && !(current.loading && requested.current?.patientId === id)) return;
+    if (current.patientId !== id) return;
     // Unfreeze regenerates for the new data rather than only releasing Freeze
     aida.markStale();
     // Checked once the sidebar is shown and settled; a composition still running finishes first
