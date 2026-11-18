@@ -82,8 +82,18 @@ export function EhrPage() {
   useEffect(() => {
     centerHistory.current = [...centerHistory.current.filter((item) => item !== activity), activity];
   }, [activity]);
+  // The sub-tab each center tab was last on, so going back to a tab goes back to its sub-tab too
+  const centerSubtabs = useRef<Partial<Record<Activity, string>>>({});
   const previousCenter = (remaining: Activity[], leaving: Activity) =>
     [...centerHistory.current].reverse().find((item) => item !== leaving && remaining.includes(item)) ?? remaining[Math.max(0, activities.indexOf(leaving) - 1)] ?? 'Summary';
+  const showPreviousCenter = (remaining: Activity[], leaving: Activity) => {
+    const next = previousCenter(remaining, leaving);
+    const subtab = centerSubtabs.current[next];
+    setActivity(next);
+    if (!subtab) return;
+    setCenterSubtab(subtab);
+    setSourceJump((current) => ({ activity: next, subtab, count: (current?.count ?? 0) + 1 }));
+  };
   const [centerSubtab, setCenterSubtab] = useState('');
   // What the nurse has open in the center, shared with the sidebar. With Sidebar Summary or aida in
   // the center, it keeps describing the last chart activity open there.
@@ -254,7 +264,7 @@ export function EhrPage() {
     if (to === 'compare') {
       const rest = activities.filter((item) => item !== tab);
       setActivities(rest);
-      if (activity === tab) setActivity(previousCenter(rest, tab));
+      if (activity === tab) showPreviousCenter(rest, tab);
       // The tab reopens on the sub-tab it had in the center
       const activeSubtabs = activity === tab && centerSubtab ? { ...compare.activeSubtabs, [tab]: centerSubtab } : compare.activeSubtabs;
       updateCompare({ activities: insertAt(compare.activities, tab, index), active: tab, activeSubtabs, open: true });
@@ -317,7 +327,7 @@ export function EhrPage() {
   const removeCenterTab = (tab: Activity) => {
     const next = activities.filter((item) => item !== tab);
     setActivities(next);
-    if (activity === tab) setActivity(previousCenter(next, tab));
+    if (activity === tab) showPreviousCenter(next, tab);
   };
   const removeCompareTab = (tab: Activity) => {
     const next = compare.activities.filter((item) => item !== tab);
@@ -455,7 +465,7 @@ export function EhrPage() {
     {demoStep && <DemoGuide step={demoStep} onBack={demoStep === 'chart' ? () => setShowPatientList(true) : demoStep === 'sidebar' ? closeCompare : undefined} onNext={demoStep === 'chart' ? openSidebar : undefined} onExit={() => setDemo(false)} />}
     <main className="workspace">{showPatientList ? <>{listStoryboardOpen && <MyListsStoryboard lists={lists} patients={patients} listId={listId} selectedId={selectedId} onList={setListId} onSelect={openChart} />}<PatientList title={lists.find((item) => item.id === listId)?.name ?? 'My Patients'} patients={listPatients} selectedId={selectedId} onSelect={openChart} onAction={announce} onCharts={(loaded) => loaded.forEach((item) => charts.current.set(item.patient.id, item))} /></> : chart ? <>{storyboard.open ? <Storyboard chart={chart} practitioners={practitioners} /> : <div className="storyboard-placeholder" />}<section className="patient-content" ref={centerRef}>
       <div className="activity-tabs" ref={centerTabsRef}><TabStrip dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('center', index)}>{activities.map((item) => <ActivityTabButton key={item} activity={item} selected={activity === item} onDragStart={() => startDockDrag(item, 'center')} onSelect={() => { if (item === 'aida') aida?.setActive(true); if (demo && item === 'Summary') showSummary(); else if (demo && item === 'Navigators') showDischarge(); else setActivity(item); }} onContextMenu={(event) => { event.preventDefault(); moveTab(item, 'center', 'compare'); }} {...(item === 'aida' ? { onClose: closeAida, updated: Boolean(aidaState?.updated) && !aidaSelected } : {})} />)}</TabStrip><button className="tab-add-button" onClick={() => setPickerLocation('center')} aria-label="Add center window"><Plus size={18} /></button></div>
-      {activities.length === 0 ? <EmptyState icon={<Plus size={28} />} title="No windows open" detail="Use the plus button to add one, or drag a tab here." /> : activity === 'aida' ? <div className="aida-center"><AidaSlot node={aidaNodes.panel} className="aida-panel" /></div> : <ChartActivity key={sourceJump?.activity === activity ? `source-${sourceJump.count}` : 'center'} activity={activity} initialSubtab={sourceJump?.activity === activity ? sourceJump.subtab : undefined} initialRecordId={sourceJump?.activity === activity ? sourceJump.recordId : undefined} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCenterTab(activity)} onOpenSource={openSource} onSubtabChange={setCenterSubtab} onSubtabDragStart={(subtab) => startDockDrag(activity, 'center', subtab)} />}
+      {activities.length === 0 ? <EmptyState icon={<Plus size={28} />} title="No windows open" detail="Use the plus button to add one, or drag a tab here." /> : activity === 'aida' ? <div className="aida-center"><AidaSlot node={aidaNodes.panel} className="aida-panel" /></div> : <ChartActivity key={sourceJump?.activity === activity ? `source-${sourceJump.count}` : 'center'} activity={activity} initialSubtab={sourceJump?.activity === activity ? sourceJump.subtab : undefined} initialRecordId={sourceJump?.activity === activity ? sourceJump.recordId : undefined} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCenterTab(activity)} onOpenSource={openSource} onSubtabChange={(subtab) => { centerSubtabs.current[activity] = subtab; setCenterSubtab(subtab); }} onSubtabDragStart={(subtab) => startDockDrag(activity, 'center', subtab)} />}
     </section>{showCompare && <aside className="compare-pane" style={{ width: aidaInCompare ? aidaWidth(compare.width) : compare.width }}><div className="compare-resize-handle" onPointerDown={resizeCompare} role="separator" aria-label="Resize compare pane" /><div className="activity-tabs compare-tabs"><TabStrip arrows={false} dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('compare', index)}>{compare.activities.map((item) => <ActivityTabButton key={item} activity={item} selected={compare.active === item} onDragStart={() => startDockDrag(item, 'compare')} onSelect={() => { if (item === 'aida') aida?.setActive(true); setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, active: item } })); }} {...(item === 'aida' ? { onClose: closeAida, updated: Boolean(aidaState?.updated) && !aidaSelected } : {})} />)}</TabStrip></div><div className={compare.active === 'aida' ? 'compare-content compare-content-aida' : 'compare-content'} ref={compareContentRef}>{compare.active === 'aida' ? <AidaSlot node={aidaNodes.panel} className="aida-panel" /> : chart && compare.active ? <ChartActivity activity={compare.active} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCompareTab(compare.active as Activity)} initialSubtab={compare.activeSubtabs[compare.active]} compact onOpenSource={openSource} onSubtabDragStart={(subtab) => startDockDrag(compare.active as Activity, 'compare', subtab)} /> : <EmptyState icon={<Plus size={28} />} title="Empty compare pane" detail="Use the plus button to add a tab." />}</div></aside>}</> : null}</main>
     {showPatientList && <button className={listStoryboardOpen ? 'storyboard-pull-tab pull-open' : 'storyboard-pull-tab'} onClick={() => setListStoryboardOpen(!listStoryboardOpen)} aria-label={listStoryboardOpen ? 'Close My Lists sidebar' : 'Open My Lists sidebar'}>{listStoryboardOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>}
     {chart && !showPatientList && <><button className={storyboard.open ? 'storyboard-pull-tab pull-open' : 'storyboard-pull-tab'} onClick={() => setStoryboardByPatient((current) => ({ ...current, [selectedId]: { ...storyboard, open: !storyboard.open } }))} aria-label={storyboard.open ? 'Close patient information sidebar' : 'Open patient information sidebar'}>{storyboard.open ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>
