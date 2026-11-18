@@ -43,7 +43,8 @@ ehrRouter.get('/patient-stages', async (_req, res) => {
   res.json(await repo.listPatientStages());
 });
 
-// The demo's stage menu: replaces the patient's chart with their stay cut at that stage
+// The demo's stage menu: moves the patient's chart to that stage, and answers with the stage and the
+// new chart
 ehrRouter.put('/patients/:patientId/stage', async (req, res) => {
   const parsed = patientStagePutSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -55,7 +56,7 @@ ehrRouter.put('/patients/:patientId/stage', async (req, res) => {
     res.status(404).json({ error: 'Patient or stage not found' });
     return;
   }
-  res.json(stage);
+  res.json({ stage, chart: await repo.getPatientChart(req.params.patientId) });
 });
 
 // The demo's Reset button

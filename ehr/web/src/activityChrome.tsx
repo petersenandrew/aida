@@ -59,12 +59,18 @@ export function TabStrip({ children, dragging = false, onDropAt, arrows = true }
   useEffect(updateCanScroll, [children]);
   // The selected tab stays in view, e.g. one just dropped at the end of a long row
   useEffect(() => {
-    const el = strip.current;
-    const selected = el?.querySelector<HTMLElement>(':scope > .tab-selected');
-    if (!el || !selected) return;
-    const left = selected.offsetLeft - el.offsetLeft;
-    if (left < el.scrollLeft) el.scrollTo({ left, behavior: 'smooth' });
-    else if (left + selected.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollTo({ left: left + selected.offsetWidth - el.clientWidth, behavior: 'smooth' });
+    // After layout, so a tab just added is measured at its full width
+    const frame = requestAnimationFrame(() => {
+      const el = strip.current;
+      const selected = el?.querySelector<HTMLElement>(':scope > .tab-selected');
+      if (!el || !selected) return;
+      const box = el.getBoundingClientRect();
+      const tab = selected.getBoundingClientRect();
+      const margin = 16;
+      if (tab.left < box.left) el.scrollBy({ left: tab.left - box.left - margin, behavior: 'smooth' });
+      else if (tab.right > box.right) el.scrollBy({ left: tab.right - box.right + margin, behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [children]);
   // Before the first tab whose middle is right of the pointer, or after the last one
   const insertPoint = (clientX: number) => {

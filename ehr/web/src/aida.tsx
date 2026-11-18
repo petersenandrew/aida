@@ -272,9 +272,10 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     const detected = await detectStage(id);
     if (detected !== null) propose(detected);
   }
-  // The chart changed in the EHR (the demo's stage menu). The stage is checked again: a new one is
-  // proposed, and the Regenerate it offers brings in the new data. At the same stage the sidebar
-  // regenerates, marking what changed in the chart. Frozen, both wait for Unfreeze.
+  // The chart changed in the EHR (the demo's stage menu). The stage is checked again in the background:
+  // a new one is proposed, and the Regenerate it offers brings in the new data, marking what changed.
+  // At the same stage nothing changes on screen; the new data comes with the next regeneration (a tab
+  // change, or Unfreeze).
   async function refreshData() {
     const id = staleData.current;
     staleData.current = null;
@@ -287,25 +288,18 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
       return;
     }
     propose(detected);
-    if (detected !== current.shownStage || current.frozen) return;
-    sourceTab.current = null;
-    requested.current = { patientId: id, tab: latest.current.tab };
-    aida.load({ patientId: id, context: workflowOf(latest.current.tab), tab: latest.current.tab }).then(afterCompose, () => {});
   }
   const chartChanged = (id: string) => {
     proposed.current.delete(id);
     if (!aida) return;
     const current = aida.getState();
-    // A composition reading the old chart is stopped and asked for again once it has stopped
-    if (current.loading && requested.current?.patientId === id) {
-      if (aida.cancel()) interrupted.current = true;
-      return;
-    }
     // Another patient's session: this patient's chart is read fresh when they are shown
-    if (current.patientId !== id) return;
-    if (current.frozen) aida.markStale();
+    if (current.patientId !== id && !(current.loading && requested.current?.patientId === id)) return;
+    // Unfreeze regenerates for the new data rather than only releasing Freeze
+    aida.markStale();
+    // Checked once the sidebar is shown and settled; a composition still running finishes first
     staleData.current = id;
-    if (current.open && current.selected) void refreshData();
+    if (current.open && current.selected && !current.loading) void refreshData();
   };
   // The nurse changed a task in the EHR itself
   const taskChanged = (taskId: string, done: boolean, timestamp: string | null) => {

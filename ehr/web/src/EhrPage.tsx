@@ -62,6 +62,14 @@ export function EhrPage() {
   const [listId, setListId] = useState('');
   const [openPatientIds, setOpenPatientIds] = useState<string[]>([]);
   const [chart, setChart] = useState<PatientChart | null>(null);
+  // Every chart loaded so far, by patient: opening a patient shows theirs at once while it's fetched
+  // again, instead of a blank page (the patient list has loaded them all already)
+  const charts = useRef(new Map<string, PatientChart>());
+  useEffect(() => {
+    if (chart) charts.current.set(chart.patient.id, chart);
+  }, [chart]);
+  const selectedRef = useRef(selectedId);
+  selectedRef.current = selectedId;
   // Where each patient's stay stands; the stage menu moves the open patient to another stage
   const [patientStages, setPatientStages] = useState<PatientStage[]>([]);
   // Bumped when the open patient's chart changes on the server, to load it again
@@ -134,6 +142,8 @@ export function EhrPage() {
   }, []);
   useEffect(() => {
     if (!selectedId) return;
+    // Another patient's chart never shows beside this one: theirs from the list, or nothing yet
+    setChart((shown) => shown?.patient.id === selectedId ? shown : charts.current.get(selectedId) ?? null);
     // A chart that arrives after the nurse picked another patient is dropped
     let current = true;
     void fetchJson<PatientChart>(`/api/ehr/patients/${selectedId}`, { headers: ehrFetchHeaders() })
@@ -154,17 +164,41 @@ export function EhrPage() {
   // The stage menu: the open patient's chart becomes their stay at that stage, and the sidebar
   // checks what changed
   const openStage = patientStages.find((item) => item.patientId === selectedId);
+  // The menu shows the new stage at once and goes back if the change fails. The EHR shows the new
+  // chart first; aida hears of it only after the page has drawn it, and checks the stage in the background.
+  const [aidaPending, setAidaPending] = useState<string | null>(null);
   const changeStage = async (stage: number) => {
     const id = selectedId;
+    const before = patientStages.find((item) => item.patientId === id);
+    if (!before || before.stage === stage) return;
+    const showStage = (shown: PatientStage) => setPatientStages((current) => current.map((item) => item.patientId === id ? shown : item));
+    showStage({ ...before, stage });
     try {
-      const updated = await fetchJson<PatientStage>(`/api/ehr/patients/${id}/stage`, { method: 'PUT', headers: { 'content-type': 'application/json', ...ehrFetchHeaders() }, body: JSON.stringify({ stage }) });
-      setPatientStages((current) => current.map((item) => item.patientId === id ? updated : item));
-      setChartVersion((version) => version + 1);
-      aidaChartChanged(id);
+      const updated = await fetchJson<{ stage: PatientStage; chart: PatientChart }>(`/api/ehr/patients/${id}/stage`, { method: 'PUT', headers: { 'content-type': 'application/json', ...ehrFetchHeaders() }, body: JSON.stringify({ stage }) });
+      showStage(updated.stage);
+      charts.current.set(id, updated.chart);
+      if (selectedRef.current === id) setChart(updated.chart);
+      setAidaPending(id);
     } catch (error) {
+      showStage(before);
       announce(`Unable to change the stage: ${(error as Error).message}`);
     }
   };
+  useEffect(() => {
+    if (!aidaPending) return;
+    // After the browser has painted the new chart
+    let timer = 0;
+    const frame = requestAnimationFrame(() => {
+      timer = window.setTimeout(() => {
+        aidaChartChanged(aidaPending);
+        setAidaPending(null);
+      }, 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [aidaPending]);
   // A task ticked in the EHR's own checklist shows at once, and goes back if the save fails; the
   // sidebar shows it as the nurse's action
   const toggleTask = (task: Task) => {
@@ -187,6 +221,7 @@ export function EhrPage() {
       return;
     }
     resetAida();
+    charts.current.clear();
     setOpenPatientIds([]);
     setSelectedId('');
     setChart(null);
@@ -415,10 +450,10 @@ export function EhrPage() {
     </div><button className="user-avatar" onClick={() => announce('Alex Rivera, RN')} aria-label="Alex Rivera, RN" title="Alex Rivera, RN">AR</button></header>
     {notice && <Toast message={notice} />}
     {demoStep && <DemoGuide step={demoStep} onBack={demoStep === 'chart' ? () => setShowPatientList(true) : demoStep === 'sidebar' ? closeCompare : undefined} onNext={demoStep === 'chart' ? openSidebar : undefined} onExit={() => setDemo(false)} />}
-    <main className="workspace">{showPatientList ? <>{listStoryboardOpen && <MyListsStoryboard lists={lists} patients={patients} listId={listId} selectedId={selectedId} onList={setListId} onSelect={openChart} />}<PatientList title={lists.find((item) => item.id === listId)?.name ?? 'My Patients'} patients={listPatients} selectedId={selectedId} onSelect={openChart} onAction={announce} /></> : chart ? <>{storyboard.open ? <Storyboard chart={chart} practitioners={practitioners} /> : <div className="storyboard-placeholder" />}<section className="patient-content" ref={centerRef}>
-      <div className="activity-tabs" ref={centerTabsRef}><TabStrip dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('center', index)}>{activities.map((item) => <ActivityTabButton key={item} activity={item} selected={activity === item} onDragStart={() => startDockDrag(item, 'center')} onSelect={() => { if (item === 'aida') aida?.setActive(true); if (demo && item === 'Summary') showSummary(); else if (demo && item === 'Navigators') showDischarge(); else setActivity(item); }} onContextMenu={(event) => { event.preventDefault(); moveTab(item, 'center', 'compare'); }} {...(item === 'aida' ? { onClose: closeAida, updated: Boolean(aidaState?.updated) } : {})} />)}</TabStrip><button className="tab-add-button" onClick={() => setPickerLocation('center')} aria-label="Add center window"><Plus size={18} /></button></div>
+    <main className="workspace">{showPatientList ? <>{listStoryboardOpen && <MyListsStoryboard lists={lists} patients={patients} listId={listId} selectedId={selectedId} onList={setListId} onSelect={openChart} />}<PatientList title={lists.find((item) => item.id === listId)?.name ?? 'My Patients'} patients={listPatients} selectedId={selectedId} onSelect={openChart} onAction={announce} onCharts={(loaded) => loaded.forEach((item) => charts.current.set(item.patient.id, item))} /></> : chart ? <>{storyboard.open ? <Storyboard chart={chart} practitioners={practitioners} /> : <div className="storyboard-placeholder" />}<section className="patient-content" ref={centerRef}>
+      <div className="activity-tabs" ref={centerTabsRef}><TabStrip dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('center', index)}>{activities.map((item) => <ActivityTabButton key={item} activity={item} selected={activity === item} onDragStart={() => startDockDrag(item, 'center')} onSelect={() => { if (item === 'aida') aida?.setActive(true); if (demo && item === 'Summary') showSummary(); else if (demo && item === 'Navigators') showDischarge(); else setActivity(item); }} onContextMenu={(event) => { event.preventDefault(); moveTab(item, 'center', 'compare'); }} {...(item === 'aida' ? { onClose: closeAida, updated: Boolean(aidaState?.updated) && !aidaSelected } : {})} />)}</TabStrip><button className="tab-add-button" onClick={() => setPickerLocation('center')} aria-label="Add center window"><Plus size={18} /></button></div>
       {activities.length === 0 ? <EmptyState icon={<Plus size={28} />} title="No windows open" detail="Use the plus button to add one, or drag a tab here." /> : activity === 'aida' ? <div className="aida-center"><AidaSlot node={aidaNodes.panel} className="aida-panel" /></div> : <ChartActivity key={sourceJump?.activity === activity ? `source-${sourceJump.count}` : 'center'} activity={activity} initialSubtab={sourceJump?.activity === activity ? sourceJump.subtab : undefined} initialRecordId={sourceJump?.activity === activity ? sourceJump.recordId : undefined} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCenterTab(activity)} onOpenSource={openSource} onSubtabChange={setCenterSubtab} onSubtabDragStart={(subtab) => startDockDrag(activity, 'center', subtab)} />}
-    </section>{showCompare && <aside className="compare-pane" style={{ width: aidaInCompare ? aidaWidth(compare.width) : compare.width }}><div className="compare-resize-handle" onPointerDown={resizeCompare} role="separator" aria-label="Resize compare pane" /><div className="activity-tabs compare-tabs"><TabStrip arrows={false} dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('compare', index)}>{compare.activities.map((item) => <ActivityTabButton key={item} activity={item} selected={compare.active === item} onDragStart={() => startDockDrag(item, 'compare')} onSelect={() => { if (item === 'aida') aida?.setActive(true); setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, active: item } })); }} {...(item === 'aida' ? { onClose: closeAida, updated: Boolean(aidaState?.updated) } : {})} />)}</TabStrip></div><div className={compare.active === 'aida' ? 'compare-content compare-content-aida' : 'compare-content'} ref={compareContentRef}>{compare.active === 'aida' ? <AidaSlot node={aidaNodes.panel} className="aida-panel" /> : chart && compare.active ? <ChartActivity activity={compare.active} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCompareTab(compare.active as Activity)} initialSubtab={compare.activeSubtabs[compare.active]} compact onOpenSource={openSource} onSubtabDragStart={(subtab) => startDockDrag(compare.active as Activity, 'compare', subtab)} /> : <EmptyState icon={<Plus size={28} />} title="Empty compare pane" detail="Use the plus button to add a tab." />}</div></aside>}</> : null}</main>
+    </section>{showCompare && <aside className="compare-pane" style={{ width: aidaInCompare ? aidaWidth(compare.width) : compare.width }}><div className="compare-resize-handle" onPointerDown={resizeCompare} role="separator" aria-label="Resize compare pane" /><div className="activity-tabs compare-tabs"><TabStrip arrows={false} dragging={Boolean(dockDrag)} onDropAt={(index) => dropTab('compare', index)}>{compare.activities.map((item) => <ActivityTabButton key={item} activity={item} selected={compare.active === item} onDragStart={() => startDockDrag(item, 'compare')} onSelect={() => { if (item === 'aida') aida?.setActive(true); setCompareByPatient((current) => ({ ...current, [selectedId]: { ...compare, active: item } })); }} {...(item === 'aida' ? { onClose: closeAida, updated: Boolean(aidaState?.updated) && !aidaSelected } : {})} />)}</TabStrip></div><div className={compare.active === 'aida' ? 'compare-content compare-content-aida' : 'compare-content'} ref={compareContentRef}>{compare.active === 'aida' ? <AidaSlot node={aidaNodes.panel} className="aida-panel" /> : chart && compare.active ? <ChartActivity activity={compare.active} chart={chart} onToggleTask={toggleTask} practitioners={practitioners} onPin={pinTab} onClose={() => removeCompareTab(compare.active as Activity)} initialSubtab={compare.activeSubtabs[compare.active]} compact onOpenSource={openSource} onSubtabDragStart={(subtab) => startDockDrag(compare.active as Activity, 'compare', subtab)} /> : <EmptyState icon={<Plus size={28} />} title="Empty compare pane" detail="Use the plus button to add a tab." />}</div></aside>}</> : null}</main>
     {showPatientList && <button className={listStoryboardOpen ? 'storyboard-pull-tab pull-open' : 'storyboard-pull-tab'} onClick={() => setListStoryboardOpen(!listStoryboardOpen)} aria-label={listStoryboardOpen ? 'Close My Lists sidebar' : 'Open My Lists sidebar'}>{listStoryboardOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>}
     {chart && !showPatientList && <><button className={storyboard.open ? 'storyboard-pull-tab pull-open' : 'storyboard-pull-tab'} onClick={() => setStoryboardByPatient((current) => ({ ...current, [selectedId]: { ...storyboard, open: !storyboard.open } }))} aria-label={storyboard.open ? 'Close patient information sidebar' : 'Open patient information sidebar'}>{storyboard.open ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>
     <button className={showCompare ? 'compare-pull-tab pull-open' : 'compare-pull-tab'} style={{ right: showCompare ? compare.width : 0 }} onClick={() => { const open = !showCompare; setShowCompare(open); updateCompare({ open }); }} onDragOver={(event) => { if (dockDrag) event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); dropTab('compare'); }} aria-label={showCompare ? 'Close compare pane' : 'Open compare pane'}>{showCompare ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button></>}
@@ -485,7 +520,7 @@ const listColumns: { label: string; width: number; value: (chart: PatientChart, 
   { label: 'Attend Prov', width: 96, value: ({ patient }, practitioners) => practitioners.get(patient.profile.attendingId)?.name ?? '—' },
 ];
 
-function PatientList({ title, patients, selectedId, onSelect, onAction }: { title: string; patients: Patient[]; selectedId: string; onSelect: (id: string) => void; onAction: (message: string) => void }) {
+function PatientList({ title, patients, selectedId, onSelect, onAction, onCharts }: { title: string; patients: Patient[]; selectedId: string; onSelect: (id: string) => void; onAction: (message: string) => void; onCharts?: (charts: PatientChart[]) => void }) {
   const [filter, setFilter] = useState('');
   const [charts, setCharts] = useState<PatientChart[]>([]);
   const [practitioners, setPractitioners] = useState<Map<string, Practitioner>>(new Map());
@@ -500,6 +535,7 @@ function PatientList({ title, patients, selectedId, onSelect, onAction }: { titl
     ]).then(([items, loaded]) => {
       setPractitioners(new Map(items.map((item) => [item.id, item])));
       setCharts(loaded);
+      onCharts?.(loaded);
     }).catch((error: Error) => onAction(`Unable to load patient list: ${error.message}`));
   }, [patientIds, refreshCount]);
   const [sort, setSort] = useState({ label: 'Patient Name', ascending: true });
