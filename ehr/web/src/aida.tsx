@@ -129,6 +129,9 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   const stageCheck = useRef<AbortController | null>(null);
   // A patient whose chart changed while the sidebar couldn't act on it yet (hidden or busy)
   const staleData = useRef<string | null>(null);
+  // The next composition detects the stage itself instead of using the confirmed one: set when a
+  // composition restarts because the chart changed under it, so it finishes without a prompt
+  const detectNext = useRef(false);
   useEffect(() => () => stageCheck.current?.abort(), [patientId]);
 
   const api = (path: string) => `${sidebarUrl}/api/sidebar${latest.current.demo ? '/demo' : ''}${path}`;
@@ -147,10 +150,12 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
         manageLayout: false,
         composeSidebar: async (request: ComposeRequest, { signal, report }: { signal: AbortSignal; report: Report }) => {
           const list = retrievalList(report);
+          const detect = detectNext.current;
+          detectNext.current = false;
           const response = await fetchRetry(api(`/patients/${encodeURIComponent(request.patientId)}/compose`), {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ context: request.context, tab: request.tab ?? latest.current.tab, stage: request.initial ? null : request.stage, lockedCards: request.lockedCards, removedCardIds: request.removedCardIds }),
+            body: JSON.stringify({ context: request.context, tab: request.tab ?? latest.current.tab, stage: request.initial || detect ? null : request.stage, lockedCards: request.lockedCards, removedCardIds: request.removedCardIds }),
             signal,
           });
           if (!response.body) throw new Error('Could not retrieve the current patient records');
@@ -294,9 +299,12 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     if (!aida) return;
     const current = aida.getState();
     // A composition still running for this patient read the old chart: it is stopped and started
-    // again for the same tab, and afterwards proposes the stage if the new chart points elsewhere
+    // again for the same tab, at the stage the new chart points to, so there is nothing to ask after
     if (current.loading && requested.current?.patientId === id) {
-      if (aida.cancel()) interrupted.current = true;
+      if (aida.cancel()) {
+        interrupted.current = true;
+        detectNext.current = true;
+      }
       return;
     }
     // Another patient's session: this patient's chart is read fresh when they are shown
@@ -393,6 +401,7 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     proposed.current.clear();
     staleData.current = null;
     interrupted.current = false;
+    detectNext.current = false;
     pendingTab.current = false;
     requested.current = null;
     sourceTab.current = null;
