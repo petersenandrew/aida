@@ -8,5 +8,7 @@ export interface EhrRepo {
   listPatientStages(): Promise<PatientStage[]>;
   // Null when the patient or stage doesn't exist
   setPatientStage(patientId: string, stage: number): Promise<PatientStage | null>;
+  // The demo's Reset: every patient back at their first stage, as seeded
+  resetPatients(): Promise<PatientStage[]>;
   updateTask(patientId: string, taskId: string, completed: boolean, practitionerId: string): Promise<Task | null>;
 }

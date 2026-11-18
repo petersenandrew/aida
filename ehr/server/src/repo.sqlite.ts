@@ -7,7 +7,7 @@ import {
   administrationSchema, assessmentSchema, assignmentSchema, bookmarkSchema, conditionSchema, documentSchema, encounterSchema, episodeSchema,
   intakeOutputSchema, ldaSchema, medicationSchema, noteSchema, observationSchema, orderSchema, patientListSchema, patientSchema, practitionerSchema, reportSchema, taskSchema, worklistItemSchema,
 } from '@app/contracts';
-import { timelines, writeStage } from '../db/charts';
+import { resetPatient, timelines, writeStage } from '../db/charts';
 import type { EhrRepo } from './repo';
 
 type Row = Record<string, unknown>;
@@ -60,6 +60,18 @@ export class SqliteEhrRepo implements EhrRepo {
       throw error;
     }
     return { patientId, stage, stages: timeline.stages.map((item) => item.name) };
+  }
+
+  async resetPatients(): Promise<PatientStage[]> {
+    this.db.exec('BEGIN');
+    try {
+      for (const timeline of timelines) resetPatient(this.db, timeline);
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+    return this.listPatientStages();
   }
 
   async getPatientChart(patientId: string): Promise<PatientChart | null> {

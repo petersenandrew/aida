@@ -108,6 +108,8 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
   // pane closing and the toolbar re-rendering
   const [nodes] = useState(() => ({ panel: nodeOf('aida-panel-slot'), launcher: nodeOf('aida-launcher-slot') }));
   const [aida, setAida] = useState<AidaController | null>(null);
+  // Bumped by reset(): the component is mounted again, with nothing from the previous session
+  const [session, setSession] = useState(0);
   const [state, setState] = useState<AidaState | null>(null);
   const latest = useRef({ patientId, tab, demo, onOpenSource, onToggleTask, onError });
   latest.current = { patientId, tab, demo, onOpenSource, onToggleTask, onError };
@@ -222,7 +224,7 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
       mounted?.destroy();
       setAida(null);
     };
-  }, [nodes]);
+  }, [nodes, session]);
 
   // The component can show itself before React re-renders (its own launcher), so the patient is
   // checked as it reports the change too; a microtask still runs before the screen is painted
@@ -385,7 +387,20 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
     } else if (pendingTab.current) applyTab();
   }, [state?.loading, shown]);
 
-  return { aida, state, nodes, shown, chartChanged, taskChanged };
+  // The demo's Reset: a new sidebar, closed, that knows nothing of the previous one
+  const reset = () => {
+    stageCheck.current?.abort();
+    proposed.current.clear();
+    staleData.current = null;
+    interrupted.current = false;
+    pendingTab.current = false;
+    requested.current = null;
+    sourceTab.current = null;
+    setState(null);
+    setSession((value) => value + 1);
+  };
+
+  return { aida, state, nodes, shown, chartChanged, taskChanged, reset };
 }
 
 // Puts one of the component's nodes into the React tree here

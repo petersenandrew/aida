@@ -36,6 +36,13 @@ export function writeStage(db: DatabaseSync, timeline: Timeline, index: number) 
   db.prepare('INSERT INTO patient_stages (patient_id, stage) VALUES (?, ?) ON CONFLICT (patient_id) DO UPDATE SET stage = excluded.stage').run(timeline.key, index);
 }
 
+// Puts a patient back at the first stage exactly as seeded, discarding everything done since
+export function resetPatient(db: DatabaseSync, timeline: Timeline) {
+  for (const table of chartTables) db.prepare(`DELETE FROM ${table} WHERE ${table === 'patients' ? 'id' : 'patient_id'} = ?`).run(timeline.key);
+  db.prepare('DELETE FROM patient_stages WHERE patient_id = ?').run(timeline.key);
+  writeStage(db, timeline, 0);
+}
+
 // A stage's chart as table rows: table -> record id -> the row's column values as JSON, so two
 // stages' versions of a record compare as strings
 function rowsOf(data: ReturnType<typeof sliceAt>) {

@@ -58,6 +58,11 @@ ehrRouter.put('/patients/:patientId/stage', async (req, res) => {
   res.json(stage);
 });
 
+// The demo's Reset button
+ehrRouter.post('/reset', async (_req, res) => {
+  res.json(await repo.resetPatients());
+});
+
 ehrRouter.get('/patients/:patientId', async (req, res) => {
   const chart = await repo.getPatientChart(req.params.patientId);
   if (!chart) {
