@@ -190,10 +190,12 @@ async function compose({initial=false,request={}}={}){
   if(destroyed||token!==currentRequest)return;state.loading=null;state.regenerating=false;state.frozen=false;render(false);if(!initial&&restoreFlat)await changeStackMode(false);
  }catch(error){if(destroyed||token!==currentRequest)return;state.loading=null;state.regenerating=false;state.frozen=wasFrozen;render();report(error);throw error;}
 }
-// aida: after a tick the checklist's progress ring shows for a moment, even under the pointer; the
-// header itself still brings back the card's actions on hover
-const RING_FLASH=2500;let ringTimer;
-function flashRing(cardId){clearTimeout(ringTimer);state.ringFlash=cardId;ringTimer=setTimeout(()=>{if(state.ringFlash!==cardId)return;state.ringFlash=null;root.querySelector(`.card[data-card-id="${CSS.escape(cardId)}"]`)?.classList.remove('ring-flash');},RING_FLASH);}
+// aida: after a tick the checklist's progress ring shows for a moment, even while the pointer is on the
+// card. It never shows under the pointer: reaching the card's header or its menu ends it, so the ring
+// and the card's actions never show together.
+const RING_FLASH=2500;let ringTimer,hoveredHeader=null;
+function endRingFlash(){clearTimeout(ringTimer);const id=state.ringFlash;state.ringFlash=null;if(id)root.querySelector(`.card[data-card-id="${CSS.escape(id)}"]`)?.classList.remove('ring-flash');}
+function flashRing(cardId){endRingFlash();if(hoveredHeader===cardId)return;state.ringFlash=cardId;ringTimer=setTimeout(endRingFlash,RING_FLASH);}
 async function changeTask(card,id){const task=card.tasks.find(t=>t.id===id),old=taskState(task),detail={patientId:state.patient.id,cardId:card.id,taskId:id,sourceRecordId:task.source.id,done:!old.done};
  /* aida: a tick still being saved takes no second click */if(state.checks[id]?.pending)return;
  host.dispatchEvent(new CustomEvent('aida-checklist-request',{detail,bubbles:true,composed:true}));
@@ -204,6 +206,8 @@ async function changeTask(card,id){const task=card.tasks.find(t=>t.id===id),old=
 }
 function listen(type,handler,extra={}){root.addEventListener(type,handler,{...extra,signal:events.signal});}
 document.addEventListener('pointerdown',ev=>{if(state.addOpen&&!ev.composedPath().includes(host))closeAdd();},{signal:events.signal});/* aida */
+listen('pointerover',ev=>{const header=ev.target.closest?.('.card-header,.radial-actions');hoveredHeader=header?.closest('.card')?.dataset.cardId??null;if(hoveredHeader&&hoveredHeader===state.ringFlash)endRingFlash();});/* aida */
+listen('pointerleave',()=>{hoveredHeader=null;});/* aida */
 listen('click',ev=>{const card=ev.target.closest('.card');if(!card||state.drag||state.regenerating||state.addOpen)return;const action=ev.target.closest('[data-action]')?.dataset.action;if(['menu','pin','lock','remove'].includes(action))return;if(!state.stacked||state.expanded.includes(card.dataset.cardId))startReview(card.dataset.cardId);},{capture:true});
 listen('pointerout',ev=>{if(state.drag||rendering||state.regenerating||state.addOpen)return;const card=ev.target.closest?.('.card'),next=ev.relatedTarget?.closest?.('.card');if(card?.isConnected&&card.dataset.cardId!==next?.dataset.cardId)finishReview(card.dataset.cardId);});
 listen('focusout',ev=>{if(state.drag||rendering||state.regenerating||state.addOpen)return;const card=ev.target.closest?.('.card'),next=ev.relatedTarget?.closest?.('.card');if(card?.isConnected&&card.dataset.cardId!==next?.dataset.cardId)finishReview(card.dataset.cardId);});
@@ -211,7 +215,7 @@ listen('pointermove',ev=>{if(state.drag||rendering||state.regenerating||state.ad
 listen('click',async ev=>{try{/* aida: a click outside the Add panel closes it */if(state.addOpen&&!ev.target.closest('.add-panel')&&!ev.target.closest('[data-action=add]')){closeAdd();if(ev.target.closest('.add-overlay'))return;}const button=ev.target.closest('[data-action]');if(!button){const c=ev.target.closest('.card');if(c&&state.stacked&&!state.regenerating&&!state.addOpen&&!ev.target.closest('.card-body,.card-footer')&&Date.now()>(state.ignoreClickUntil||0)){toggleOpen(c.dataset.cardId);render();}return;}
  const action=button.dataset.action,id=button.dataset.id,card=sorted().find(c=>c.id===button.dataset.card);
  if(action==='close-dialog'){$('#dialog').close();return;}if(action==='cancel-add'){cancelAdd();return;}if(state.regenerating||state.loading)return;
- if(action==='menu'){state.menu=state.menu===card.id?null:card.id;render();}
+ if(action==='menu'){/* aida */endRingFlash();state.menu=state.menu===card.id?null:card.id;render();}
  else if(action==='pin'||action==='lock')toggleFlag(card.id,action);
  else if(action==='remove'){state.hidden.push(card);state.menu=null;render();}
  else if(action==='add')state.addOpen?closeAdd():showAdd();
