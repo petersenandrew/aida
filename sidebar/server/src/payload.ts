@@ -22,7 +22,8 @@ export function buildCards(components: UiComponent[], snapshot: PatientSnapshot,
   for (const series of [...snapshot.detail.vitalHistory, ...snapshot.detail.labHistory]) {
     for (const point of series.points) readings.set(point.id, { ...series, point });
   }
-  const cards = components.flatMap((listed): PayloadCard[] => {
+  const unique = components.filter((component, at) => components.findIndex((other) => other.module === component.module) === at);
+  const cards = unique.flatMap((listed): PayloadCard[] => {
     const component = listed.type === 'checklist' ? { ...listed, items: listed.items.flatMap((item) => {
       const task = item.sources.find((id) => tasks.has(id));
       return task ? [{ ...item, done: tasks.get(task)!.completed, sources: [task] }] : [];

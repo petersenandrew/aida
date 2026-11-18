@@ -255,7 +255,16 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, remove
     ctx.warnings.push(`compose-view failed (${error instanceof Error ? error.message : String(error)}); ${streamed.length ? `keeping the ${streamed.length} module(s) that streamed` : 'showing rule-built modules'}`);
     modules = streamed.length ? streamed : fallbackView(ctx, removed, locked);
   }
-  let checked = checkModules(ctx, modules).filter((component) => !removed.includes(component.module));
+  // The discharge checklist id belongs to the EHR's checklist: a model card under it that isn't a
+  // checklist is renamed, so it never collides with the real one. In Discharge Navigation the
+  // server supplies that checklist itself, so the model's own checklists are left out.
+  const serverChecklist = ctx.workflow === 'discharge' && !removed.includes(dischargeChecklistId) ? checkModules(ctx, [ruleCard(ctx, dischargeChecklistId)].filter((component): component is UiComponent => component !== null)) : [];
+  let checked = checkModules(ctx, modules
+    .filter((component) => !(ctx.workflow === 'discharge' && (component.type === 'checklist' || component.module === dischargeChecklistId)))
+    .map((component) => component.module === dischargeChecklistId && component.type !== 'checklist' ? { ...component, module: `${dischargeChecklistId}-summary` } : component))
+    .filter((component) => !removed.includes(component.module));
+  // A locked discharge checklist is the server's, not one for the model to write again
+  if (lockedIds.includes(dischargeChecklistId)) checked = [...serverChecklist, ...checked];
 
   // A locked module the model skipped is generated on its own, so the nurse's locks never vanish
   const missing = locked.filter((intent) => !checked.some((component) => component.module === intent.id));
@@ -270,8 +279,7 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, remove
   const own = checked.filter((component) => !lockedIds.includes(component.module));
   // Counted before the server's checklist, which isn't the model's work
   const written = own.length;
-  const checklist = ctx.workflow === 'discharge' && !removed.includes(dischargeChecklistId) && !checked.some((component) => component.type === 'checklist') && ruleCard(ctx, dischargeChecklistId);
-  if (checklist) own.unshift(...checkModules(ctx, [checklist]));
+  if (!checked.some((component) => component.module === dischargeChecklistId)) own.unshift(...serverChecklist);
 
   // A small model sometimes leaves too few usable modules; rule-built ones fill the gap
   if (written < minOwnUsable) {
@@ -281,8 +289,9 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, remove
     own.push(...extra);
   }
 
-  // Locked cards first in the nurse's order, then the model's own, up to the limit
-  return [...lockedIds.flatMap((id) => checked.filter((component) => component.module === id)), ...own.slice(0, room)];
+  // Locked cards first in the nurse's order, then the model's own, up to the limit, each card once
+  const ordered = [...lockedIds.flatMap((id) => checked.filter((component) => component.module === id)), ...own.slice(0, room)];
+  return ordered.filter((component, index) => ordered.findIndex((other) => other.module === component.module) === index);
 }
 
 // Runs the first call alone so it writes the chart to the provider's prompt cache, then the rest
