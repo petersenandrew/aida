@@ -304,11 +304,14 @@ dialog::backdrop{background:#30203f40;backdrop-filter:blur(3px)}
 .card.update-fading,.stacked .card.update-fading{transition:border-color .9s ease,box-shadow .9s ease;border-color:#eeeaf2!important;box-shadow:0 4px 16px -4px #30203f14!important}
 .card.update-fading .field-updated{transition:background-color .9s ease,padding .9s ease;background:transparent!important}
 .card.update-fading .timestamp,.card.update-fading .field-updated *{transition:color .9s ease}
+/* aida: the card under the pointer, as the component knows it (.pointer-in), so a re-render doesn't lose the hover */
+.checklist-card.pointer-in .action-trigger{opacity:1}
+.checklist-card.pointer-in .ring{opacity:0}
 /* aida: the progress ring shows for a moment after a tick; reaching the header ends it (aida-sidebar.js) */
 .checklist-card.ring-flash .ring{opacity:1}
 .checklist-card.ring-flash .action-trigger:not(.open):not(.persistent){opacity:0}
 /* aida: the ring and the card's actions take turns: the one leaving fades out before the other fades in */
 .checklist-card .ring{transition:opacity .15s ease .15s}
 .checklist-card .action-trigger{transition:opacity .15s ease}
-.checklist-card:hover .ring,.checklist-card.menu-open .ring{transition-delay:0s}
-.checklist-card:hover .action-trigger,.checklist-card .action-trigger.open{transition-delay:.15s}
+.checklist-card:hover .ring,.checklist-card.pointer-in .ring,.checklist-card.menu-open .ring{transition-delay:0s}
+.checklist-card:hover .action-trigger,.checklist-card.pointer-in .action-trigger,.checklist-card .action-trigger.open{transition-delay:.15s}
