@@ -136,7 +136,7 @@ npm run dev
 Then open <http://localhost:5173>, open a patient, and click the aida logo at
 the top right to open the sidebar.
 
-`npm run seed` creates `ehr/server/data/ehr.db` from the committed seed files. Each patient's stay is written once as a timeline (`ehr/server/data/seed/patients/*.ts`). The demo has two patients, `anne` and `carl`, seeded at the first discharge stage. The **Stage** menu in the top bar moves the open patient to another stage: only the records that differ between the two stages are added, changed or removed, and record ids are the same at every stage, so the sidebar sees the chart change the way it would in a real EHR. To change a patient, edit the timeline: records carry the times they were ordered, charted, resulted or completed, and `ehr/server/db/timeline.ts` works out what each stage shows.
+`npm run seed` creates `ehr/server/data/ehr.db` from the committed seed files. Each patient's stay is written once as a timeline (`ehr/server/data/seed/patients/*.ts`). The demo has two patients, `anne` and `carl`, seeded at the first discharge stage. The **Stage** menu in the top bar moves the open patient to another stage: only the records that differ between the two stages are added, changed or removed, and record ids are the same at every stage, so the sidebar sees the chart change the way it would in a real EHR. Reloading the page, or the **Reset** button next to Demo, puts both patients back at their first stage as seeded. To change a patient, edit the timeline: records carry the times they were ordered, charted, resulted or completed, and `ehr/server/db/timeline.ts` works out what each stage shows.
 The database is a generated local file. Don't commit it.
 
 ### Configure `.env`

@@ -127,12 +127,15 @@ export function EhrPage() {
     void fetchJson<Practitioner[]>('/api/ehr/practitioners', { headers: ehrFetchHeaders() })
       .then((items) => setPractitioners(new Map(items.map((item) => [item.id, item.name]))))
       .catch((error: Error) => setNotice(`Unable to load practitioners: ${error.message}`));
-    void fetchJson<Patient[]>('/api/ehr/patients', { headers: ehrFetchHeaders() })
+    // Every page load starts the demo over, like Reset: both patients at their first stage, as seeded.
+    // The patients load after it, so no chart from before the reset shows.
+    void fetchJson<PatientStage[]>('/api/ehr/reset', { method: 'POST', headers: ehrFetchHeaders() })
+      .then((stages) => {
+        setPatientStages(stages);
+        return fetchJson<Patient[]>('/api/ehr/patients', { headers: ehrFetchHeaders() });
+      })
       .then(setPatients)
       .catch((error: Error) => setNotice(`Unable to load patients: ${error.message}`));
-    void fetchJson<PatientStage[]>('/api/ehr/patient-stages', { headers: ehrFetchHeaders() })
-      .then(setPatientStages)
-      .catch((error: Error) => setNotice(`Unable to load patient stages: ${error.message}`));
     void fetchJson<PatientListData[]>('/api/ehr/patient-lists', { headers: ehrFetchHeaders() })
       .then((items) => {
         setLists(items);
