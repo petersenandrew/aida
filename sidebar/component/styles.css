@@ -274,7 +274,7 @@ dialog::backdrop{background:#30203f40;backdrop-filter:blur(3px)}
 }
 @media(max-height:740px){.retrieval-screen{padding-top:32px;gap:24px}
 }
-.card{--alert-fill:#fff7d9;--alert-ink:#d49900}
+.card{--alert-fill:#fffcee;--alert-ink:#d49900}
 .field-updated{background:var(--alert-fill)!important;border-radius:8px}
 .info-row.field-updated{padding:12px;border-bottom-color:transparent}
 .list-item.field-updated{padding:12px}
@@ -296,8 +296,8 @@ dialog::backdrop{background:#30203f40;backdrop-filter:blur(3px)}
 .card-scroll{padding-top:24px;padding-bottom:24px}
 .stacked{padding:0}
 .stacked .card.expanded:last-child{margin-bottom:0}
-.card.is-updated,.stacked .card.is-updated{border:2px solid #ffdd31;box-shadow:0 0 16px 4px #ffdd3173,3px 6px 28px 9px #ffdd3180}
-.stacked .card:not(.expanded).is-updated{box-shadow:0 0 16px 4px #ffdd3173,3px 6px 28px 9px #ffdd3180,0 15px 18px -8px #30203f38}
+.card.is-updated,.stacked .card.is-updated{border:2px solid #f0d76a;box-shadow:0 0 22px 5px #ffdd3140}
+.stacked .card:not(.expanded).is-updated{box-shadow:0 0 22px 5px #ffdd3140,0 15px 18px -8px #30203f38}
 @media(max-width:820px){
 }
 @media(max-width:820px){
