@@ -1,8 +1,8 @@
 import { ClipboardCheck, ClipboardList, Compass, Droplets, FlaskConical, History, House, PenLine, Pill, Sparkles, Table, UserRound, Users, type LucideIcon } from 'lucide-react';
 import type { TabColor } from '@app/ui';
 
-// 'aida' is the AI sidebar's tab: it moves and reorders like the others, and shows the sidebar's panel
-export type Activity = 'Summary' | 'Chart Review' | 'Results' | 'Notes' | 'Orders' | 'Intake/Output' | 'Navigators' | 'Teams' | 'History' | 'Flowsheets' | 'MAR' | 'Sidebar Summary' | 'aida';
+// 'AiDA' is the AI sidebar's tab: it moves and reorders like the others, and shows the sidebar's panel
+export type Activity = 'Summary' | 'Chart Review' | 'Results' | 'Notes' | 'Orders' | 'Intake/Output' | 'Navigators' | 'Teams' | 'History' | 'Flowsheets' | 'MAR' | 'Sidebar Summary' | 'AiDA';
 
 export type ActivityTab = {
   label: Activity;
@@ -43,7 +43,7 @@ export const activityTabs: ActivityTab[] = [
   { label: 'Flowsheets', key: 'flowsheets', color: 'slate', icon: Table, defaultHome: 'center' },
   { label: 'MAR', key: 'mar', color: 'teal', icon: Pill, defaultHome: 'center' },
   { label: 'Sidebar Summary', key: 'sidebar-summary', color: 'indigo', icon: UserRound, defaultHome: 'compare' },
-  { label: 'aida', key: 'aida', color: 'purple', icon: Sparkles, defaultHome: 'compare' },
+  { label: 'AiDA', key: 'aida', color: 'purple', icon: Sparkles, defaultHome: 'compare' },
 ];
 
 export const defaultActivities: Activity[] = activityTabs.filter((tab) => tab.defaultHome === 'center').map((tab) => tab.label);

@@ -4,7 +4,7 @@ export type DemoStep = 'patient' | 'chart' | 'sidebar';
 
 const steps: { id: DemoStep; title: string; detail: string }[] = [
   { id: 'patient', title: 'Open a patient', detail: 'Pick a patient from the list to open their chart.' },
-  { id: 'chart', title: 'Summary or Discharge', detail: 'Look over the Summary Overview, or the Discharge navigator. Then click the aida logo at the top right.' },
+  { id: 'chart', title: 'Summary or Discharge', detail: 'Look over the Summary Overview, or the Discharge navigator. Then click the AiDA logo at the top right.' },
   { id: 'sidebar', title: 'AI sidebar', detail: 'The sidebar reads the chart and builds a view for the page you\'re on. Switch between Summary and Navigators to watch it adapt.' },
 ];
 

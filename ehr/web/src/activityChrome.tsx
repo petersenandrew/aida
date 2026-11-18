@@ -19,7 +19,7 @@ export function ActivityTabButton({ activity, selected, onSelect, onDragStart, o
   updated?: boolean;
 }) {
   const tab = getActivityTab(activity);
-  const aida = activity === 'aida';
+  const aida = activity === 'AiDA';
   // A span, not a button: the tab is a button already
   const close = onClose && <span className="tab-close" role="button" tabIndex={0} aria-label={`Close ${activity}`} onClick={(event) => { event.stopPropagation(); onClose(); }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onClose(); } }}><X size={12} /></span>;
   return <Tab label={activity} icon={aida ? <img className="tab-aida-logo" src={aidaLogoUrl} alt="" draggable={false} /> : <tab.icon size={11} />} trailing={close} className={aida ? `tab-aida${updated ? ' tab-aida-updated' : ''}` : undefined} color={tab.color} variant="folder" selected={selected} draggable onDragStart={(event) => {
