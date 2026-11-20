@@ -5,8 +5,10 @@ import {changedFields,mergeFields} from './updates.js';
 import {sourceGroups} from './sources.js';
 import {validateSidebarData} from './data-contract.js';
 const CATEGORIES={"background": {"label": "Patient Background", "ink": "#DE4690", "glow": "#FFE5F3", "edge": ["#FED5E9", "#E38AB5"]}, "clinical": {"label": "Clinical Status & Safety", "ink": "#175190", "glow": "#D5E9FF", "edge": ["#C9E4FF", "#7BB3EC"]}, "care": {"label": "Treatment & Care", "ink": "#566B32", "glow": "#E5F8BF", "edge": ["#BBD684", "#92B544"]}, "education": {"label": "Education & Support", "ink": "#B65537", "glow": "#FFE9D7", "edge": ["#FEBE91", "#EF8E4A"]}, "discharge": {"label": "Discharge & Coordination", "ink": "#7500C0", "glow": "#E6DCFF", "edge": ["#C2A3FF", "#746299"]}, "updates": {"label": "Updates & Changes", "ink": "#D49900", "glow": "#FFF9B4"}};
-/* aida: a card's 1px top edge; the stops run past both ends on purpose (design spec) */
-const edge=cat=>cat.edge?`;--edge:linear-gradient(to right,${cat.edge[0]} -240.07%,${cat.edge[1]} 94.64%,${cat.edge[0]} 240.07%)`:'';
+/* aida: a card's 1px top edge in its category colours: darkest about 65% across, through the light tone,
+   fading out to nothing at both sides, as in the design mock. (The spec's Figma stops, -240.07%, 94.64%
+   and 240.07%, draw a near-solid line in CSS.) */
+const edge=cat=>cat.edge?`;--edge:linear-gradient(to right,${cat.edge[0]}00 0%,${cat.edge[0]} 35%,${cat.edge[1]} 65%,${cat.edge[0]} 85%,${cat.edge[0]}00 100%)`:'';
 const loadedFonts=new Map();
 async function loadFonts(base){
  const key=base.href;if(loadedFonts.has(key))return loadedFonts.get(key);
