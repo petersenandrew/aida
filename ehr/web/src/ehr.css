@@ -33,7 +33,7 @@
 .workspace-tabs .aida-launcher { display: inline-flex; align-items: center; align-self: center; border-radius: 8px; }
 /* The aida tab: the mark as its icon, a close control, and the approved yellow update state, eased in */
 .tab-aida { transition: background-color .65s ease, border-color .65s ease, box-shadow .65s ease; }
-.tab-aida .tab-icon { display: inline-block; width: 14px; height: 15px; overflow: hidden; position: relative; }
+.tab-aida .tab-icon { display: inline-block; width: 14px; height: 15px; overflow: hidden; position: relative; border-radius: 0; background: none; }
 .tab-aida-logo { position: absolute; width: 176.62%; height: 161.67%; left: -38.31%; top: -29.85%; max-width: none; }
 .activity-tabs .tab-folder.tab-aida.tab-aida-updated { background: #fffdf2; border-top-color: #f5e293; box-shadow: inset 0 3px 3px #ffdd3114; }
 .tab .tab-close { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 2px; border-radius: 3px; opacity: .7; }
