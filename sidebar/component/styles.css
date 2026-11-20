@@ -25,7 +25,7 @@ small{font-size:12px}
 .sidebar{position:fixed;right:0;top:0;width:var(--side);height:100dvh;display:flex;flex-direction:column;background:#f5f5f5;box-shadow:-5px 13px 40px -17px #0003;z-index:2}
 .patient-header{padding:24px 12px;background:white;box-shadow:0 16px 20px -6px #e6dcffa6;z-index:3;flex-shrink:0}
 .identity-row,.mrn-row{display:flex;justify-content:space-between;gap:12px;align-items:center}
-.patient-header h2{font-size:24px;color:var(--brand);line-height:29px}
+.patient-header h2{font:700 24px/normal BarlowCondensed,sans-serif;letter-spacing:.02em;color:var(--brand)}
 .care-stage{color:var(--brand);font-weight:700;font-size:14px;text-align:right;line-height:1.2}
 .mrn-row{margin-top:8px;font-size:14px;color:var(--muted)}
 .stage-dots{display:flex;gap:3px}
@@ -39,8 +39,8 @@ small{font-size:12px}
 .card:before{content:'';position:absolute;z-index:-1;right:-195px;top:-139px;width:534px;height:362px;mask:url('./assets/9773f31b-9910-4e44-8a77-6c3a27cd5f51.svg') center/100% 100% no-repeat;background:var(--glow);pointer-events:none}
 .card-header{display:flex;justify-content:space-between;align-items:start;gap:12px;position:relative}
 .heading-block{display:flex;flex-direction:column;gap:20px;min-width:0;flex:1}
-.category{font-family:Rajdhani;font-weight:600;font-size:12px;line-height:16px;color:var(--ink)}
-.card h3{color:#202020;overflow-wrap:anywhere}
+.category{font:500 12px/normal BarlowCondensed;letter-spacing:.02em;color:var(--ink)}
+.card h3{font:600 24px/normal BarlowCondensed,sans-serif;letter-spacing:.02em;color:#202020;overflow-wrap:anywhere}
 .timestamp{font-size:14px;line-height:16px;color:var(--meta)}
 .card-body{margin-top:24px;position:relative}
 .card-footer{margin-top:24px;padding-top:24px;position:relative}
@@ -77,7 +77,7 @@ small{font-size:12px}
 .info-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;border-bottom:1px solid #d9d9d9;padding:8px 0;font-size:16px;line-height:24px}
 .info-row:last-child{border-bottom:0}
 .info-row .label{color:var(--muted)}
-.info-row .value{text-align:right;font-weight:500;overflow-wrap:anywhere}
+.info-row .value{text-align:right;font:400 16px/24px Barlow;letter-spacing:0;overflow-wrap:anywhere}
 .status{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:400;color:#949494}
 .status:before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;flex-shrink:0}
 .status.complete{color:#599d2d}
@@ -93,8 +93,8 @@ small{font-size:12px}
 .summary-item small{display:block;color:#9d5ac2;margin-top:8px}
 .metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .metric-tile{position:relative;text-align:left;overflow:hidden;background:white;border-radius:8px;padding:12px;box-shadow:0 1px 13px -2px #d9d9d9b2;min-height:144px;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
-.metric-number{font-family:Rajdhani;font-weight:700;font-size:32px;line-height:1.1;display:flex;gap:8px;align-items:baseline;position:relative;z-index:1;flex-wrap:wrap}
-.metric-number small{font-family:Rajdhani;font-size:16px;font-weight:600;color:#9a9a9a}
+.metric-number{font:500 32px/normal BarlowCondensed;letter-spacing:0;display:flex;gap:8px;align-items:baseline;position:relative;z-index:1;flex-wrap:wrap}
+.metric-number small{font:400 16px/normal BarlowCondensed;letter-spacing:.02em;color:#9a9a9a}
 .metric-label{font-size:16px;line-height:20px;position:relative;z-index:1}
 .metric-date{display:block;color:#9a9a9a;font-size:12px;margin-top:4px}
 .metric-ornament{position:absolute;bottom:-22px;right:-27px;width:112.142px;height:114.961px;transform:rotate(-67.86deg);pointer-events:none;opacity:.7}
@@ -116,7 +116,7 @@ small{font-size:12px}
 .tracker-node:first-child .node-line{left:50%}
 .tracker-node:last-child .node-line{right:50%}
 .tracker-node.complete .node-line{background:#e6dcff}
-.node-circle{position:relative;width:24px;height:24px;display:grid;place-items:center;color:white;font-family:Rajdhani;font-weight:700;font-size:14px;z-index:1}
+.node-circle{position:relative;width:24px;height:24px;display:grid;place-items:center;color:white;font-family:BarlowCondensed;font-weight:500;letter-spacing:0;font-size:14px;z-index:1}
 .node-circle>img{position:absolute;inset:0;width:24px;height:24px;z-index:-1}
 .node-circle .tick{position:static;width:14px;height:14px;z-index:1}
 .tracker-node.current .node-circle{width:44px;height:44px;color:var(--brand);font-size:20px}
@@ -133,7 +133,7 @@ small{font-size:12px}
 .event-dot{width:8px;height:8px;border-radius:50%;background:white}
 .calendar-pill.has-event .event-dot{background:var(--brand)}
 .calendar-pill .date-inner{background:white;border-radius:100px;width:45.81px;height:67.81px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.date-inner b{font-family:Rajdhani;font-size:32px;line-height:38px}
+.date-inner b{font:500 32px/normal BarlowCondensed;letter-spacing:0}
 .date-inner small{font-size:12px}
 .calendar-events{margin-top:24px;padding-top:24px;border-top:1px solid #f1ecff;font-size:14px;line-height:22px}
 .static-footer{flex-shrink:0;background:white;padding:12px 16px 14px;z-index:4;border-top:1px solid #efebf3}
@@ -154,7 +154,7 @@ small{font-size:12px}
 .stacked .card:not(.expanded) .card-body,.stacked .card:not(.expanded) .card-footer,.stacked .card:not(.expanded) .timestamp,.stacked .card:not(.expanded) .ring{display:none}
 .stacked .card:not(.expanded) .heading-block{gap:7px}
 .stacked .card.expanded{transform:rotateX(0);margin-top:0;margin-bottom:24px;cursor:default}
-.stacked .card h3{font-size:22px}
+.stacked .card h3{font-size:24px}
 .dragging{opacity:.45}
 .drag-over{outline:2px dashed #c2a3ff}
 dialog{border:0;border-radius:24px;box-shadow:0 24px 90px #30203f33;width:min(620px,calc(100vw - 40px));padding:28px;color:#2a2a2a;font-family:Barlow;max-height:85dvh}
@@ -187,7 +187,7 @@ dialog::backdrop{background:#30203f40;backdrop-filter:blur(3px)}
 .ring{width:64px;height:64px}
 .ring svg{width:64px;height:64px}
 .care-stage{font-size:12px}
-.metric-number{font-size:28px}
+.metric-number{font-size:32px}
 }
 @media(max-width:820px){:root{--side:475px!important}
 .sidebar{position:relative;width:min(475px,100%);height:850px;margin:24px auto;border-radius:20px;overflow:hidden}
@@ -310,8 +310,8 @@ dialog::backdrop{background:#30203f40;backdrop-filter:blur(3px)}
 .card.update-fading,.stacked .card.update-fading{transition:border-color .9s ease,box-shadow .9s ease;border-color:#eeeaf2!important;box-shadow:0 4px 16px -4px #30203f14!important}
 .card.update-fading .field-updated{transition:background-color .9s ease,padding .9s ease;background:transparent!important}
 .card.update-fading .timestamp,.card.update-fading .field-updated *{transition:color .9s ease}
-.screen-tab{margin-bottom:16px}
-.screen-tab span{display:inline-block;max-width:100%;padding:4px 12px;border:1px solid var(--brand);border-radius:999px;font:700 22px/28px Rajdhani,sans-serif;color:var(--brand);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.screen-tab{display:flex;align-items:center;margin:0 -16px 16px;padding:0 24px}
+.screen-tab span{display:inline-block;max-width:100%;padding:4px 0;border:0;border-radius:0;background:transparent;box-shadow:inset 0 -2px 0 #7500c0;font:500 24px/normal BarlowCondensed,sans-serif;letter-spacing:.02em;color:#7500c0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* aida: a 1px gradient on the inside of a card's top edge, by category (design spec). Updated cards
    keep their yellow border instead. A stacked card's grey border gives up its top edge to it. */
 .card:after{content:'';position:absolute;inset:0;border-radius:inherit;padding-top:1px;background:var(--edge,none);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
