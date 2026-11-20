@@ -38,7 +38,7 @@ small{font-size:12px}
 .card{position:relative;isolation:isolate;background:white;border-radius:8px;padding:24px;overflow:hidden;box-shadow:0 4px 16px -4px #30203f14;flex-shrink:0;transition:transform .3s,box-shadow .3s;min-width:0}
 .card:before{content:'';position:absolute;z-index:-1;right:-195px;top:-139px;width:534px;height:362px;mask:url('./assets/9773f31b-9910-4e44-8a77-6c3a27cd5f51.svg') center/100% 100% no-repeat;background:var(--glow);pointer-events:none}
 .card-header{display:flex;justify-content:space-between;align-items:start;gap:12px;position:relative}
-.heading-block{display:flex;flex-direction:column;gap:20px;min-width:0;flex:1}
+.heading-block{display:flex;flex-direction:column;gap:12px;min-width:0;flex:1}
 .category{font:500 12px/normal BarlowCondensed;letter-spacing:.02em;color:var(--ink)}
 .card h3{font:600 24px/normal BarlowCondensed,sans-serif;letter-spacing:.02em;color:#202020;overflow-wrap:anywhere}
 .timestamp{font-size:14px;line-height:16px;color:var(--meta)}
@@ -323,3 +323,7 @@ dialog::backdrop{background:#30203f40;backdrop-filter:blur(3px)}
 .title-row .timestamp{flex:none;text-align:right;transition:opacity .15s ease}
 .heading-block:has(.title-row .timestamp){padding-right:0}
 .card:hover .title-row .timestamp,.card:focus-within .title-row .timestamp,.card.menu-open .title-row .timestamp,.card:has(.action-trigger.persistent) .title-row .timestamp{opacity:0}
+/* aida: rows, list items and tasks carry 8px above and below, so the card's 24px to its content and
+   to its footer counts that padding in (design spec: 24px between the text) */
+.card-body:has(>.info-row:first-child,>.list-items:first-child){margin-top:16px}
+.card-body:has(>.info-row:last-child,>.list-items:last-child,>.tasks:last-child,>.result-findings:last-child)+.card-footer{margin-top:16px}

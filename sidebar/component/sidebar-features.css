@@ -97,7 +97,7 @@ body.embedded-sidebar{background:#f5f5f5;overflow:hidden}
 .embedded-sidebar .card{padding:24px}
 .embedded-sidebar .metric-grid{gap:12px}
 .embedded-sidebar .metric-number{font-size:32px}
-.embedded-sidebar .heading-block{gap:20px}
+.embedded-sidebar .heading-block{gap:12px}
 .embedded-sidebar .stacked .card:not(.expanded) .heading-block{gap:8px}
 .embedded-sidebar .ring,.embedded-sidebar .ring svg{width:82px;height:82px}
 .embedded-sidebar .care-stage{font-size:14px}
