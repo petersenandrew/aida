@@ -45,7 +45,7 @@
 .bar-label{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .18s ease,opacity .18s ease,margin .18s ease;margin-right:0}
 .bar-control:hover,.bar-control:focus-visible{z-index:10}
 .bar-control:hover .bar-label,.bar-control:focus-visible .bar-label{max-width:125px;opacity:1;margin-right:8px}
-.shell-sidebar .add-card-entry{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#fff;border-radius:24px;width:100%;height:106px;min-height:106px;margin-top:16px;padding:24px;box-shadow:none}
+.shell-sidebar .add-card-entry{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#fff;border-radius:8px;width:100%;height:106px;min-height:106px;margin-top:16px;padding:24px;box-shadow:none}
 .add-card-entry>span{position:relative;width:36px;height:36px}
 .add-card-entry img{position:absolute;width:38px;height:38px;left:-1px;top:-1px}
 .add-card-entry strong{font:600 12px/15px Barlow;color:#949494}

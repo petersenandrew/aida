@@ -35,7 +35,7 @@ small{font-size:12px}
 .frozen-banner button{text-decoration:underline;flex-shrink:0}
 .card-scroll{overflow:auto;overflow-x:hidden;flex:1;padding:24px 16px 32px;scrollbar-width:thin;scrollbar-color:#d6c8e3 transparent}
 .card-list{display:flex;flex-direction:column;gap:16px}
-.card{position:relative;isolation:isolate;background:white;border-radius:24px;padding:24px;overflow:hidden;box-shadow:0 4px 16px -4px #30203f14;flex-shrink:0;transition:transform .3s,box-shadow .3s;min-width:0}
+.card{position:relative;isolation:isolate;background:white;border-radius:8px;padding:24px;overflow:hidden;box-shadow:0 4px 16px -4px #30203f14;flex-shrink:0;transition:transform .3s,box-shadow .3s;min-width:0}
 .card:before{content:'';position:absolute;z-index:-1;right:-195px;top:-139px;width:534px;height:362px;mask:url('./assets/9773f31b-9910-4e44-8a77-6c3a27cd5f51.svg') center/100% 100% no-repeat;background:var(--glow);pointer-events:none}
 .card-header{display:flex;justify-content:space-between;align-items:start;gap:12px;position:relative}
 .heading-block{display:flex;flex-direction:column;gap:20px;min-width:0;flex:1}
@@ -222,7 +222,7 @@ dialog::backdrop{background:#30203f40;backdrop-filter:blur(3px)}
 .card.is-updated{border:1px solid #ffdd31;box-shadow:3px 4px 20px 7px #ffdd3166}
 .stacked{gap:0;perspective:none;padding:12px 0 110px;isolation:isolate}
 /* aida: each card has its own perspective, so every card tilts the same wherever it sits or scrolls */
-.stacked .card{min-height:190px;margin-top:-52px;transform:perspective(1100px) rotateX(-20deg);transform-origin:center top;border:1px solid #eeeaf2;border-radius:24px;box-shadow:0 -4px 16px #30203f12,0 12px 18px -8px #30203f40;transition:transform .35s ease,box-shadow .35s ease,margin .35s ease;cursor:pointer}
+.stacked .card{min-height:190px;margin-top:-52px;transform:perspective(1100px) rotateX(-20deg);transform-origin:center top;border:1px solid #eeeaf2;border-radius:8px;box-shadow:0 -4px 16px #30203f12,0 12px 18px -8px #30203f40;transition:transform .35s ease,box-shadow .35s ease,margin .35s ease;cursor:pointer}
 .stacked .card:first-child{margin-top:0}
 .stacked .card:not(.expanded){height:190px;background:#fff;box-shadow:0 -3px 10px #30203f0c,0 15px 18px -8px #30203f38}
 .stacked .card:not(.expanded):before{display:none}
@@ -312,3 +312,8 @@ dialog::backdrop{background:#30203f40;backdrop-filter:blur(3px)}
 .card.update-fading .timestamp,.card.update-fading .field-updated *{transition:color .9s ease}
 .screen-tab{margin-bottom:16px}
 .screen-tab span{display:inline-block;max-width:100%;padding:4px 12px;border:1px solid var(--brand);border-radius:999px;font:700 22px/28px Rajdhani,sans-serif;color:var(--brand);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* aida: a 1px gradient on the inside of a card's top edge, by category (design spec). Updated cards
+   keep their yellow border instead. A stacked card's grey border gives up its top edge to it. */
+.card:after{content:'';position:absolute;inset:0;border-radius:inherit;padding-top:1px;background:var(--edge,none);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.card.is-updated:after,.stacked .card:after{display:none}
+.stacked .card:not(.is-updated){border-top-color:transparent;background:linear-gradient(#fff,#fff) padding-box,var(--edge,linear-gradient(#eeeaf2,#eeeaf2)) border-box}
