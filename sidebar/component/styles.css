@@ -66,15 +66,15 @@ small{font-size:12px}
 .ring-label{font-size:14px;color:var(--brand);position:relative}
 .ring-label strong{font-family:Rajdhani;font-size:32px}
 .task-section{font-size:16px;font-weight:700;margin-bottom:16px}
-.tasks{display:flex;flex-direction:column;gap:16px}
-.task{display:flex;gap:16px;align-items:flex-start;text-align:left;width:100%;padding:0;font-size:16px;line-height:24px}
+.tasks{display:flex;flex-direction:column;gap:0}
+.task{display:flex;gap:16px;align-items:flex-start;text-align:left;width:100%;padding:8px 0;font-size:16px;line-height:24px}
 .task-icon{width:24px;height:24px;flex-shrink:0;margin-top:1px}
 .task-main{flex:1;min-width:0}
 .task-title{font-weight:500}
 .task.done .task-title{color:#8d8d8d}
 .task-detail{font-size:14px;color:#656262;line-height:20px;margin-top:4px}
 .task-time{font-size:12px;color:#9a9a9a;line-height:16px;margin-top:4px}
-.info-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;border-bottom:1px solid #d9d9d9;padding:16px 0;font-size:16px;line-height:24px}
+.info-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;border-bottom:1px solid #d9d9d9;padding:8px 0;font-size:16px;line-height:24px}
 .info-row:last-child{border-bottom:0}
 .info-row .label{color:var(--muted)}
 .info-row .value{text-align:right;font-weight:500;overflow-wrap:anywhere}
@@ -82,8 +82,8 @@ small{font-size:12px}
 .status:before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;flex-shrink:0}
 .status.complete{color:#599d2d}
 .status.pending{color:#b65537}
-.list-items{display:flex;flex-direction:column;gap:24px}
-.list-item{display:flex;gap:8px;line-height:24px;min-width:0}
+.list-items{display:flex;flex-direction:column;gap:0}
+.list-item{display:flex;gap:8px;line-height:24px;min-width:0;padding:8px 0}
 .list-bullet{width:5px;height:11px;flex-shrink:0;margin-top:6px}
 .list-heading{font-size:16px;font-weight:500;line-height:24px}
 .list-detail{font-size:14px;line-height:21px;color:#656262;margin-top:8px;white-space:normal;overflow-wrap:anywhere}
@@ -280,10 +280,10 @@ dialog::backdrop{background:#30203f40;backdrop-filter:blur(3px)}
 }
 .card{--alert-fill:#fffcee;--alert-ink:#d49900}
 .field-updated{background:var(--alert-fill)!important;border-radius:8px}
-.info-row.field-updated{padding:12px;border-bottom-color:transparent}
-.list-item.field-updated{padding:12px}
+.info-row.field-updated{padding:8px 12px;border-bottom-color:transparent}
+.list-item.field-updated{padding:8px 12px}
 .list-item.field-updated .list-detail,.list-item.field-updated .record-date,.metric-tile.field-updated .metric-date,.chart-tile.field-updated .metric-date,.card.is-updated .timestamp{color:var(--alert-ink)}
-.task.field-updated{padding:12px;text-align:left}
+.task.field-updated{padding:8px 12px;text-align:left}
 .task-update-label{margin-left:auto;font:400 10px/16px Barlow;color:var(--alert-ink)}
 .task-main:has(.task-update-label){position:relative;padding-right:50px}
 .task-update-label{position:absolute;right:0;top:4px}
@@ -317,3 +317,10 @@ dialog::backdrop{background:#30203f40;backdrop-filter:blur(3px)}
 .card:after{content:'';position:absolute;inset:0;border-radius:inherit;padding-top:1px;background:var(--edge,none);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .card.is-updated:after,.stacked .card:after{display:none}
 .stacked .card:not(.is-updated){border-top-color:transparent;background:linear-gradient(#fff,#fff) padding-box,var(--edge,linear-gradient(#eeeaf2,#eeeaf2)) border-box}
+/* aida: the card's timestamp, right of the title and level with its bottom. It gives its place to the
+   card's actions (same states that show .action-trigger) without moving anything. */
+.title-row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;min-width:0}
+.title-row h3{min-width:0}
+.title-row .timestamp{flex:none;text-align:right;transition:opacity .15s ease}
+.heading-block:has(.title-row .timestamp){padding-right:0}
+.card:hover .title-row .timestamp,.card:focus-within .title-row .timestamp,.card.menu-open .title-row .timestamp,.card:has(.action-trigger.persistent) .title-row .timestamp{opacity:0}
