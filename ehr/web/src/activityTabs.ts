@@ -35,9 +35,10 @@ export const activityTabs: ActivityTab[] = [
   { label: 'Chart Review', key: 'chart-review', color: 'blue', icon: ClipboardList, defaultHome: 'center' },
   { label: 'Results', key: 'results', color: 'purple', icon: FlaskConical, defaultHome: 'center' },
   { label: 'Notes', key: 'notes', color: 'pink', icon: PenLine, defaultHome: 'center' },
+  // Screenshot build: Navigators right after Notes, so it shows without scrolling the tab row
+  { label: 'Navigators', key: 'navigators', color: 'indigo', icon: Compass, defaultHome: 'center' },
   { label: 'Orders', key: 'orders', color: 'red', icon: ClipboardCheck, defaultHome: 'center' },
   { label: 'Intake/Output', key: 'intake-output', color: 'green', icon: Droplets, defaultHome: 'center' },
-  { label: 'Navigators', key: 'navigators', color: 'indigo', icon: Compass, defaultHome: 'center' },
   { label: 'Teams', key: 'teams', color: 'orange', icon: Users, defaultHome: 'center' },
   { label: 'History', key: 'history', color: 'gold', icon: History, defaultHome: 'center' },
   { label: 'Flowsheets', key: 'flowsheets', color: 'slate', icon: Table, defaultHome: 'center' },
