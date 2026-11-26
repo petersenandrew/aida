@@ -1297,38 +1297,39 @@
           ]
         },
         {
-          "type": "list",
+          "type": "info",
           "module": "discharge-barriers",
           "about": "What could still delay discharge",
           "category": "discharge",
-          "title": "Barriers",
+          "title": "Blockers",
           "items": [
             {
-              "title": "Commode weekend delivery not confirmed",
-              "detail": "Home delivery requested Sat 10/31",
-              "date": "2026-10-30T13:00:00",
+              "label": "Home health",
+              "value": "Riverbend, Mon 11/2",
+              "status": "Acceptance pending",
+              "sources": [
+                "anne-note-022"
+              ]
+            },
+            {
+              "label": "3-in-1 commode",
+              "value": "Delivery Sat 10/31",
+              "status": "Window pending",
               "sources": [
                 "anne-ord-039",
                 "anne-note-022"
               ]
             },
             {
-              "title": "Home health start of care awaiting confirmation",
-              "date": "2026-10-30T13:00:00",
-              "sources": [
-                "anne-note-022"
-              ]
-            },
-            {
-              "title": "12-stair PT trial planned tomorrow morning",
-              "date": "2026-10-30T11:15:00",
+              "label": "Stairs trial",
+              "value": "PT, Sat 10/31 AM",
               "sources": [
                 "anne-note-021"
               ]
             },
             {
-              "title": "Week-1 CBC and BMP order needed for home health",
-              "date": "2026-10-30T13:00:00",
+              "label": "Week-1 labs",
+              "value": "CBC and BMP order needed",
               "sources": [
                 "anne-note-022"
               ]

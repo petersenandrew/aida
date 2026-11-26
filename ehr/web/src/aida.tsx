@@ -148,6 +148,8 @@ export function useAida({ patientId, tab, demo, onOpenSource, onToggleTask, onEr
         launcherContainer: nodes.launcher,
         // The EHR's compare pane owns the width (33–50% while aida shows)
         manageLayout: false,
+        // Screenshot build: ?poster keeps the sidebar's loading bar on screen
+        showProgress: new URLSearchParams(window.location.search).has('poster'),
         composeSidebar: async (request: ComposeRequest, { signal, report }: { signal: AbortSignal; report: Report }) => {
           const list = retrievalList(report);
           const detect = detectNext.current;

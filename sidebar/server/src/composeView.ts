@@ -279,7 +279,10 @@ export async function composeView(model: ModelClient, ctx: ModuleContext, remove
   const own = checked.filter((component) => !lockedIds.includes(component.module));
   // Counted before the server's checklist, which isn't the model's work
   const written = own.length;
-  if (!checked.some((component) => component.module === dischargeChecklistId)) own.unshift(...serverChecklist);
+  // Screenshot build: Barriers first, the checklist after it, then the rest
+  const barriers = own.findIndex((component) => component.module === 'discharge-barriers');
+  if (barriers > 0) own.unshift(...own.splice(barriers, 1));
+  if (!checked.some((component) => component.module === dischargeChecklistId)) own.splice(barriers >= 0 ? 1 : 0, 0, ...serverChecklist);
 
   // A small model sometimes leaves too few usable modules; rule-built ones fill the gap
   if (written < minOwnUsable) {
