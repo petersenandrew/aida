@@ -57,8 +57,11 @@ export function TabStrip({ children, dragging = false, onDropAt, arrows = true }
     return () => observer.disconnect();
   }, []);
   useEffect(updateCanScroll, [children]);
-  // The selected tab stays in view, e.g. one just dropped at the end of a long row
+  // The selected tab stays in view, e.g. one just dropped at the end of a long row. Screenshot build:
+  // off, so the row always starts at its first tab
+  const followSelected = false;
   useEffect(() => {
+    if (!followSelected) return;
     // After layout, so a tab just added is measured at its full width
     const frame = requestAnimationFrame(() => {
       const el = strip.current;

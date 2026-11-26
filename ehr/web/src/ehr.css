@@ -128,6 +128,8 @@
 .activity-tabs { box-shadow: inset 0 -1px var(--color-activity-content-border); }
 .activity-tabs .tab { font-size: 14px; font-weight: 500; }
 .activity-tabs .tab-folder { min-height: 43px; padding-block: 5px 4px; }
+/* Screenshot build: slightly narrower tabs, so Summary through Navigators fit beside the sidebar */
+.patient-content .activity-tabs .tab-folder { padding-inline: 5px; }
 .activity-tabs .tab-folder.tab-selected { font-weight: 600; }
 /* Unselected tabs show the bar behind them; the selected tab takes the content's color */
 .activity-tabs .tab-folder { border-color: var(--color-activity-content-border); border-bottom-color: var(--tab-color); background: transparent; }
