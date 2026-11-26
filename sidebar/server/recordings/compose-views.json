@@ -1255,43 +1255,36 @@
           "type": "info",
           "module": "discharge-plan",
           "about": "Target date, destination, discharge order and home services",
-          "category": "discharge",
+          "category": "background",
           "title": "Discharge plan",
           "items": [
             {
               "label": "Target discharge",
-              "value": "Sat 10/31, if stairs trial passes and services confirmed",
+              "value": "Sat 10/31",
               "sources": [
                 "anne-note-018"
               ]
             },
             {
+              "label": "Destination",
+              "value": "Home with daughter",
+              "sources": [
+                "anne-note-022"
+              ]
+            },
+            {
               "label": "Discharge order",
-              "value": "Not documented",
+              "value": "Not placed",
               "sources": [
                 "anne-note-019"
               ]
             },
             {
-              "label": "Destination",
-              "value": "Home with daughter, 2 weeks",
+              "label": "Equipment",
+              "value": "Walker",
+              "status": "Ordered",
               "sources": [
-                "anne-note-022"
-              ]
-            },
-            {
-              "label": "Home health",
-              "value": "Riverbend, start Mon 11/2",
-              "status": "Acceptance pending",
-              "sources": [
-                "anne-note-022"
-              ]
-            },
-            {
-              "label": "SNF",
-              "value": "Declined by patient",
-              "sources": [
-                "anne-note-020"
+                "anne-ord-038"
               ]
             }
           ]
