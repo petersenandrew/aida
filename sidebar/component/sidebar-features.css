@@ -80,7 +80,7 @@
 .add-panel-source{gap:12px}
 }
 @media(prefers-reduced-motion:reduce){.bar-label{transition:none}
-.regeneration-orbit-track{animation:none}
+.regeneration-orbit-track{animation:none;transform:rotate(45deg)}
 }
 @media(prefers-reduced-motion:reduce){.notice-dot:before{animation:none;opacity:0}
 }

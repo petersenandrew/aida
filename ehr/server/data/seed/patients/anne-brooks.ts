@@ -655,12 +655,12 @@ OPEN: Enoxaparin return demonstration by daughter (she watched the 09:00 dose; w
   ],
 
   tasks: [
-    { id: 'tsk-004', label: 'Hip precautions and car transfer teach-back with patient and daughter', createdAt: t('10/30 13:00'), completedAt: t('10/30 14:40'), completedBy: 'pt-a' },
-    { id: 'tsk-007', label: 'Home health start of care confirmed (Mon 11/2)', createdAt: t('10/30 13:00') },
-    { id: 'tsk-008', label: 'Medication reconciliation complete (pharmacist reviewed)', createdAt: t('10/30 13:00'), completedAt: t('10/30 14:25'), completedBy: 'pharm-a' },
-    { id: 'tsk-010', label: 'Enoxaparin injection return demonstration by daughter', createdAt: t('10/30 13:00') },
-    { id: 'tsk-011', label: 'Orthopedics follow-up booked (11/10)', createdAt: t('10/30 13:00'), completedAt: t('10/30 14:10'), completedBy: 'cm-a' },
-    { id: 'tsk-013', label: 'After-visit summary reviewed with teach-back', createdAt: t('10/30 13:00') },
+    { id: 'tsk-004', label: 'Confirm a first-floor bed at Karen’s home (12 stairs)', createdAt: t('10/30 13:00'), completedAt: t('10/30 14:40'), completedBy: 'pt-a' },
+    { id: 'tsk-007', label: 'Do the AVS teach-back with her hearing aid in and glasses on', createdAt: t('10/30 13:00') },
+    { id: 'tsk-008', label: 'Flag untreated osteoporosis to PCP Dr. Park', createdAt: t('10/30 13:00'), completedAt: t('10/30 14:25'), completedBy: 'pharm-a' },
+    { id: 'tsk-010', label: 'Book Karen a trainer-syringe enoxaparin practice', createdAt: t('10/30 13:00') },
+    { id: 'tsk-011', label: 'Check Part D coverage for enoxaparin syringes', createdAt: t('10/30 13:00'), completedAt: t('10/30 14:10'), completedBy: 'cm-a' },
+    { id: 'tsk-013', label: 'Call Riverbend to confirm the Mon 11/2 start of care', createdAt: t('10/30 13:00') },
   ],
 
   worklist: [
