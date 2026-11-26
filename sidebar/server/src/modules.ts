@@ -271,7 +271,8 @@ const ruleModules: RuleModule[] = [
     category: 'discharge',
     description: 'Every discharge task, open ones first.',
     topics: ['Discharge plan', 'After visit summary', 'Self-care instructions'],
-    build: (ctx) => card('checklist', 'Discharge checklist', [...ctx.snapshot.tasks].sort((a, b) => Number(a.completed) - Number(b.completed)).map((item) => ({ title: item.label, done: item.completed, sources: [item.id] }))),
+    // Screenshot build: in the chart's own order, rather than open tasks first
+    build: (ctx) => card('checklist', 'Discharge checklist', ctx.snapshot.tasks.map((item) => ({ title: item.label, done: item.completed, sources: [item.id] }))),
   },
   {
     id: 'follow-ups',
