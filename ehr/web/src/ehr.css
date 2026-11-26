@@ -565,12 +565,13 @@ th.io-total-col { color: #26394b; font-weight: 400; }
 .flowsheet-groups label { display: flex; align-items: center; gap: 6px; padding: 3px 2px; }
 .flowsheet-groups input { accent-color: #1f6fb2; }
 
-/* Narrow panes: stack the new two-column layouts */
+/* Narrow panes: stack the new two-column layouts (screenshot build: not the navigator, so Med Rec Review
+   stays beside its menu with the sidebar open on a small screen) */
 @container (max-width: 760px) {
-  .chart-review-body.with-preview, .results-layout, .notes-body, .orders-layout, .navigator-layout, .flowsheet-layout { grid-template-columns: 1fr; }
+  .chart-review-body.with-preview, .results-layout, .notes-body, .orders-layout, .flowsheet-layout { grid-template-columns: 1fr; }
   .composer-splitter { display: none; }
-  .chart-review-preview, .navigator-menu { position: static; max-height: none; border-left: 0; }
-  .navigator-content, .orders-list, .notes-list, .note-document { max-height: none; }
+  .chart-review-preview { position: static; max-height: none; border-left: 0; }
+  .orders-list, .notes-list, .note-document { max-height: none; }
   .flowsheet-groups { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--color-divider); }
 }
 
