@@ -655,22 +655,12 @@ OPEN: Enoxaparin return demonstration by daughter (she watched the 09:00 dose; w
   ],
 
   tasks: [
-    { id: 'tsk-001', label: 'Stairs trial with PT (12 stairs, contact guard)', createdAt: t('10/30 13:00'), completedAt: t('10/31 09:15'), completedBy: 'pt-a' },
-    { id: 'tsk-002', label: 'AM Hgb stable before discharge', createdAt: t('10/30 13:00'), completedAt: t('10/31 06:45'), completedBy: 'nurse-b' },
-    { id: 'tsk-003', label: 'Pain controlled for 24 h on oral regimen', createdAt: t('10/30 13:00'), completedAt: t('10/31 08:00'), completedBy: 'nurse-a' },
     { id: 'tsk-004', label: 'Hip precautions and car transfer teach-back with patient and daughter', createdAt: t('10/30 13:00'), completedAt: t('10/31 09:30'), completedBy: 'pt-a' },
-    { id: 'tsk-005', label: 'Front-wheeled walker at bedside', createdAt: t('10/30 13:00'), completedAt: t('10/31 08:30'), completedBy: 'cm-a' },
-    { id: 'tsk-006', label: '3-in-1 commode home delivery window confirmed', createdAt: t('10/30 13:00') },
     { id: 'tsk-007', label: 'Home health start of care confirmed (Mon 11/2)', createdAt: t('10/30 13:00') },
     { id: 'tsk-008', label: 'Medication reconciliation complete (pharmacist reviewed)', createdAt: t('10/30 13:00'), completedAt: t('10/31 10:05'), completedBy: 'pharm-a' },
-    { id: 'tsk-009', label: 'Discharge prescriptions to meds-to-beds pharmacy', createdAt: t('10/30 13:00'), completedAt: t('10/31 10:25'), completedBy: 'nurse-a' },
     { id: 'tsk-010', label: 'Enoxaparin injection return demonstration by daughter', createdAt: t('10/30 13:00') },
     { id: 'tsk-011', label: 'Orthopedics follow-up booked (11/10)', createdAt: t('10/30 13:00'), completedAt: t('10/31 09:40'), completedBy: 'cm-a' },
-    { id: 'tsk-012', label: 'PCP follow-up scheduled by 11/6', createdAt: t('10/30 13:00') },
     { id: 'tsk-013', label: 'After-visit summary reviewed with teach-back', createdAt: t('10/30 13:00') },
-    { id: 'tsk-014', label: 'Handoff to home health and PCP', createdAt: t('10/30 13:00') },
-    { id: 'tsk-015', label: 'Belongings inventory', createdAt: t('10/30 13:00') },
-    { id: 'tsk-016', label: 'Transport home arranged (daughter driving)', createdAt: t('10/30 13:00'), completedAt: t('10/31 08:15'), completedBy: 'nurse-a' },
   ],
 
   worklist: [

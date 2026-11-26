@@ -1,5 +1,5 @@
 import { CircleHelp, Cigarette, ClipboardList, Edit3, FileText, HeartPulse, LogOut, Mail, Play, Printer, Scissors, Share2, Stethoscope, UserRound, Link2, Syringe, Bell, ListChecks, Pill, CalendarDays, Clock } from 'lucide-react';
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { PatientChart } from '@app/contracts';
 import { groupBy, nameOf, sig, type ViewProps } from '../chartData';
 import { formatDateTime, formatDay, formatShort } from '../format';
@@ -145,8 +145,12 @@ export function Navigators(props: ViewProps) {
   // Screenshot build: Discharge opens at Med Rec Review
   const [current, setCurrent] = useState<string | null>(subtab === 'Discharge' ? 'Med Rec Review' : null);
   const idOf = (item: NavItem) => `nav-${subtab}-${item.menu}`.replace(/[^\w-]/g, '-');
+  // Only the sections pane scrolls (scrollIntoView would scroll the page and its sub-tab bar too)
+  const content = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (subtab === 'Discharge') document.getElementById(idOf({ menu: 'Med Rec Review' } as NavItem))?.scrollIntoView({ block: 'start' });
+    const pane = content.current, section = document.getElementById(idOf({ menu: 'Med Rec Review' } as NavItem));
+    if (subtab !== 'Discharge' || !pane || !section) return;
+    pane.scrollTop += section.getBoundingClientRect().top - pane.getBoundingClientRect().top - parseFloat(getComputedStyle(pane).paddingTop);
   }, [subtab]);
   const jump = (item: NavItem) => { setCurrent(item.menu); document.getElementById(idOf(item))?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const selected = current ?? groups[0]?.items[0]?.menu;
@@ -159,7 +163,7 @@ export function Navigators(props: ViewProps) {
           {group.items.map((item) => <button key={item.menu} className={item.menu === selected ? 'nav-menu-item nav-current' : 'nav-menu-item'} onClick={() => jump(item)} title={item.title}>{item.menu}</button>)}
         </div>)}
       </nav>
-      <div className="navigator-content">
+      <div className="navigator-content" ref={content}>
         {groups.flatMap((group) => group.items).map((item) => <EpicSection key={item.menu} id={idOf(item)} title={item.title} accent={item.accent} icon={item.icon} editable={item.editable} refresh={item.refresh} collapsible={item.collapsible}>{item.body}</EpicSection>)}
       </div>
     </div>
