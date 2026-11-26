@@ -1,5 +1,5 @@
 import { CircleHelp, Cigarette, ClipboardList, Edit3, FileText, HeartPulse, LogOut, Mail, Play, Printer, Scissors, Share2, Stethoscope, UserRound, Link2, Syringe, Bell, ListChecks, Pill, CalendarDays, Clock } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 import type { PatientChart } from '@app/contracts';
 import { groupBy, nameOf, sig, type ViewProps } from '../chartData';
 import { formatDateTime, formatDay, formatShort } from '../format';
@@ -142,8 +142,12 @@ const builders: Record<string, (props: ViewProps) => NavGroup[]> = { Admission: 
 export function Navigators(props: ViewProps) {
   const { subtab } = props;
   const groups = (builders[subtab] ?? admissionGroups)(props);
-  const [current, setCurrent] = useState<string | null>(null);
+  // Screenshot build: Discharge opens at Med Rec Review
+  const [current, setCurrent] = useState<string | null>(subtab === 'Discharge' ? 'Med Rec Review' : null);
   const idOf = (item: NavItem) => `nav-${subtab}-${item.menu}`.replace(/[^\w-]/g, '-');
+  useLayoutEffect(() => {
+    if (subtab === 'Discharge') document.getElementById(idOf({ menu: 'Med Rec Review' } as NavItem))?.scrollIntoView({ block: 'start' });
+  }, [subtab]);
   const jump = (item: NavItem) => { setCurrent(item.menu); document.getElementById(idOf(item))?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const selected = current ?? groups[0]?.items[0]?.menu;
   return <div className="navigator-page">
