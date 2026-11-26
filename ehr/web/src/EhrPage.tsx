@@ -292,8 +292,10 @@ export function EhrPage() {
       return { ...current, [selectedId]: { ...pane, activities: [...pane.activities, 'AiDA'], active: 'AiDA', open: true, width: aidaWidth(0) } };
     });
   }, [aidaOpen, selectedId, showPatientList, aidaLocation]);
-  // Screenshot build: the sidebar is always open while a chart shows
+  // Screenshot build: the sidebar is always open while a chart shows, unless the page is loaded
+  // with ?sidebar=closed
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('sidebar') === 'closed') return;
     if (aidaState && !aidaState.open && chart && !showPatientList) openSidebar();
   }, [aida, aidaState?.open, chart, showPatientList]);
   // The launcher selects aida from inside the component: show its tab
