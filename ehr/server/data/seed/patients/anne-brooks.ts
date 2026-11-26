@@ -657,9 +657,9 @@ OPEN: Enoxaparin return demonstration by daughter (she watched the 09:00 dose; w
   tasks: [
     { id: 'tsk-017', label: 'Schedule the 12-stair PT trial for Sat morning', createdAt: t('10/30 11:15'), completedAt: t('10/30 11:15'), completedBy: 'pt-a' },
     { id: 'tsk-007', label: 'Do the AVS teach-back with her hearing aid in and glasses on', createdAt: t('10/30 13:00') },
-    { id: 'tsk-010', label: 'Book Karen a trainer-syringe enoxaparin practice', createdAt: t('10/30 13:00') },
+    { id: 'tsk-010', label: 'Book her daughter a trainer-syringe enoxaparin practice', createdAt: t('10/30 13:00') },
     { id: 'tsk-013', label: 'Call Riverbend to confirm the Mon 11/2 start of care', createdAt: t('10/30 13:00') },
-    { id: 'tsk-004', label: 'Confirm a first-floor bed at Karen’s home (12 stairs)', createdAt: t('10/30 13:00'), completedAt: t('10/30 14:40'), completedBy: 'pt-a' },
+    { id: 'tsk-004', label: 'Confirm a first-floor bed at her daughter’s home', createdAt: t('10/30 13:00'), completedAt: t('10/30 14:40'), completedBy: 'pt-a' },
     { id: 'tsk-008', label: 'Flag untreated osteoporosis to PCP Dr. Park', createdAt: t('10/30 13:00'), completedAt: t('10/30 14:25'), completedBy: 'pharm-a' },
     { id: 'tsk-011', label: 'Check Part D coverage for enoxaparin syringes', createdAt: t('10/30 13:00'), completedAt: t('10/30 14:10'), completedBy: 'cm-a' },
   ],
