@@ -151,14 +151,14 @@ async function findSource(needles: string[]): Promise<DOMRect> {
   return fallback();
 }
 
-function highlight(rect: DOMRect) {
+function highlight(rect: DOMRect, pace = 1) {
   const mark = div('reel-highlight');
   const width = Math.min(rect.width, 900);
   Object.assign(mark.style, { left: px(rect.left - 4), top: px(rect.top - 3), width: px(width + 8), height: px(rect.height + 6) });
   window.setTimeout(() => {
     mark.classList.add('reel-highlight-out');
     window.setTimeout(() => mark.remove(), 400);
-  }, 900);
+  }, 600 + 400 * pace);
 }
 
 type Chip = { el: HTMLElement; card: HTMLElement; body: HTMLElement; fact: Fact; x: number; y: number; w: number; h: number; rot: number };
@@ -197,7 +197,7 @@ async function dropChip(fact: Fact, tab: string, source: DOMRect, index: number,
   // Pops out of the highlighted row, then falls with gravity and bounces where it lands
   const fromX = clamp(source.left + 30, 12, window.innerWidth - w - 12) - x;
   const fromY = clamp(source.top + source.height / 2 - h / 2, 70, window.innerHeight - h) - y;
-  const duration = clamp(1050 * pace, 720, 1050);
+  const duration = clamp(1050 * pace, 720, 1700);
   el.animate([{ transform: `translateX(${px(fromX)})` }, { transform: `translateX(${px(fromX)})`, offset: 0.18 }, { transform: 'translateX(0)' }], { duration, easing: 'cubic-bezier(.3,.4,.4,1)' });
   await card.animate([
     { transform: `translateY(${px(fromY)}) scale(.55)`, opacity: 0 },
@@ -270,6 +270,22 @@ async function cardsReady() {
   }, 600_000);
 }
 
+// Scrolls the sidebar to top over ms, easing in and out
+function scrollSidebar(scroller: HTMLElement, top: number, ms: number) {
+  const from = scroller.scrollTop;
+  const to = clamp(top, 0, scroller.scrollHeight - scroller.clientHeight);
+  const start = performance.now();
+  return new Promise<void>((resolve) => {
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      scroller.scrollTop = from + (to - from) * (0.5 - Math.cos(Math.PI * t) / 2);
+      if (t < 1) requestAnimationFrame(step);
+      else resolve();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
 const flightMs = 720;
 async function fly(chip: Chip, to: DOMRect, delay: number) {
   const duration = flightMs;
@@ -308,10 +324,10 @@ async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) 
       const rect = card.getBoundingClientRect();
       const by = rect.height > view.height - 40 ? rect.top - view.top - 16 : rect.bottom > view.bottom - 16 ? rect.bottom - view.bottom + 24 : 0;
       if (by > 0) {
-        // Waits for cards still flying to the modules above to land, or they'd miss them
-        await sleep(landed - performance.now());
-        scroller.scrollBy({ top: by, behavior: 'smooth' });
-        await sleep(350);
+        // Holds on the modules just built before moving on
+        await sleep(landed + 750 - performance.now());
+        await scrollSidebar(scroller, scroller.scrollTop + by, clamp(by * 1.6, 600, 1100));
+        await sleep(120);
         card = cardEl(module.id) ?? card;
       }
     }
@@ -329,11 +345,18 @@ async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) 
     await sleep(260 + (module.chips.length - 1) * 120);
   }
   await Promise.all(flying);
-  await sleep(900);
-  scroller?.scrollTo({ top: 0, behavior: 'smooth' });
-  await sleep(1200);
   cards.done();
+  if (!scroller) return;
+  // Back to the top, then a slow scroll down through everything that was built
+  await sleep(900);
+  await scrollSidebar(scroller, 0, 1400);
+  await sleep(1300);
+  const length = scroller.scrollHeight - scroller.clientHeight;
+  await scrollSidebar(scroller, length, clamp(length * 9, 5000, 14_000));
 }
+
+// Matches the slide-in in reel.css
+const slideMs = 1700;
 
 async function run() {
   const cursor = new Cursor();
@@ -342,29 +365,30 @@ async function run() {
   await cursor.click(row, 1.1, row, 0.08);
   await waitFor(() => centerTab('Summary'));
   await sleep(900);
-  let pace = 1;
   let index = 0;
   let tab = finalTab.activity;
   let subtab: string | undefined = finalTab.subtab;
-  for (const step of steps) {
+  for (const [stepIndex, step] of steps.entries()) {
+    const pace = 1.7 * (0.62 / 1.7) ** (stepIndex / Math.max(1, steps.length - 1));
     if (step.tab !== tab) {
-      await cursor.click(await waitFor(() => centerTab(step.tab)), pace);
+      await cursor.click(await waitFor(() => centerTab(step.tab)), Math.min(pace, 1.25));
       tab = step.tab;
       subtab = undefined;
     }
     if (step.subtab && step.subtab !== subtab) {
-      await cursor.click(await waitFor(() => subTab(step.subtab!)), pace);
+      await cursor.click(await waitFor(() => subTab(step.subtab!)), Math.min(pace, 1.25));
       subtab = step.subtab;
     }
     await sleep(380 * pace);
     for (const fact of step.facts) {
       const source = await findSource(fact.find);
-      highlight(source);
-      await sleep(260 * pace);
+      highlight(source, pace);
+      await sleep(300 * pace);
       void dropChip(fact, step.subtab ? `${step.tab} · ${step.subtab}` : step.tab, source, index++, pace);
-      await sleep(260 * pace);
+      await sleep(300 * pace);
     }
-    pace = Math.max(0.55, pace * 0.86);
+    // Lets the first cards finish falling before moving on
+    await sleep(Math.max(0, pace - 1) * 900);
   }
   // Back to the Summary overview, where AiDA opens
   await sleep(500);
@@ -380,9 +404,10 @@ async function run() {
   await cursor.press();
   const cards = hideAidaCards();
   host.shadowRoot!.querySelector('button')!.click();
+  const slid = performance.now() + slideMs;
   void cursor.moveTo(window.innerWidth * 0.42, window.innerHeight * 0.5, 1.4).then(() => cursor.hide());
   const root = await cardsReady();
-  await sleep(300);
+  await sleep(Math.max(300, slid - performance.now()));
   await swoop(root, cards);
 }
 
