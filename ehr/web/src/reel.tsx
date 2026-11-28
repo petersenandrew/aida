@@ -499,11 +499,11 @@ async function flyText(from: HTMLElement, to: HTMLElement, land: () => void) {
 // AiDA's own loading orbits, large, over the sidebar's card area, with what it's doing in big text.
 // Lives in the sidebar's shadow root so the component's orbit animation applies.
 const loaderStyle = `
-.reel-loader{position:fixed;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:64px;padding:0 32px;box-sizing:border-box;background:linear-gradient(180deg,#fff 0%,#f6f0fc 100%);text-align:center}
-.reel-loader .loading-orbits{scale:1.7}
-.reel-loader-text{display:flex;flex-direction:column;gap:14px;max-width:560px}
-.reel-loader h3{margin:0;color:#7500c0;font:700 clamp(26px,2.3vw,40px)/1.15 Rajdhani,sans-serif}
-.reel-loader p{margin:0;color:#6b5a7e;font:500 clamp(15px,1.15vw,20px)/1.35 Barlow,sans-serif}
+.reel-loader{position:fixed;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;padding:0 32px;box-sizing:border-box;background:linear-gradient(180deg,#fff 0%,#f6f0fc 100%);text-align:center}
+.reel-loader .loading-orbits{scale:.9}
+.reel-loader-text{display:flex;flex-direction:column;gap:16px;max-width:600px}
+.reel-loader h3{margin:0;color:#7500c0;font:700 clamp(32px,3vw,54px)/1.1 Rajdhani,sans-serif}
+.reel-loader p{margin:0;color:#6b5a7e;font:500 clamp(17px,1.4vw,24px)/1.35 Barlow,sans-serif}
 `;
 async function aidaLoader(root: ShadowRoot) {
   const area = root.querySelector<HTMLElement>('.card-scroll');
@@ -741,10 +741,10 @@ async function run() {
   await sleep(Math.max(300, slid - performance.now()));
   // AiDA works out where Anne is in her stay, then what matters at that point, on this tab
   const loader = await aidaLoader(root);
-  await loader?.phase(`Working out where ${patient.name} is in her stay`, 'Reading her chart across the EHR');
+  await loader?.phase(`Understanding ${patient.name}'s stay`, 'Reading across her chart');
   await fillHeader(root, cards);
   const stage = root.querySelector(headerParts.stage)?.textContent?.trim().toLowerCase() || 'this stage';
-  await loader?.phase(`Choosing what matters for her ${stage === 'admitted' ? 'admission' : stage}, right now`, `Fitted to this stage and to ${finalTab.activity} › ${finalTab.subtab}`);
+  await loader?.phase('Choosing what matters now', `For her ${stage === 'admitted' ? 'admission' : stage}, on ${finalTab.activity} › ${finalTab.subtab}`);
   await sleep(2200);
   await loader?.done();
   await swoop(root, cards);
