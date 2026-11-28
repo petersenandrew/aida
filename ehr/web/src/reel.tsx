@@ -589,6 +589,13 @@ async function aidaLoader(root: ShadowRoot) {
       text.querySelector('p')!.textContent = detail;
       await text.animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).finished;
     },
+    // Centers the orbs and text in the top `visible` px of the card area (in the sidebar's own scale)
+    fitTo(visible: number) {
+      const height = loader.getBoundingClientRect().height / (zoomTransform ? zoomLevel : 1);
+      loader.style.transition = `padding-bottom ${zoomMs}ms cubic-bezier(.65,0,.25,1)`;
+      loader.style.paddingBottom = px(Math.max(0, height - visible));
+    },
+    top: () => loader.getBoundingClientRect().top,
     async done() {
       await loader.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '1.04' }], { duration: 450, easing: 'ease-in', fill: 'forwards' }).finished;
       loader.remove();
@@ -677,6 +684,60 @@ async function fly(chip: Chip, to: DOMRect, delay: number) {
   chip.el.remove();
 }
 
+// Zooms the whole EHR in on the sidebar: scaled about its top-left corner, then moved so the
+// sidebar's right edge meets the screen's and its top sits at the top. The browser draws the zoomed
+// page at full resolution, so text stays sharp. Returns where the sidebar's left edge lands.
+const zoomLevel = 1.4;
+let zoomTransform = '';
+const zoomMs = 1400;
+type Zoom = { x: number; y: number; sidebarLeft: number };
+function planZoom(): Zoom | null {
+  const pane = document.querySelector<HTMLElement>('.compare-pane');
+  if (!pane) return null;
+  const rect = pane.getBoundingClientRect();
+  const x = window.innerWidth - zoomLevel * rect.right;
+  const y = -zoomLevel * Math.max(0, rect.top - 4);
+  return { x, y, sidebarLeft: x + zoomLevel * rect.left };
+}
+async function zoomToSidebar(zoom: Zoom) {
+  const app = document.querySelector<HTMLElement>('.hyperspace');
+  if (!app) return;
+  zoomTransform = `translate(${px(zoom.x)}, ${px(zoom.y)}) scale(${zoomLevel})`;
+  app.style.transformOrigin = '0 0';
+  // Set first, so the page stays zoomed once the animation ends (and is redrawn sharp)
+  app.style.transform = zoomTransform;
+  await app.animate([{ transform: 'none' }, { transform: zoomTransform }], { duration: zoomMs, easing: 'cubic-bezier(.65,0,.25,1)' }).finished;
+}
+async function zoomOut() {
+  const app = document.querySelector<HTMLElement>('.hyperspace');
+  if (!app || !zoomTransform) return;
+  app.style.transform = '';
+  await app.animate([{ transform: zoomTransform }, { transform: 'none' }], { duration: 1100, easing: 'cubic-bezier(.65,0,.25,1)' }).finished;
+  zoomTransform = '';
+}
+
+// Gathers the fallen cards into a loose pile left of the zoomed sidebar, so they stay in frame
+function gatherPile(sidebarLeft: number) {
+  if (!pile.length) return;
+  const w = Math.max(...pile.map((chip) => chip.w));
+  const h = Math.max(...pile.map((chip) => chip.h));
+  const room = Math.max(w, sidebarLeft - 28);
+  const columns = clamp(Math.floor((room - 16) / (w * 0.8)), 1, 3);
+  const rows = Math.ceil(pile.length / columns);
+  const across = columns > 1 ? (room - 16 - w) / (columns - 1) : 0;
+  const down = rows > 1 ? Math.min(h * 0.95, (window.innerHeight - 28 - h) / (rows - 1)) : 0;
+  pile.forEach((chip, index) => {
+    const column = index % columns;
+    const row = Math.floor(index / columns);
+    const x = 16 + column * across + ((index * 23) % 17) - 8;
+    const y = 20 + row * down + ((index * 31) % 13) - 6;
+    chip.el.animate([{ left: px(chip.x), top: px(chip.y) }, { left: px(x), top: px(y) }], { duration: zoomMs, delay: index * 40, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'backwards' });
+    chip.x = x;
+    chip.y = y;
+    Object.assign(chip.el.style, { left: px(x), top: px(y) });
+  });
+}
+
 async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) {
   const scroller = root.querySelector<HTMLElement>('.card-scroll');
   const cardEl = (id: string) => root.querySelector<HTMLElement>(`article.card[data-card-id="${CSS.escape(id)}"]`);
@@ -693,7 +754,7 @@ async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) 
     if (!card) continue;
     // Brings the module into view, scrolling as little as needed
     if (scroller) {
-      const view = scroller.getBoundingClientRect();
+      const view = visibleRect(scroller);
       const rect = card.getBoundingClientRect();
       const by = rect.height > view.height - 40 ? rect.top - view.top - 16 : rect.bottom > view.bottom - 16 ? rect.bottom - view.bottom + 24 : 0;
       if (by > 0) {
@@ -809,15 +870,26 @@ async function run() {
   await loader?.phase(`Understanding ${patient.name}'s stay`, 'Reading across her chart');
   await fillHeader(root, cards);
   const stage = root.querySelector(headerParts.stage)?.textContent?.trim().toLowerCase() || 'this stage';
+  // Zooms in on the sidebar, gathering the fallen cards beside it and keeping the loader on screen
+  const zoom = planZoom();
+  let zooming: Promise<void> = Promise.resolve();
+  if (zoom) {
+    if (loader) loader.fitTo((window.innerHeight - (zoom.y + zoomLevel * loader.top())) / zoomLevel);
+    gatherPile(zoom.sidebarLeft);
+    zooming = zoomToSidebar(zoom);
+  }
   await loader?.phase('Choosing what matters now', `For her ${stage === 'admitted' ? 'admission' : stage}, on ${finalTab.activity} › ${finalTab.subtab}`);
-  await sleep(2200);
+  await zooming;
+  await sleep(1800);
   await loader?.done();
   scene();
   await swoop(root, cards);
   scene();
   // Log out: the press only (the EHR's own button shows a "disabled in the demo" notice), then the
   // screen fades out
-  await sleep(700);
+  await sleep(500);
+  await zoomOut();
+  await sleep(300);
   const logOut = byText('.global-toolbar button', 'Log Out');
   if (!logOut) return;
   const out = logOut.getBoundingClientRect();

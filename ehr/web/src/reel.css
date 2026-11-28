@@ -70,3 +70,6 @@
 
 /* Shown while → fast-forwards to the next scene */
 .reel-skip { position: fixed; left: 16px; bottom: 16px; z-index: 10040; padding: 8px 14px; border-radius: 999px; background: #1d1530e6; color: #fff; font: 600 13px/1 system-ui, sans-serif; pointer-events: none; }
+
+/* The zoomed page runs past the window; no scrollbars for it */
+.reel-mode, .reel-mode body { overflow: hidden; }
