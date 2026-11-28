@@ -210,15 +210,21 @@ async function dropChip(fact: Fact, tab: string, source: DOMRect, index: number,
   for (const other of pile) if (other !== chip && Math.abs(other.x - x) < w * 0.75) other.card.animate([{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 0' }], { duration: 180 });
 }
 
-function spotlight(target: HTMLElement) {
-  const rect = target.getBoundingClientRect();
-  const dim = div('reel-dim');
-  dim.style.setProperty('--spot-x', px(rect.left + rect.width / 2));
-  dim.style.setProperty('--spot-y', px(rect.top + rect.height / 2));
-  return () => {
-    dim.classList.add('reel-dim-out');
-    window.setTimeout(() => dim.remove(), 500);
-  };
+// Shot 5A: Anne's call light goes on. A large alert drops in at the top right, the frame freezes
+// behind it, and the alert pulses before both clear.
+async function callLight(holdMs = 2600) {
+  const alert = div('reel-call');
+  alert.innerHTML = `<div class="reel-call-light"><span></span><span></span><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/></svg></div><div class="reel-call-text"><span class="reel-call-kind">Call light</span><strong>412A</strong><span class="reel-call-name">Brooks, Anne</span></div>`;
+  await sleep(320);
+  const freeze = div('reel-freeze');
+  div('reel-flash');
+  await sleep(holdMs);
+  alert.classList.add('reel-call-out');
+  freeze.classList.add('reel-freeze-out');
+  await sleep(420);
+  alert.remove();
+  freeze.remove();
+  document.querySelectorAll('.reel-flash').forEach((flash) => flash.remove());
 }
 
 // Keeps the aida cards hidden until a card lands on them, from the moment the panel is on the page
@@ -364,17 +370,16 @@ async function run() {
   await sleep(500);
   await cursor.click(await waitFor(() => centerTab(finalTab.activity)), 0.9);
   await cursor.click(await waitFor(() => subTab(finalTab.subtab)), 0.9);
-  await sleep(500);
+  await sleep(450);
+  await callLight();
+  await sleep(250);
   const host = await waitFor(launcherHost);
-  const undim = spotlight(host);
-  await sleep(900);
   const rect = host.getBoundingClientRect();
-  await cursor.moveTo(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.2);
-  await sleep(150);
+  await cursor.moveTo(rect.left + rect.width / 2, rect.top + rect.height / 2, 0.9);
+  await sleep(120);
   await cursor.press();
   const cards = hideAidaCards();
   host.shadowRoot!.querySelector('button')!.click();
-  undim();
   void cursor.moveTo(window.innerWidth * 0.42, window.innerHeight * 0.5, 1.4).then(() => cursor.hide());
   const root = await cardsReady();
   await sleep(300);
