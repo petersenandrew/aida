@@ -67,3 +67,6 @@
 
 /* The end: the nurse logs out and the screen fades out */
 .reel-logout { position: fixed; inset: 0; z-index: 10030; background: #000; pointer-events: none; animation: reel-fade-in 1.1s ease-in both; }
+
+/* Shown while → fast-forwards to the next scene */
+.reel-skip { position: fixed; left: 16px; bottom: 16px; z-index: 10040; padding: 8px 14px; border-radius: 999px; background: #1d1530e6; color: #fff; font: 600 13px/1 system-ui, sans-serif; pointer-events: none; }

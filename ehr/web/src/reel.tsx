@@ -44,7 +44,48 @@ const steps: Step[] = [
   { tab: 'Summary', subtab: 'Flowsheet Overview', facts: [{ find: ['BP (cuff)', 'SpO2', 'Heart Rate'], text: ['BP 120/64', 'SpO2 95% on 2 L', 'HR 84'], module: ['vital'], category: 'clinical' }] },
 ];
 
-const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+// Reel time: runs at `speed` × real time, so → can fast-forward through a scene. Everything timed in
+// the reel (sleeps, delayed calls, scrolling, every animation on the page) follows it.
+let speed = 1;
+let mark = { real: performance.now(), reel: 0 };
+const clock = () => mark.reel + (performance.now() - mark.real) * speed;
+const skipSpeed = 40;
+let skipBadge: HTMLElement | null = null;
+const animations = () => [...document.getAnimations(), ...(aidaRoot()?.getAnimations() ?? [])];
+function setSpeed(next: number) {
+  mark = { real: performance.now(), reel: clock() };
+  speed = next;
+  animations().forEach((animation) => { animation.playbackRate = next; });
+  skipBadge?.remove();
+  skipBadge = null;
+  if (next === 1) return;
+  skipBadge = div('reel-skip');
+  skipBadge.textContent = `⏩ Scene ${skipTo}`;
+  // Animations that start while skipping are sped up too
+  const sync = () => {
+    if (speed !== next) return;
+    animations().forEach((animation) => { if (animation.playbackRate !== next) animation.playbackRate = next; });
+    requestAnimationFrame(sync);
+  };
+  sync();
+}
+// Scenes are numbered from 1 in the order the reel reaches them; → plays fast to the next one
+let sceneIndex = 0;
+let skipTo = 0;
+function scene() {
+  sceneIndex += 1;
+  if (speed !== 1 && sceneIndex >= skipTo) setSpeed(1);
+}
+function skipForward() {
+  skipTo = Math.max(skipTo, sceneIndex) + 1;
+  setSpeed(skipSpeed);
+}
+// Waits ms of reel time, ending early if the reel speeds up meanwhile
+async function sleep(ms: number) {
+  const end = clock() + ms;
+  while (clock() < end) await new Promise((resolve) => window.setTimeout(resolve, Math.min(40, (end - clock()) / speed)));
+}
+const later = (callback: () => void, ms: number) => void sleep(ms).then(callback);
 async function waitFor<T>(get: () => T | null | undefined | false, timeout = 15_000): Promise<T> {
   const start = performance.now();
   for (;;) {
@@ -78,7 +119,7 @@ function aidaRoot() {
 let audio: AudioContext | null = null;
 // A mouse click: a sharp press, then a softer release
 function clickSound(loudness = 1) {
-  if (!audio) return;
+  if (!audio || speed !== 1) return;
   const ctx = audio;
   const tick = (at: number, volume: number, frequency: number) => {
     const length = Math.round(ctx.sampleRate * 0.025);
@@ -101,7 +142,7 @@ function clickSound(loudness = 1) {
 }
 // A swish of air: noise swept up then down through a band-pass filter
 function swishSound() {
-  if (!audio) return;
+  if (!audio || speed !== 1) return;
   const ctx = audio;
   const seconds = 0.45;
   const buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * seconds), ctx.sampleRate);
@@ -125,7 +166,7 @@ function swishSound() {
 }
 // A card snapping into place: one clean, crisp click (a bright tick over a short, solid body)
 function dockSound() {
-  if (!audio) return;
+  if (!audio || speed !== 1) return;
   const ctx = audio;
   const now = ctx.currentTime;
   const blip = (frequency: number, end: number, volume: number, seconds: number) => {
@@ -145,7 +186,7 @@ function dockSound() {
 }
 // A nurse call bell: a soft two-tone chime
 function callSound() {
-  if (!audio) return;
+  if (!audio || speed !== 1) return;
   const ctx = audio;
   const tone = (at: number, frequency: number) => {
     for (const [multiple, volume] of [[1, 0.28], [2, 0.07], [3, 0.03]]) {
@@ -242,7 +283,7 @@ async function findRow(needles: string[]): Promise<HTMLElement | null> {
     const rect = row.getBoundingClientRect();
     const view = visibleRect(row);
     if (view.height < rect.height - 2 || rect.top < 80 || rect.bottom > window.innerHeight - 20) {
-      row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      row.scrollIntoView({ block: 'center', behavior: speed === 1 ? 'smooth' : 'instant' });
       await settled(row);
     }
     return row;
@@ -386,7 +427,7 @@ async function dropChip(fact: Fact, tab: string, source: DOMRect, index: number,
 
 // As the sidebar slides in, its edge shoves the cards in its way to the left, tilting them
 function pushPile(ms: number) {
-  const end = performance.now() + ms;
+  const end = clock() + ms;
   const step = () => {
     const pane = document.querySelector('.compare-pane');
     if (pane) {
@@ -400,7 +441,7 @@ function pushPile(ms: number) {
         chip.card.style.transform = `rotate(${chip.rot}deg)`;
       }
     }
-    if (performance.now() < end) requestAnimationFrame(step);
+    if (clock() < end) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
@@ -410,8 +451,8 @@ function pushPile(ms: number) {
 async function callLight(holdMs = 4200) {
   const alert = div('reel-call');
   callSound();
-  window.setTimeout(callSound, 1500);
-  window.setTimeout(callSound, 3000);
+  later(callSound, 1500);
+  later(callSound, 3000);
   alert.innerHTML = `<div class="reel-call-light"><span></span><span></span><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/></svg></div><div class="reel-call-text"><span class="reel-call-kind">Call light</span><strong>412A</strong><span class="reel-call-name">Brooks, Anne</span></div>`;
   await sleep(320);
   const freeze = div('reel-freeze');
@@ -442,7 +483,7 @@ const headerSources: Record<string, () => HTMLElement | null | undefined> = {
 async function fillHeader(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) {
   const stage = root.querySelector<HTMLElement>(headerParts.stage);
   const thinking = stage ? think(stage) : null;
-  const started = performance.now();
+  const started = clock();
   const clears: (() => void)[] = [];
   const flights: Promise<void>[] = [];
   for (const key of Object.keys(headerSources)) {
@@ -459,7 +500,7 @@ async function fillHeader(root: ShadowRoot, cards: ReturnType<typeof hideAidaCar
   }
   await Promise.all(flights);
   clears.forEach((clear) => clear());
-  await sleep(Math.max(400, 2600 - (performance.now() - started)));
+  await sleep(Math.max(400, 2600 - (clock() - started)));
   await thinking?.();
   cards.reveal('stage');
   await sleep(450);
@@ -585,10 +626,10 @@ async function cardsReady() {
 function scrollSidebar(scroller: HTMLElement, top: number, ms: number) {
   const from = scroller.scrollTop;
   const to = clamp(top, 0, scroller.scrollHeight - scroller.clientHeight);
-  const start = performance.now();
+  const start = clock();
   return new Promise<void>((resolve) => {
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / ms);
+    const step = () => {
+      const t = Math.min(1, (clock() - start) / ms);
       scroller.scrollTop = from + (to - from) * (0.5 - Math.cos(Math.PI * t) / 2);
       if (t < 1) requestAnimationFrame(step);
       else resolve();
@@ -600,8 +641,8 @@ function scrollSidebar(scroller: HTMLElement, top: number, ms: number) {
 const flightMs = 720;
 async function fly(chip: Chip, to: DOMRect, delay: number) {
   const duration = flightMs;
-  window.setTimeout(swishSound, delay);
-  window.setTimeout(dockSound, delay + duration - 40);
+  later(swishSound, delay);
+  later(dockSound, delay + duration - 40);
   const timing = { duration, delay, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'forwards' as const };
   const lift = Math.min(chip.y, to.top) - 90;
   chip.el.style.zIndex = '10003';
@@ -638,7 +679,7 @@ async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) 
       const by = rect.height > view.height - 40 ? rect.top - view.top - 16 : rect.bottom > view.bottom - 16 ? rect.bottom - view.bottom + 24 : 0;
       if (by > 0) {
         // Holds on the modules just built before moving on
-        await sleep(landed + 750 - performance.now());
+        await sleep(landed + 750 - clock());
         await scrollSidebar(scroller, scroller.scrollTop + by, clamp(by * 1.6, 600, 1100));
         await sleep(120);
         card = cardEl(module.id) ?? card;
@@ -651,15 +692,16 @@ async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) 
     }
     const target = card.getBoundingClientRect();
     flying.push(...module.chips.map((chip, index) => fly(chip, target, index * 120)));
-    landed = performance.now() + flightMs + (module.chips.length - 1) * 120;
+    landed = clock() + flightMs + (module.chips.length - 1) * 120;
     // The module pops in as its first card lands; the next module's cards are already on their way
     const id = module.id;
-    window.setTimeout(() => cards.reveal(id), 560);
+    later(() => cards.reveal(id), 560);
     await sleep(260 + (module.chips.length - 1) * 120);
   }
   await Promise.all(flying);
   cards.done();
   if (!scroller) return;
+  scene();
   // Back to the top, then a slow scroll down through everything that was built
   await sleep(900);
   await scrollSidebar(scroller, 0, 1400);
@@ -682,6 +724,7 @@ async function run() {
   let tab = finalTab.activity;
   let subtab: string | undefined = finalTab.subtab;
   for (const [stepIndex, step] of steps.entries()) {
+    scene();
     const pace = 1.3 * (0.5 / 1.3) ** (stepIndex / Math.max(1, steps.length - 1));
     if (step.tab !== tab) {
       await cursor.click(await waitFor(() => centerTab(step.tab)), Math.min(pace, 1.1));
@@ -714,12 +757,13 @@ async function run() {
       await sleep(120 * pace);
       const source = nodes.length ? union(nodes.map(visibleRect)) : fallbackRect();
       void dropChip(fact, step.subtab ? `${step.tab} · ${step.subtab}` : step.tab, source, index++, pace);
-      window.setTimeout(() => clears.forEach((clear) => clear()), 220);
+      later(() => clears.forEach((clear) => clear()), 220);
       await sleep(320 * pace);
     }
     // Lets the first cards finish falling before moving on
     await sleep(Math.max(0, pace - 1) * 700);
   }
+  scene();
   // Back to the Summary overview, where AiDA opens
   await sleep(500);
   if (tab !== finalTab.activity) await cursor.click(await waitFor(() => centerTab(finalTab.activity)), 0.9);
@@ -727,6 +771,7 @@ async function run() {
   await sleep(450);
   await callLight();
   await sleep(1200);
+  scene();
   const host = await waitFor(launcherHost);
   const rect = host.getBoundingClientRect();
   await cursor.moveTo(rect.left + rect.width / 2, rect.top + rect.height / 2, 0.9);
@@ -734,12 +779,13 @@ async function run() {
   await cursor.press();
   const cards = hideAidaCards();
   host.shadowRoot!.querySelector('button')!.click();
-  const slid = performance.now() + slideMs;
+  const slid = clock() + slideMs;
   pushPile(slideMs + 300);
   void cursor.moveTo(window.innerWidth * 0.42, window.innerHeight * 0.5, 1.4).then(() => cursor.hide());
   const root = await cardsReady();
-  await sleep(Math.max(300, slid - performance.now()));
+  await sleep(Math.max(300, slid - clock()));
   // AiDA works out where Anne is in her stay, then what matters at that point, on this tab
+  scene();
   const loader = await aidaLoader(root);
   await loader?.phase(`Understanding ${patient.name}'s stay`, 'Reading across her chart');
   await fillHeader(root, cards);
@@ -747,7 +793,9 @@ async function run() {
   await loader?.phase('Choosing what matters now', `For her ${stage === 'admitted' ? 'admission' : stage}, on ${finalTab.activity} › ${finalTab.subtab}`);
   await sleep(2200);
   await loader?.done();
+  scene();
   await swoop(root, cards);
+  scene();
   // Log out: the press only (the EHR's own button shows a "disabled in the demo" notice), then the
   // screen fades out
   await sleep(700);
@@ -786,31 +834,49 @@ async function warmUp() {
   if (!response.ok || !text.includes('"event":"payload"')) throw new Error('warm-up failed');
 }
 
+const startScene = Number(new URLSearchParams(window.location.search).get('scene')) || 0;
+function play(onError: () => void) {
+  if (startScene > 0) {
+    skipTo = startScene;
+    setSpeed(skipSpeed);
+  }
+  run().catch((error: Error) => {
+    console.error(error);
+    onError();
+  });
+}
+
 export function Reel() {
   const [status, setStatus] = useState<'warming' | 'ready' | 'failed' | 'running' | 'error'>('warming');
   useEffect(() => {
     document.documentElement.classList.add('reel-mode');
     loadFonts();
     // After the page's own reset on load, which clears the sidebar server's view of the chart
-    const timer = window.setTimeout(() => void warmUp().then(() => setStatus('ready'), () => setStatus('failed')), 1500);
+    const timer = window.setTimeout(() => void warmUp().then(() => setStatus('ready'), () => setStatus('failed')).then(() => {
+      // Opened from ← : plays straight on to the scene asked for
+      if (startScene <= 0) return;
+      audio ??= new AudioContext();
+      setStatus('running');
+      play(() => setStatus('error'));
+    }), 1500);
     return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'r' || event.key === 'R') window.location.reload();
+      void audio?.resume();
+      if (event.key === 'r' || event.key === 'R') window.location.assign('?reel');
+      if (event.key === 'ArrowRight' && status === 'running') skipForward();
+      if (event.key === 'ArrowLeft') window.location.assign(`?reel&scene=${Math.max(0, sceneIndex - 1)}`);
       if (event.key !== ' ' || (status !== 'ready' && status !== 'failed')) return;
       event.preventDefault();
       audio ??= new AudioContext();
       void audio.resume();
       setStatus('running');
-      run().catch((error: Error) => {
-        console.error(error);
-        setStatus('error');
-      });
+      play(() => setStatus('error'));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [status]);
-  const label = { warming: 'Warming up AiDA…', ready: 'Ready · Space to play · R to reset', failed: 'AiDA warm-up failed · Space to play anyway', running: '', error: 'The reel stopped · R to reset' }[status];
+  const label = { warming: 'Warming up AiDA…', ready: 'Ready · Space to play · → skip a scene · ← back a scene · R to reset', failed: 'AiDA warm-up failed · Space to play anyway', running: '', error: 'The reel stopped · R to reset' }[status];
   return label ? <div className="reel-status">{label}</div> : null;
 }
