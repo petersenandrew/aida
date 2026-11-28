@@ -12,8 +12,6 @@
 .global-toolbar { display: flex; align-items: center; gap: 1px; height: 30px; padding: 0 6px; overflow: hidden; color: #17202b; font-size: 12px; background: linear-gradient(#ffffff33, #ffffff00), var(--color-toolbar-bg); }
 .global-toolbar button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 0; border-radius: 2px; background: transparent; color: inherit; white-space: nowrap; }
 .global-toolbar button:hover { background: #ffffff66; }
-.global-toolbar .stage-menu { display: inline-flex; align-items: center; gap: 4px; margin: 0 4px; white-space: nowrap; }
-.global-toolbar .stage-menu select { height: 22px; border: 1px solid #00000033; border-radius: 2px; background: #ffffffcc; color: inherit; font: inherit; }
 .global-toolbar .ehr-menu-button { margin-right: 6px; padding: 2px 8px; font-size: 16px; font-weight: 800; }
 .global-toolbar .spin-reverse { animation: spin-reverse 0.8s linear infinite; }
 @keyframes spin-reverse { to { transform: rotate(-360deg); } }
@@ -41,7 +39,6 @@
 .aida-center { position: relative; height: calc(100% - 52px); overflow: hidden; }
 .workspace-tabs .patient-tab { justify-content: space-between; min-width: 170px; }
 .workspace-tabs .patient-tab > span:first-child { display: inline-flex; align-items: center; gap: 5px; }
-.tab-stage { padding: 0 5px; border-radius: 8px; background: #dde6ef; color: #3e4f61; font-size: 10px; font-weight: 600; }
 .workspace-tab-close { display: inline-flex; margin-left: 10px; color: #8a96a3; }
 .workspace-tab-close:hover { color: #c44747; }
 .workspace-tabs .status-pill { gap: 4px; height: 21px; padding: 0 10px; border-color: #8fbedd; border-radius: 999px; background: #fff; }
@@ -575,8 +572,6 @@ th.io-total-col { color: #26394b; font-weight: 400; }
 }
 
 /* Demo mode: everything off the demo path is grayed out and can't be clicked */
-.global-toolbar .demo-toggle-on { background: var(--color-primary); color: var(--color-text-on-accent); }
-.global-toolbar .demo-toggle-on:hover { background: var(--color-primary-hover); }
 .demo-mode .global-toolbar > button:not(.demo-toggle),
 .demo-mode .workspace-tabs > *:not(.aida-launcher),
 .demo-mode .user-avatar,
