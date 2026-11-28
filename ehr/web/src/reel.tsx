@@ -460,7 +460,8 @@ function pushPile(ms: number) {
         chip.card.style.transform = `rotate(${chip.rot}deg)`;
       }
     }
-    if (clock() < end) requestAnimationFrame(step);
+    // Until the slide-in has finished, however fast the reel is running
+    if (clock() < end || pane?.getAnimations().some((animation) => animation.playState === 'running')) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
@@ -497,12 +498,8 @@ const headerSources: Record<string, () => HTMLElement | null | undefined> = {
   mrn: () => document.querySelector<HTMLElement>('.storyboard .mrn'),
 };
 
-// Circles the name and MRN in the EHR's patient panel and flies copies into the sidebar header,
-// while the stage spot thinks, then shows the stage
+// Circles the name and MRN in the EHR's patient panel and flies copies into the sidebar header
 async function fillHeader(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) {
-  const stage = root.querySelector<HTMLElement>(headerParts.stage);
-  const thinking = stage ? think(stage) : null;
-  const started = clock();
   const clears: (() => void)[] = [];
   const flights: Promise<void>[] = [];
   for (const key of Object.keys(headerSources)) {
@@ -519,21 +516,26 @@ async function fillHeader(root: ShadowRoot, cards: ReturnType<typeof hideAidaCar
   }
   await Promise.all(flights);
   clears.forEach((clear) => clear());
-  await sleep(Math.max(400, 2600 - (clock() - started)));
-  await thinking?.();
-  cards.reveal('stage');
-  await sleep(450);
 }
 
 // "Identifying care stage" with bouncing dots where the stage goes; returns a function that clears it
 function think(stage: HTMLElement) {
-  const rect = stage.getBoundingClientRect();
   const label = div('reel-thinking');
   label.innerHTML = 'Identifying care stage<span></span><span></span><span></span>';
-  label.style.fontSize = getComputedStyle(stage).fontSize;
-  Object.assign(label.style, { right: px(window.innerWidth - rect.right), top: px(rect.top + rect.height / 2) });
+  const size = parseFloat(getComputedStyle(stage).fontSize);
+  let frame = 0;
+  // Follows the stage spot, at its size, through the zoom
+  const place = () => {
+    const rect = stage.getBoundingClientRect();
+    const scale = stage.offsetWidth ? rect.width / stage.offsetWidth : 1;
+    label.style.fontSize = `${size * scale}px`;
+    Object.assign(label.style, { right: px(window.innerWidth - rect.right), top: px(rect.top + rect.height / 2) });
+    frame = requestAnimationFrame(place);
+  };
+  place();
   return async () => {
     await label.animate([{ opacity: 1 }, { opacity: 0, translate: '0 -6px' }], { duration: 220, fill: 'forwards' }).finished;
+    cancelAnimationFrame(frame);
     label.remove();
   };
 }
@@ -594,6 +596,9 @@ async function aidaLoader(root: ShadowRoot) {
       const height = loader.getBoundingClientRect().height / (zoomTransform ? zoomLevel : 1);
       loader.style.transition = `padding-bottom ${zoomMs}ms cubic-bezier(.65,0,.25,1)`;
       loader.style.paddingBottom = px(Math.max(0, height - visible));
+    },
+    unfit() {
+      loader.style.paddingBottom = '0px';
     },
     top: () => loader.getBoundingClientRect().top,
     async done() {
@@ -716,25 +721,22 @@ async function zoomOut() {
   zoomTransform = '';
 }
 
-// Gathers the fallen cards into a loose pile left of the zoomed sidebar, so they stay in frame
-function gatherPile(sidebarLeft: number) {
-  if (!pile.length) return;
-  const w = Math.max(...pile.map((chip) => chip.w));
-  const h = Math.max(...pile.map((chip) => chip.h));
-  const room = Math.max(w, sidebarLeft - 28);
-  const columns = clamp(Math.floor((room - 16) / (w * 0.8)), 1, 3);
-  const rows = Math.ceil(pile.length / columns);
-  const across = columns > 1 ? (room - 16 - w) / (columns - 1) : 0;
-  const down = rows > 1 ? Math.min(h * 0.95, (window.innerHeight - 28 - h) / (rows - 1)) : 0;
-  pile.forEach((chip, index) => {
-    const column = index % columns;
-    const row = Math.floor(index / columns);
-    const x = 16 + column * across + ((index * 23) % 17) - 8;
-    const y = 20 + row * down + ((index * 31) % 13) - 6;
-    chip.el.animate([{ left: px(chip.x), top: px(chip.y) }, { left: px(x), top: px(y) }], { duration: zoomMs, delay: index * 40, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'backwards' });
-    chip.x = x;
-    chip.y = y;
-    Object.assign(chip.el.style, { left: px(x), top: px(y) });
+// The fallen cards fade and drop back while zoomed in, out of the way of the sidebar
+function stepAside(away: boolean) {
+  for (const chip of pile) Object.assign(chip.el.style, { transition: `opacity ${zoomMs * 0.6}ms ease, translate ${zoomMs}ms cubic-bezier(.65,0,.25,1)`, opacity: away ? '0' : '', translate: away ? '0 60px' : '' });
+}
+
+// Grays out everything but the sidebar and the cards, while the cards fly in
+function grayBackground() {
+  const pane = document.querySelector<HTMLElement>('.compare-pane')?.getBoundingClientRect();
+  if (!pane) return () => {};
+  const left = div('reel-gray');
+  Object.assign(left.style, { left: '0', top: '0', width: px(pane.left), height: '100%' });
+  const top = div('reel-gray');
+  Object.assign(top.style, { left: px(pane.left), top: '0', width: px(window.innerWidth - pane.left), height: px(pane.top) });
+  return () => [left, top].forEach((part) => {
+    part.classList.add('reel-gray-out');
+    later(() => part.remove(), 450);
   });
 }
 
@@ -868,28 +870,36 @@ async function run() {
   scene();
   const loader = await aidaLoader(root);
   await loader?.phase(`Understanding ${patient.name}'s stay`, 'Reading across her chart');
+  const stageSpot = root.querySelector<HTMLElement>(headerParts.stage);
+  const thinking = stageSpot ? think(stageSpot) : null;
   await fillHeader(root, cards);
-  const stage = root.querySelector(headerParts.stage)?.textContent?.trim().toLowerCase() || 'this stage';
-  // Zooms in on the sidebar, gathering the fallen cards beside it and keeping the loader on screen
+  // Zooms in on the sidebar to read what AiDA is working out, keeping the loader on screen
   const zoom = planZoom();
-  let zooming: Promise<void> = Promise.resolve();
   if (zoom) {
-    if (loader) loader.fitTo((window.innerHeight - (zoom.y + zoomLevel * loader.top())) / zoomLevel);
-    gatherPile(zoom.sidebarLeft);
-    zooming = zoomToSidebar(zoom);
+    loader?.fitTo((window.innerHeight - (zoom.y + zoomLevel * loader.top())) / zoomLevel);
+    stepAside(true);
+    await zoomToSidebar(zoom);
   }
+  await sleep(1300);
+  await thinking?.();
+  cards.reveal('stage');
+  await sleep(700);
+  const stage = root.querySelector(headerParts.stage)?.textContent?.trim().toLowerCase() || 'this stage';
   await loader?.phase('Choosing what matters now', `For her ${stage === 'admitted' ? 'admission' : stage}, on ${finalTab.activity} › ${finalTab.subtab}`);
-  await zooming;
-  await sleep(1800);
+  await sleep(2200);
+  loader?.unfit();
+  stepAside(false);
+  await zoomOut();
   await loader?.done();
+  const ungray = grayBackground();
   scene();
   await swoop(root, cards);
   scene();
   // Log out: the press only (the EHR's own button shows a "disabled in the demo" notice), then the
   // screen fades out
   await sleep(500);
-  await zoomOut();
-  await sleep(300);
+  ungray();
+  await sleep(450);
   const logOut = byText('.global-toolbar button', 'Log Out');
   if (!logOut) return;
   const out = logOut.getBoundingClientRect();

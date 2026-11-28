@@ -73,3 +73,7 @@
 
 /* The zoomed page runs past the window; no scrollbars for it */
 .reel-mode, .reel-mode body { overflow: hidden; }
+
+/* Everything but the sidebar and the cards, grayed while the cards fly in */
+.reel-gray { position: fixed; z-index: 9998; pointer-events: none; backdrop-filter: grayscale(1) brightness(.8); background: #1d15301f; animation: reel-fade-in .6s ease both; }
+.reel-gray-out { animation: reel-fade-out .45s ease forwards; }
