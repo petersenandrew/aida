@@ -9,7 +9,7 @@ import { composeEventSchema, workflowOf, type CardsResponse, type PayloadRecord,
 // panel in whichever pane holds the tab),
 // the open tab, source navigation and checklist writes; the sidebar server owns the data and the AI.
 
-const sidebarUrl = (import.meta.env.EHR_WEB_SIDEBAR_URL ?? 'http://localhost:3002').replace(/\/$/, '');
+export const sidebarUrl = (import.meta.env.EHR_WEB_SIDEBAR_URL ?? 'http://localhost:3002').replace(/\/$/, '');
 // The aida mark, shown on the EHR's own aida tab
 export const aidaLogoUrl = `${sidebarUrl}/aida-component/assets/ehr-logo-546-2882.png`;
 // How long the nurse stays on a tab before the sidebar regenerates for it

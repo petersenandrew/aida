@@ -1,0 +1,430 @@
+import { useEffect, useState } from 'react';
+import { sidebarUrl } from './aida';
+import './reel.css';
+
+// Sizzle reel mode. Open the EHR with ?reel (http://localhost:5173/?reel), wait for "Ready", start
+// recording and press Space. A large cursor clicks through Anne Brooks's chart; on each tab the
+// detail that matters is highlighted and drops to the bottom of the screen. Then the cursor opens
+// AiDA, the sidebar slides in, and each card flies into the sidebar module that holds it. Press R to
+// reload and run it again.
+
+export const reelMode = new URLSearchParams(window.location.search).has('reel');
+
+type Category = 'background' | 'clinical' | 'care' | 'education';
+// The aida component's category colors
+const categories: Record<Category, { ink: string; glow: string }> = {
+  background: { ink: '#DE4690', glow: '#FFE5F3' },
+  clinical: { ink: '#175190', glow: '#D5E9FF' },
+  care: { ink: '#566B32', glow: '#E5F8BF' },
+  education: { ink: '#B65537', glow: '#FFE9D7' },
+};
+
+// One detail pulled from a tab. `find` is text on that tab to highlight (the first that matches);
+// `module` holds words from the title of the sidebar module the card flies into.
+type Fact = { find: string[]; text: string; module: string[]; category: Category };
+type Step = { tab: string; subtab?: string; facts: Fact[] };
+
+const patient = { id: 'anne', row: 'Brooks' };
+// AiDA opens on this tab, so the sidebar shows Anne's summary
+const finalTab = { activity: 'Summary', subtab: 'Overview' };
+// Phase 1 (Admission, 10/27 evening): values as charted by then
+const steps: Step[] = [
+  { tab: 'Notes', facts: [{ find: ['H&P'], text: 'Fell at home: right hip fracture', module: ['surgery', 'plan'], category: 'care' }] },
+  { tab: 'Orders', facts: [
+    { find: ['Weight bearing as tolerated'], text: 'Posterior hip precautions', module: ['surgery', 'plan'], category: 'care' },
+    { find: ['Fall precautions'], text: 'High fall risk: bed alarm on', module: ['safety'], category: 'clinical' },
+  ] },
+  { tab: 'Results', facts: [{ find: ['Hemoglobin'], text: 'Hemoglobin 10.4, down from 12.1', module: ['lab'], category: 'clinical' }] },
+  { tab: 'Results', subtab: 'Imaging', facts: [{ find: ['XR right hip'], text: 'Post-op hip X-ray: satisfactory', module: ['test', 'imaging'], category: 'clinical' }] },
+  { tab: 'MAR', facts: [{ find: ['Enoxaparin'], text: 'Enoxaparin 40 mg daily', module: ['surgery', 'plan', 'medication'], category: 'care' }] },
+  { tab: 'Flowsheets', facts: [{ find: ['Blood Pressure', 'BP'], text: 'BP 120/64 · SpO2 95% on 2 L', module: ['vital'], category: 'clinical' }] },
+  { tab: 'Flowsheets', subtab: 'Pain', facts: [{ find: ['0-10 Pain Score', 'Pain'], text: 'Hip pain 5 → 4 after oxycodone', module: ['symptom', 'pain'], category: 'clinical' }] },
+  { tab: 'Flowsheets', subtab: 'Education', facts: [{ find: ['precaution'], text: 'Hip precautions: reinforce teaching', module: ['task', 'education', 'teaching'], category: 'education' }] },
+];
+
+const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+async function waitFor<T>(get: () => T | null | undefined | false, timeout = 15_000): Promise<T> {
+  const start = performance.now();
+  for (;;) {
+    const value = get();
+    if (value) return value;
+    if (performance.now() - start > timeout) throw new Error('The reel timed out waiting for the page');
+    await sleep(50);
+  }
+}
+const px = (value: number) => `${Math.round(value)}px`;
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const div = (className: string, parent: HTMLElement = document.body) => {
+  const node = document.createElement('div');
+  node.className = className;
+  parent.append(node);
+  return node;
+};
+const byText = (selector: string, text: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((node) => node.textContent?.trim() === text) ?? null;
+const centerTab = (label: string) => byText('.patient-content > .activity-tabs .tab', label);
+const subTab = (label: string) => byText('.patient-content .subtabs button', label);
+const launcherHost = () => [...document.querySelectorAll<HTMLElement>('.aida-launcher *')].find((node) => node.shadowRoot) ?? null;
+// The aida panel's shadow root, once the panel is on the page
+function aidaRoot() {
+  const slot = document.querySelector<HTMLElement>('.aida-panel-slot');
+  if (!slot) return null;
+  return slot.shadowRoot ?? [...slot.querySelectorAll<HTMLElement>('*')].find((node) => node.shadowRoot)?.shadowRoot ?? null;
+}
+
+class Cursor {
+  el = div('reel-cursor');
+  x = window.innerWidth * 0.72;
+  y = window.innerHeight + 80;
+  bend = 1;
+  constructor() {
+    this.el.innerHTML = '<svg viewBox="0 0 32 40" width="46" height="58"><path d="M3 2 L3 31 L10.5 24.5 L15.5 36 L21 33.6 L16 22.4 L26 22.4 Z" fill="#fff" stroke="#1d1530" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+    this.place();
+  }
+  place() {
+    this.el.style.transform = `translate(${px(this.x)}, ${px(this.y)})`;
+  }
+  async moveTo(x: number, y: number, pace = 1) {
+    const distance = Math.hypot(x - this.x, y - this.y);
+    const duration = clamp(240 + distance * 0.42, 260, 900) * pace;
+    // A slight arc, bending the other way each move, reads as a hand on a mouse
+    this.bend = -this.bend;
+    const midX = (this.x + x) / 2 + ((y - this.y) / Math.max(distance, 1)) * distance * 0.12 * this.bend;
+    const midY = (this.y + y) / 2 - ((x - this.x) / Math.max(distance, 1)) * distance * 0.12 * this.bend;
+    await this.el.animate([
+      { transform: `translate(${px(this.x)}, ${px(this.y)})` },
+      { transform: `translate(${px(midX)}, ${px(midY)})`, offset: 0.5 },
+      { transform: `translate(${px(x)}, ${px(y)})` },
+    ], { duration, easing: 'cubic-bezier(.45,0,.2,1)' }).finished;
+    this.x = x;
+    this.y = y;
+    this.place();
+  }
+  async press(color = '#7500c0') {
+    const ripple = div('reel-ripple');
+    ripple.style.left = px(this.x);
+    ripple.style.top = px(this.y);
+    ripple.style.setProperty('--ripple', color);
+    ripple.addEventListener('animationend', () => ripple.remove());
+    await this.el.firstElementChild!.animate([{ transform: 'scale(1)' }, { transform: 'scale(.82)' }, { transform: 'scale(1)' }], { duration: 170, easing: 'ease-out' }).finished;
+  }
+  // Moves onto target (xAt across its width) and clicks it, or `clickable` when that differs
+  async click(target: HTMLElement, pace = 1, clickable: HTMLElement = target, xAt = 0.5) {
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const rect = target.getBoundingClientRect();
+    await this.moveTo(rect.left + Math.min(rect.width * xAt, 140), rect.top + rect.height / 2, pace);
+    await this.press();
+    clickable.click();
+  }
+  hide() {
+    this.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+  }
+}
+
+// The detail on screen: an exact match first, then any text containing it. Off-screen ones are
+// scrolled into view.
+async function findSource(needles: string[]): Promise<DOMRect> {
+  const content = document.querySelector<HTMLElement>('.patient-content');
+  const fallback = () => {
+    const rect = content?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+    return new DOMRect(rect.left + rect.width * 0.3, rect.top + rect.height * 0.4, rect.width * 0.4, 44);
+  };
+  if (!content) return fallback();
+  const texts: HTMLElement[] = [];
+  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    if (parent && !parent.closest('.activity-tabs, .subtabs, button.tab') && parent.getClientRects().length) texts.push(parent);
+  }
+  const textOf = (node: HTMLElement) => (node.textContent ?? '').trim().toLowerCase();
+  for (const needle of needles) {
+    const lower = needle.toLowerCase();
+    const match = texts.find((node) => textOf(node) === lower) ?? texts.find((node) => textOf(node).includes(lower));
+    if (!match) continue;
+    const row = match.closest<HTMLElement>('tr, .order-card, .note-card, li, label') ?? match;
+    const rect = row.getBoundingClientRect();
+    if (rect.top < 80 || rect.bottom > window.innerHeight - 20) {
+      row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      await sleep(450);
+    }
+    return row.getBoundingClientRect();
+  }
+  return fallback();
+}
+
+function highlight(rect: DOMRect) {
+  const mark = div('reel-highlight');
+  const width = Math.min(rect.width, 900);
+  Object.assign(mark.style, { left: px(rect.left - 4), top: px(rect.top - 3), width: px(width + 8), height: px(rect.height + 6) });
+  window.setTimeout(() => {
+    mark.classList.add('reel-highlight-out');
+    window.setTimeout(() => mark.remove(), 400);
+  }, 900);
+}
+
+type Chip = { el: HTMLElement; card: HTMLElement; body: HTMLElement; fact: Fact; x: number; y: number; w: number; h: number; rot: number };
+const pile: Chip[] = [];
+// Spread across the bottom of the screen, stacking where cards land close together
+const spots = [0.1, 0.58, 0.32, 0.84, 0.2, 0.47, 0.72, 0.02, 0.38, 0.94, 0.64, 0.26];
+
+function makeChip(fact: Fact, tab: string) {
+  const el = div('reel-chip');
+  const card = div('reel-chip-card', el);
+  const { ink, glow } = categories[fact.category];
+  card.style.setProperty('--ink', ink);
+  card.style.setProperty('--glow', glow);
+  const body = div('reel-chip-body', card);
+  const label = document.createElement('span');
+  label.className = 'reel-chip-tab';
+  label.textContent = tab;
+  const text = document.createElement('strong');
+  text.textContent = fact.text;
+  body.append(label, text);
+  return { el, card, body };
+}
+
+async function dropChip(fact: Fact, tab: string, source: DOMRect, index: number, pace: number) {
+  const { el, card, body } = makeChip(fact, tab);
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const x = 20 + spots[index % spots.length] * (window.innerWidth - w - 40);
+  const below = pile.filter((chip) => Math.abs(chip.x - x) < w * 0.75).length;
+  const y = window.innerHeight - h - 18 - below * h * 0.62;
+  const rot = ((index * 37) % 15) - 7;
+  Object.assign(el.style, { left: px(x), top: px(y), width: px(w), height: px(h) });
+  card.style.transform = `rotate(${rot}deg)`;
+  const chip: Chip = { el, card, body, fact, x, y, w, h, rot };
+  pile.push(chip);
+  // Pops out of the highlighted row, then falls with gravity and bounces where it lands
+  const fromX = clamp(source.left + 30, 12, window.innerWidth - w - 12) - x;
+  const fromY = clamp(source.top + source.height / 2 - h / 2, 70, window.innerHeight - h) - y;
+  const duration = clamp(1050 * pace, 720, 1050);
+  el.animate([{ transform: `translateX(${px(fromX)})` }, { transform: `translateX(${px(fromX)})`, offset: 0.18 }, { transform: 'translateX(0)' }], { duration, easing: 'cubic-bezier(.3,.4,.4,1)' });
+  await card.animate([
+    { transform: `translateY(${px(fromY)}) scale(.55)`, opacity: 0 },
+    { transform: `translateY(${px(fromY - 34)}) scale(1.12) rotate(${rot * 0.3}deg)`, opacity: 1, offset: 0.18, easing: 'cubic-bezier(.5,0,.9,.4)' },
+    { transform: `translateY(0) rotate(${rot}deg) scale(1.02, .96)`, offset: 0.8, easing: 'ease-out' },
+    { transform: `translateY(${px(-18)}) rotate(${rot * 0.7}deg)`, offset: 0.9, easing: 'ease-in' },
+    { transform: `translateY(0) rotate(${rot}deg)` },
+  ], { duration }).finished;
+  // Cards already in the pile jolt when one lands on them
+  for (const other of pile) if (other !== chip && Math.abs(other.x - x) < w * 0.75) other.card.animate([{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 0' }], { duration: 180 });
+}
+
+function spotlight(target: HTMLElement) {
+  const rect = target.getBoundingClientRect();
+  const dim = div('reel-dim');
+  dim.style.setProperty('--spot-x', px(rect.left + rect.width / 2));
+  dim.style.setProperty('--spot-y', px(rect.top + rect.height / 2));
+  return () => {
+    dim.classList.add('reel-dim-out');
+    window.setTimeout(() => dim.remove(), 500);
+  };
+}
+
+// Keeps the aida cards hidden until a card lands on them, from the moment the panel is on the page
+function hideAidaCards() {
+  const style = document.createElement('style');
+  const revealed = new Set<string>();
+  const base = '.card{opacity:0;scale:.92;transition:opacity .3s ease,scale .6s cubic-bezier(.34,1.7,.64,1)}';
+  const write = () => {
+    style.textContent = base + [...revealed].map((id) => `.card[data-card-id="${CSS.escape(id)}"]{opacity:1;scale:1}`).join('');
+  };
+  write();
+  let frame = 0;
+  const attach = () => {
+    const root = aidaRoot();
+    if (root) root.append(style);
+    else frame = requestAnimationFrame(attach);
+  };
+  attach();
+  return {
+    reveal(id: string) {
+      revealed.add(id);
+      write();
+    },
+    done() {
+      cancelAnimationFrame(frame);
+      style.remove();
+    },
+  };
+}
+
+// The sidebar has finished composing: cards are on the page and stay put for a moment
+async function cardsReady() {
+  let count = 0;
+  let since = performance.now();
+  return waitFor(() => {
+    const root = aidaRoot();
+    const cards = root && !root.querySelector('.retrieval-screen') ? root.querySelectorAll('article.card').length : 0;
+    if (cards !== count) {
+      count = cards;
+      since = performance.now();
+    }
+    return count > 0 && performance.now() - since > 450 ? root : null;
+  }, 600_000);
+}
+
+const flightMs = 720;
+async function fly(chip: Chip, to: DOMRect, delay: number) {
+  const duration = flightMs;
+  const timing = { duration, delay, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'forwards' as const };
+  const lift = Math.min(chip.y, to.top) - 90;
+  chip.el.style.zIndex = '10003';
+  chip.el.animate([
+    { left: px(chip.x), top: px(chip.y), width: px(chip.w), height: px(chip.h) },
+    { left: px((chip.x + to.left) / 2), top: px(lift), offset: 0.45 },
+    { left: px(to.left), top: px(to.top), width: px(to.width), height: px(to.height) },
+  ], timing);
+  chip.card.animate([{ transform: `rotate(${chip.rot}deg) scale(1)` }, { transform: 'rotate(0deg) scale(1.08)', offset: 0.45 }, { transform: 'rotate(0deg) scale(1)' }], timing);
+  chip.body.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], timing);
+  await sleep(delay + duration);
+  await chip.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, fill: 'forwards' }).finished;
+  chip.el.remove();
+}
+
+async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) {
+  const scroller = root.querySelector<HTMLElement>('.card-scroll');
+  const cardEl = (id: string) => root.querySelector<HTMLElement>(`article.card[data-card-id="${CSS.escape(id)}"]`);
+  const modules = [...root.querySelectorAll<HTMLElement>('article.card')].map((card) => ({ id: card.dataset.cardId ?? '', title: (card.querySelector('h3')?.textContent ?? '').toLowerCase(), chips: [] as Chip[] }));
+  if (!modules.length) return;
+  for (const chip of pile) {
+    const module = modules.find((item) => chip.fact.module.some((word) => item.title.includes(word))) ?? modules.reduce((fewest, item) => item.chips.length < fewest.chips.length ? item : fewest);
+    module.chips.push(chip);
+  }
+  const flying: Promise<void>[] = [];
+  let landed = 0;
+  for (const module of modules) {
+    let card = cardEl(module.id);
+    if (!card) continue;
+    // Brings the module into view, scrolling as little as needed
+    if (scroller) {
+      const view = scroller.getBoundingClientRect();
+      const rect = card.getBoundingClientRect();
+      const by = rect.height > view.height - 40 ? rect.top - view.top - 16 : rect.bottom > view.bottom - 16 ? rect.bottom - view.bottom + 24 : 0;
+      if (by > 0) {
+        // Waits for cards still flying to the modules above to land, or they'd miss them
+        await sleep(landed - performance.now());
+        scroller.scrollBy({ top: by, behavior: 'smooth' });
+        await sleep(350);
+        card = cardEl(module.id) ?? card;
+      }
+    }
+    if (!module.chips.length) {
+      cards.reveal(module.id);
+      await sleep(160);
+      continue;
+    }
+    const target = card.getBoundingClientRect();
+    flying.push(...module.chips.map((chip, index) => fly(chip, target, index * 120)));
+    landed = performance.now() + flightMs + (module.chips.length - 1) * 120;
+    // The module pops in as its first card lands; the next module's cards are already on their way
+    const id = module.id;
+    window.setTimeout(() => cards.reveal(id), 560);
+    await sleep(260 + (module.chips.length - 1) * 120);
+  }
+  await Promise.all(flying);
+  await sleep(900);
+  scroller?.scrollTo({ top: 0, behavior: 'smooth' });
+  await sleep(1200);
+  cards.done();
+}
+
+async function run() {
+  const cursor = new Cursor();
+  await sleep(300);
+  const row = await waitFor(() => [...document.querySelectorAll<HTMLElement>('.patient-list tbody tr')].find((item) => item.textContent?.includes(patient.row)));
+  await cursor.click(row, 1.1, row, 0.08);
+  await waitFor(() => centerTab('Summary'));
+  await sleep(900);
+  let pace = 1;
+  let index = 0;
+  let tab = finalTab.activity;
+  let subtab: string | undefined = finalTab.subtab;
+  for (const step of steps) {
+    if (step.tab !== tab) {
+      await cursor.click(await waitFor(() => centerTab(step.tab)), pace);
+      tab = step.tab;
+      subtab = undefined;
+    }
+    if (step.subtab && step.subtab !== subtab) {
+      await cursor.click(await waitFor(() => subTab(step.subtab!)), pace);
+      subtab = step.subtab;
+    }
+    await sleep(380 * pace);
+    for (const fact of step.facts) {
+      const source = await findSource(fact.find);
+      highlight(source);
+      await sleep(260 * pace);
+      void dropChip(fact, step.subtab ? `${step.tab} · ${step.subtab}` : step.tab, source, index++, pace);
+      await sleep(260 * pace);
+    }
+    pace = Math.max(0.55, pace * 0.86);
+  }
+  // Back to the Summary overview, where AiDA opens
+  await sleep(500);
+  await cursor.click(await waitFor(() => centerTab(finalTab.activity)), 0.9);
+  await cursor.click(await waitFor(() => subTab(finalTab.subtab)), 0.9);
+  await sleep(500);
+  const host = await waitFor(launcherHost);
+  const undim = spotlight(host);
+  await sleep(900);
+  const rect = host.getBoundingClientRect();
+  await cursor.moveTo(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.2);
+  await sleep(150);
+  await cursor.press();
+  const cards = hideAidaCards();
+  host.shadowRoot!.querySelector('button')!.click();
+  undim();
+  void cursor.moveTo(window.innerWidth * 0.42, window.innerHeight * 0.5, 1.4).then(() => cursor.hide());
+  const root = await cardsReady();
+  await sleep(300);
+  await swoop(root, cards);
+}
+
+// Fonts the sidebar uses, for the cards
+function loadFonts() {
+  const fonts = [['Barlow', 'Barlow-Medium.ttf', '500'], ['Barlow', 'Barlow-Bold.ttf', '700'], ['Rajdhani', 'Rajdhani-Bold.ttf', '700']];
+  for (const [family, file, weight] of fonts) {
+    const face = new FontFace(family, `url(${sidebarUrl}/aida-component/assets/${file})`, { weight });
+    document.fonts.add(face);
+    void face.load().catch(() => {});
+  }
+}
+
+// Asks the sidebar server for Anne's summary ahead of time, so it's cached when AiDA opens
+async function warmUp() {
+  const response = await fetch(`${sidebarUrl}/api/sidebar/patients/${patient.id}/compose`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ context: 'overview', tab: finalTab, stage: null, lockedCards: [], removedCardIds: [] }),
+  });
+  const text = await response.text();
+  if (!response.ok || !text.includes('"event":"payload"')) throw new Error('warm-up failed');
+}
+
+export function Reel() {
+  const [status, setStatus] = useState<'warming' | 'ready' | 'failed' | 'running' | 'error'>('warming');
+  useEffect(() => {
+    document.documentElement.classList.add('reel-mode');
+    loadFonts();
+    // After the page's own reset on load, which clears the sidebar server's view of the chart
+    const timer = window.setTimeout(() => void warmUp().then(() => setStatus('ready'), () => setStatus('failed')), 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'r' || event.key === 'R') window.location.reload();
+      if (event.key !== ' ' || (status !== 'ready' && status !== 'failed')) return;
+      event.preventDefault();
+      setStatus('running');
+      run().catch((error: Error) => {
+        console.error(error);
+        setStatus('error');
+      });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [status]);
+  const label = { warming: 'Warming up AiDA…', ready: 'Ready · Space to play · R to reset', failed: 'AiDA warm-up failed · Space to play anyway', running: '', error: 'The reel stopped · R to reset' }[status];
+  return label ? <div className="reel-status">{label}</div> : null;
+}
