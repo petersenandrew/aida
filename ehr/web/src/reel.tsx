@@ -472,17 +472,18 @@ function pushPile(ms: number) {
   requestAnimationFrame(step);
 }
 
-// Shot 5A: Anne's call light goes on. A large alert drops in at the top right, the frame freezes
-// behind it, and the alert pulses before both clear.
-async function callLight(holdMs = 4200) {
+// Shot 5A: Anne's call light goes on. The frame freezes gray at once, a large alert slides in at
+// the top right, rings three times, and pulses in silence before both clear.
+async function callLight(holdMs = 6200) {
+  // The frame freezes the instant the bell rings, then the alert slides in over it
+  const freeze = div('reel-freeze');
+  div('reel-flash');
   const alert = div('reel-call');
   callSound();
   later(callSound, 1500);
   later(callSound, 3000);
   alert.innerHTML = `<div class="reel-call-light"><span></span><span></span><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/></svg></div><div class="reel-call-text"><span class="reel-call-kind">Call light</span><strong>412A</strong><span class="reel-call-name">Brooks, Anne</span></div>`;
-  await sleep(320);
-  const freeze = div('reel-freeze');
-  div('reel-flash');
+  // Three rings, then the alert keeps pulsing in silence
   await sleep(holdMs);
   alert.classList.add('reel-call-out');
   freeze.classList.add('reel-freeze-out');
