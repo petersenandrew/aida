@@ -30,14 +30,15 @@ const patient = { id: 'anne', row: 'Brooks' };
 // AiDA opens on this tab, so the sidebar shows Anne's summary
 const finalTab = { activity: 'Summary', subtab: 'Overview' };
 // Phase 1 (Admission, 10/27 evening): values as charted by then, worded like the sidebar module
-// each card flies into. Every step is on a sub-tab that isn't the one a tab opens on.
+// each card flies into. Every step is on a sub-tab that isn't the one a tab opens on, and every
+// record opened is one further down its list, not the one already selected, so the detail changes.
 const steps: Step[] = [
-  { tab: 'Notes', subtab: 'H&P', open: ['H&P'], facts: [{ find: ['Displaced right femoral neck fracture, Garden IV'], text: 'Garden IV femoral neck fracture', module: ['test', 'imaging'], category: 'clinical' }] },
+  { tab: 'Notes', subtab: 'Nursing', open: ['Handoff note'], facts: [{ find: ['Enoxaparin starts tomorrow'], text: 'Enoxaparin starts 10/28 at 09:00', module: ['surgery', 'plan'], category: 'care' }] },
   { tab: 'Orders', subtab: 'Order Review', facts: [{ find: ['Weight bearing as tolerated'], text: 'WBAT with posterior hip precautions', module: ['surgery', 'plan'], category: 'care' }] },
-  { tab: 'Chart Review', subtab: 'Procedures', open: ['Right hip hemiarthroplasty, cemented bipolar'], facts: [{ find: ['Estimated blood loss'], text: 'Hemiarthroplasty: uncomplicated, EBL 250 mL', module: ['surgery', 'plan'], category: 'care' }] },
   { tab: 'Chart Review', subtab: 'Labs', open: ['CBC'], facts: [{ find: ['Hemoglobin'], text: 'Hemoglobin 10.4, down from 12.1', module: ['lab'], category: 'clinical' }] },
-  { tab: 'Chart Review', subtab: 'Imaging', open: ['XR RIGHT HIP, 1 VIEW, PORTABLE (POST-OP)'], facts: [{ find: ['Prosthesis seated and located', 'Satisfactory post-operative appearance'], text: 'Post-op hip X-ray: satisfactory', module: ['test', 'imaging'], category: 'clinical' }] },
-  { tab: 'MAR', subtab: 'PRN', open: ['Oxycodone'], facts: [{ find: ['Pain 5/10 right hip on arrival'], text: 'Hip pain 5 → 4 after oxycodone', module: ['symptom', 'pain'], category: 'clinical' }] },
+  { tab: 'Results', subtab: 'Imaging', open: ['XR pelvis and right hip, 2 views'], facts: [{ find: ['superior migration and external rotation'], text: 'Pre-op X-ray: Garden IV fracture', module: ['test', 'imaging'], category: 'clinical' }] },
+  { tab: 'MAR', subtab: 'PRN', open: ['Ondansetron'], facts: [{ find: ['Nausea after arrival from PACU'], text: 'Nausea: ondansetron 4 mg IV given', module: ['symptom'], category: 'clinical' }] },
+  { tab: 'Flowsheets', subtab: 'Pain', facts: [{ find: ['0-10 Pain Score'], text: 'Hip pain 5 → 4 after oxycodone', module: ['symptom', 'pain'], category: 'clinical' }] },
   { tab: 'Flowsheets', subtab: 'Safety', facts: [{ find: ['Morse Fall Score'], text: 'High fall risk, Morse 75', module: ['safety'], category: 'clinical' }] },
   { tab: 'Flowsheets', subtab: 'Education', facts: [{ find: ['precaution'], text: 'Hip precautions teaching: reinforce', module: ['task', 'education', 'teaching'], category: 'education' }] },
   { tab: 'Summary', subtab: 'Flowsheet Overview', facts: [{ find: ['BP (cuff)'], text: 'BP 120/64 · SpO2 95% on 2 L', module: ['vital'], category: 'clinical' }] },
