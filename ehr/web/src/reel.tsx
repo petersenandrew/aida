@@ -195,21 +195,28 @@ const union = (rects: DOMRect[]) => {
   return new DOMRect(left, top, Math.max(...rects.map((rect) => rect.right)) - left, Math.max(...rects.map((rect) => rect.bottom)) - top);
 };
 
-// Circles node with a hand-drawn ellipse that follows it; returns a function that clears it
+// Draws a box around node that follows it; returns a function that clears it
 function circle(node: HTMLElement) {
   const mark = div('reel-circle');
-  mark.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="50" cy="50" rx="48" ry="44" pathLength="100"/></svg>';
+  mark.innerHTML = '<svg><rect rx="10" pathLength="100"/></svg>';
+  const svg = mark.querySelector('svg')!;
+  const box = mark.querySelector('rect')!;
   const tilt = Math.random() * 3 - 1.5;
   let frame = 0;
   const place = () => {
     const rect = visibleRect(node);
-    const padX = clamp(rect.width * 0.05, 12, 30);
-    const padY = clamp(rect.height * 0.3, 9, 16);
-    // Kept on screen, and tilted less the wider it is so a long oval's ends stay on the row
+    const padX = 8;
+    const padY = 5;
+    // Kept on screen, and tilted less the wider it is so a long box's ends stay on the row
     const left = Math.max(4, rect.left - padX);
     const right = Math.min(window.innerWidth - 4, rect.right + padX);
     mark.style.rotate = `${(tilt * Math.min(1, 260 / (right - left))).toFixed(2)}deg`;
-    Object.assign(mark.style, { left: px(left), top: px(rect.top - padY), width: px(right - left), height: px(rect.height + padY * 2) });
+    const width = right - left;
+    const height = rect.height + padY * 2;
+    Object.assign(mark.style, { left: px(left), top: px(rect.top - padY), width: px(width), height: px(height) });
+    // Drawn in pixels, so the corners stay round on any size of box
+    svg.setAttribute('viewBox', `0 0 ${Math.round(width)} ${Math.round(height)}`);
+    Object.entries({ x: 2, y: 2, width: Math.max(0, Math.round(width) - 4), height: Math.max(0, Math.round(height) - 4) }).forEach(([key, value]) => box.setAttribute(key, String(value)));
     frame = requestAnimationFrame(place);
   };
   place();

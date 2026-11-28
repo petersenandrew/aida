@@ -11,10 +11,10 @@
 
 
 /* Sized to the window, so the pile covers about as much of the screen at any browser zoom */
-/* Hand-drawn circles around what's pulled from a tab */
+/* Boxes drawn around what's pulled from a tab */
 .reel-circle { position: fixed; z-index: 9999; pointer-events: none; }
 .reel-circle svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.reel-circle ellipse { fill: #ffe24733; stroke: #e39b00; stroke-width: 3.5; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 100 100; stroke-dashoffset: 100; animation: reel-draw .42s cubic-bezier(.45,0,.2,1) forwards; }
+.reel-circle rect { fill: #ffe24733; stroke: #e39b00; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: 100; animation: reel-draw .42s cubic-bezier(.45,0,.2,1) forwards; }
 .reel-circle-out { animation: reel-fade-out .35s ease forwards; }
 @keyframes reel-draw { to { stroke-dashoffset: 0; } }
 
