@@ -26,7 +26,7 @@ type Fact = { find: string[]; text: string[]; module: string[]; category: Catego
 // are pulled, so they can come from its detail
 type Step = { tab: string; subtab?: string; open?: string[]; facts: Fact[] };
 
-const patient = { id: 'anne', row: 'Brooks' };
+const patient = { id: 'anne', row: 'Brooks', name: 'Anne' };
 // AiDA opens on this tab, so the sidebar shows Anne's summary
 const finalTab = { activity: 'Summary', subtab: 'Overview' };
 // Phase 1 (Admission, 10/27 evening): values as charted by then, worded like the sidebar module
@@ -492,6 +492,46 @@ async function flyText(from: HTMLElement, to: HTMLElement, land: () => void) {
   pill.remove();
 }
 
+// AiDA's own loading orbits, large, over the sidebar's card area, with what it's doing in big text.
+// Lives in the sidebar's shadow root so the component's orbit animation applies.
+const loaderStyle = `
+.reel-loader{position:fixed;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:64px;padding:0 32px;box-sizing:border-box;background:linear-gradient(180deg,#fff 0%,#f6f0fc 100%);text-align:center}
+.reel-loader .loading-orbits{scale:1.7}
+.reel-loader-text{display:flex;flex-direction:column;gap:14px;max-width:560px}
+.reel-loader h3{margin:0;color:#7500c0;font:700 clamp(26px,2.3vw,40px)/1.15 Rajdhani,sans-serif}
+.reel-loader p{margin:0;color:#6b5a7e;font:500 clamp(15px,1.15vw,20px)/1.35 Barlow,sans-serif}
+`;
+async function aidaLoader(root: ShadowRoot) {
+  const area = root.querySelector<HTMLElement>('.card-scroll');
+  if (!area) return null;
+  const base = `${sidebarUrl}/aida-component/`;
+  const manifest = await fetch(`${base}reference/asset-manifest.json`).then((response) => response.json() as Promise<Record<string, { file: string }>>).catch(() => null);
+  const orb = (key: string) => manifest?.[key] ? `<img alt="" src="${base}assets/${manifest[key].file}">` : '';
+  const loader = document.createElement('div');
+  loader.className = 'reel-loader';
+  loader.innerHTML = `<style>${loaderStyle}</style><div class="loading-orbits" aria-hidden="true"><div class="large-orb">${orb('346-6424-imgEllipse26')}</div><div class="orb-track"><div class="small-orb">${orb('346-6425-imgEllipse27')}</div></div></div><div class="reel-loader-text"><h3></h3><p></p></div>`;
+  root.append(loader);
+  // Placed over the card area, correcting for whatever box the panel positions fixed elements in
+  const want = area.getBoundingClientRect();
+  Object.assign(loader.style, { left: px(want.left), top: px(want.top), width: px(want.width), height: px(want.height) });
+  const got = loader.getBoundingClientRect();
+  Object.assign(loader.style, { left: px(2 * want.left - got.left), top: px(2 * want.top - got.top) });
+  loader.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 });
+  const text = loader.querySelector<HTMLElement>('.reel-loader-text')!;
+  return {
+    async phase(title: string, detail: string) {
+      if (text.textContent) await text.animate([{ opacity: 1 }, { opacity: 0, translate: '0 -14px' }], { duration: 260, fill: 'forwards' }).finished;
+      text.querySelector('h3')!.textContent = title;
+      text.querySelector('p')!.textContent = detail;
+      await text.animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).finished;
+    },
+    async done() {
+      await loader.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '1.04' }], { duration: 450, easing: 'ease-in', fill: 'forwards' }).finished;
+      loader.remove();
+    },
+  };
+}
+
 // Keeps the aida cards hidden until a card lands on them, from the moment the panel is on the page
 function hideAidaCards() {
   const style = document.createElement('style');
@@ -695,7 +735,14 @@ async function run() {
   void cursor.moveTo(window.innerWidth * 0.42, window.innerHeight * 0.5, 1.4).then(() => cursor.hide());
   const root = await cardsReady();
   await sleep(Math.max(300, slid - performance.now()));
+  // AiDA works out where Anne is in her stay, then what matters at that point, on this tab
+  const loader = await aidaLoader(root);
+  await loader?.phase(`Working out where ${patient.name} is in her stay`, 'Reading her chart across the EHR');
   await fillHeader(root, cards);
+  const stage = root.querySelector(headerParts.stage)?.textContent?.trim().toLowerCase() || 'this stage';
+  await loader?.phase(`Choosing what matters for her ${stage === 'admitted' ? 'admission' : stage}, right now`, `Fitted to this stage and to ${finalTab.activity} › ${finalTab.subtab}`);
+  await sleep(2200);
+  await loader?.done();
   await swoop(root, cards);
   // Log out: the press only (the EHR's own button shows a "disabled in the demo" notice), then the
   // screen fades out
