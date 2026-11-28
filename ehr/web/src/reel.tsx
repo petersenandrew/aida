@@ -809,8 +809,17 @@ async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) 
   await sleep(900);
   await scrollSidebar(scroller, 0, 1400);
   await sleep(1300);
+  // Glides from module to module, resting briefly on each
   const length = scroller.scrollHeight - scroller.clientHeight;
-  await scrollSidebar(scroller, length, clamp(length * 4, 2500, 6500));
+  const base = scroller.getBoundingClientRect().top - scroller.scrollTop;
+  const stops = [...root.querySelectorAll<HTMLElement>('article.card')]
+    .map((card) => clamp(card.getBoundingClientRect().top - base - 16, 0, length))
+    .filter((top, index, all) => top > 80 && all.indexOf(top) === index);
+  if (stops.at(-1) !== length) stops.push(length);
+  for (const top of stops) {
+    await scrollSidebar(scroller, top, clamp((top - scroller.scrollTop) * 1.4, 450, 900));
+    await sleep(550);
+  }
 }
 
 // Matches the slide-in in reel.css
