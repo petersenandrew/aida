@@ -13,8 +13,6 @@
 .global-toolbar button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 0; border-radius: 2px; background: transparent; color: inherit; white-space: nowrap; }
 .global-toolbar button:hover { background: #ffffff66; }
 .global-toolbar .ehr-menu-button { margin-right: 6px; padding: 2px 8px; font-size: 16px; font-weight: 800; }
-.global-toolbar .spin-reverse { animation: spin-reverse 0.8s linear infinite; }
-@keyframes spin-reverse { to { transform: rotate(-360deg); } }
 .chart-search { display: flex; align-items: center; gap: 4px; margin-right: 4px; padding: 2px 8px; border: 1px solid #b7c2ce; border-radius: 3px; color: #60758a; }
 .chart-search input { width: 130px; border: 0; outline: 0; }
 
