@@ -500,6 +500,14 @@ const headerParts: Record<string, string> = {
   // The EHR tab the cards are for, above the cards ("Summary · Overview")
   tab: '.screen-tab',
 };
+// The rest of the sidebar, hidden so it slides in empty: the header box appears as the name comes
+// over, the footer and Add Card with the cards, and the component's own loading list never (the
+// reel shows AiDA's loader large instead)
+const panelParts: Record<string, string> = {
+  header: '.patient-header',
+  chrome: '.static-footer, .add-card-entry',
+  loading: '.retrieval-screen',
+};
 const headerSources: Record<string, () => HTMLElement | null | undefined> = {
   name: () => document.querySelector<HTMLElement>('.storyboard h2'),
   mrn: () => document.querySelector<HTMLElement>('.storyboard .mrn'),
@@ -507,6 +515,8 @@ const headerSources: Record<string, () => HTMLElement | null | undefined> = {
 
 // Circles the name and MRN in the EHR's patient panel and flies copies into the sidebar header
 async function fillHeader(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) {
+  cards.reveal('header');
+  await sleep(250);
   const clears: (() => void)[] = [];
   const flights: Promise<void>[] = [];
   for (const key of Object.keys(headerSources)) {
@@ -616,9 +626,9 @@ async function aidaLoader(root: ShadowRoot) {
 function hideAidaCards() {
   const style = document.createElement('style');
   const revealed = new Set<string>();
-  const hidden = ['.card', ...Object.values(headerParts)].join(',');
+  const hidden = ['.card', ...Object.values(headerParts), ...Object.values(panelParts)].join(',');
   const base = `${hidden}{opacity:0;scale:.92;transition:opacity .3s ease,scale .6s cubic-bezier(.34,1.7,.64,1)}`;
-  const selector = (id: string) => headerParts[id] ?? `.card[data-card-id="${CSS.escape(id)}"]`;
+  const selector = (id: string) => headerParts[id] ?? panelParts[id] ?? `.card[data-card-id="${CSS.escape(id)}"]`;
   const write = () => {
     style.textContent = base + [...revealed].map((id) => `${selector(id)}{opacity:1;scale:1}`).join('');
   };
@@ -900,6 +910,7 @@ async function run() {
   await zoomOut();
   const ungray = grayBackground();
   scene();
+  cards.reveal('chrome');
   await swoop(root, cards);
   scene();
   // Log out: the press only (the EHR's own button shows a "disabled in the demo" notice), then the
