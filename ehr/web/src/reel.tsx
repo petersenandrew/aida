@@ -389,13 +389,17 @@ function circle(node: HTMLElement) {
   };
 }
 
+// The layer the fallen cards sit on, which zooms with the page
+let layer: HTMLElement | null = null;
+const pileLayer = () => (layer ??= div('reel-pile'));
+
 type Chip = { el: HTMLElement; card: HTMLElement; body: HTMLElement; fact: Fact; x: number; y: number; w: number; h: number; rot: number };
 const pile: Chip[] = [];
 // Spread across the bottom of the screen, stacking where cards land close together
 const spots = [0.1, 0.58, 0.32, 0.84, 0.2, 0.47, 0.72, 0.02, 0.38, 0.94, 0.64, 0.26];
 
 function makeChip(fact: Fact, tab: string) {
-  const el = div('reel-chip');
+  const el = div('reel-chip', pileLayer());
   const card = div('reel-chip-card', el);
   const { ink, glow } = categories[fact.category];
   card.style.setProperty('--ink', ink);
@@ -704,26 +708,24 @@ function planZoom(): Zoom | null {
   const y = -zoomLevel * Math.max(0, rect.top - 4);
   return { x, y, sidebarLeft: x + zoomLevel * rect.left };
 }
+// The page and the fallen cards' layer zoom together, so the cards stay put on the page
+const zoomed = () => [document.querySelector<HTMLElement>('.hyperspace'), pileLayer()].filter((node): node is HTMLElement => Boolean(node));
 async function zoomToSidebar(zoom: Zoom) {
-  const app = document.querySelector<HTMLElement>('.hyperspace');
-  if (!app) return;
   zoomTransform = `translate(${px(zoom.x)}, ${px(zoom.y)}) scale(${zoomLevel})`;
-  app.style.transformOrigin = '0 0';
-  // Set first, so the page stays zoomed once the animation ends (and is redrawn sharp)
-  app.style.transform = zoomTransform;
-  await app.animate([{ transform: 'none' }, { transform: zoomTransform }], { duration: zoomMs, easing: 'cubic-bezier(.65,0,.25,1)' }).finished;
+  await Promise.all(zoomed().map((node) => {
+    node.style.transformOrigin = '0 0';
+    // Set first, so the page stays zoomed once the animation ends (and is redrawn sharp)
+    node.style.transform = zoomTransform;
+    return node.animate([{ transform: 'none' }, { transform: zoomTransform }], { duration: zoomMs, easing: 'cubic-bezier(.65,0,.25,1)' }).finished;
+  }));
 }
 async function zoomOut() {
-  const app = document.querySelector<HTMLElement>('.hyperspace');
-  if (!app || !zoomTransform) return;
-  app.style.transform = '';
-  await app.animate([{ transform: zoomTransform }, { transform: 'none' }], { duration: 1100, easing: 'cubic-bezier(.65,0,.25,1)' }).finished;
+  if (!zoomTransform) return;
+  await Promise.all(zoomed().map((node) => {
+    node.style.transform = '';
+    return node.animate([{ transform: zoomTransform }, { transform: 'none' }], { duration: 1100, easing: 'cubic-bezier(.65,0,.25,1)' }).finished;
+  }));
   zoomTransform = '';
-}
-
-// The fallen cards fade and drop back while zoomed in, out of the way of the sidebar
-function stepAside(away: boolean) {
-  for (const chip of pile) Object.assign(chip.el.style, { transition: `opacity ${zoomMs * 0.6}ms ease, translate ${zoomMs}ms cubic-bezier(.65,0,.25,1)`, opacity: away ? '0' : '', translate: away ? '0 60px' : '' });
 }
 
 // Grays out everything but the sidebar and the cards, while the cards fly in
@@ -877,7 +879,6 @@ async function run() {
   const zoom = planZoom();
   if (zoom) {
     loader?.fitTo((window.innerHeight - (zoom.y + zoomLevel * loader.top())) / zoomLevel);
-    stepAside(true);
     await zoomToSidebar(zoom);
   }
   await sleep(1300);
@@ -888,7 +889,6 @@ async function run() {
   await loader?.phase('Choosing what matters now', `For her ${stage === 'admitted' ? 'admission' : stage}, on ${finalTab.activity} › ${finalTab.subtab}`);
   await sleep(2200);
   loader?.unfit();
-  stepAside(false);
   await zoomOut();
   await loader?.done();
   const ungray = grayBackground();
