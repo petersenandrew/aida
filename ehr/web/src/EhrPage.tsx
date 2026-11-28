@@ -105,6 +105,11 @@ export function EhrPage() {
   const [dockDrag, setDockDrag] = useState<DockDrag | null>(null);
   const [dockZone, setDockZone] = useState<DockZone | null>(null);
   const centerRef = useRef<HTMLElement>(null);
+  // The center pane is one scroll area for every tab, so each tab and sub-tab opens at its top rather
+  // than where the last one was scrolled to
+  useEffect(() => {
+    centerRef.current?.scrollTo({ top: 0 });
+  }, [activity, centerSubtab, selectedId]);
   const centerTabsRef = useRef<HTMLDivElement>(null);
   const compareContentRef = useRef<HTMLDivElement>(null);
   const [showCompare, setShowCompare] = useState(false);
