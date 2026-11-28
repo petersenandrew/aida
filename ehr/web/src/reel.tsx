@@ -164,25 +164,44 @@ function swishSound() {
   source.connect(filter).connect(gain).connect(ctx.destination);
   source.start(now);
 }
-// A card snapping into place: one clean, crisp click (a bright tick over a short, solid body)
+// A card locking into place: a low "ka-chunk" (a muted latch click with a short low thud under it,
+// then a small settling click)
 function dockSound() {
   if (!audio || speed !== 1) return;
   const ctx = audio;
   const now = ctx.currentTime;
-  const blip = (frequency: number, end: number, volume: number, seconds: number) => {
+  const latch = (at: number, volume: number, cutoff: number) => {
+    const length = Math.round(ctx.sampleRate * 0.02);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 6;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = cutoff;
+    const gain = ctx.createGain();
+    gain.gain.value = volume;
+    source.connect(filter).connect(gain).connect(ctx.destination);
+    source.start(now + at);
+  };
+  const thud = (frequency: number, end: number, volume: number, seconds: number) => {
     const oscillator = ctx.createOscillator();
     oscillator.type = 'sine';
     oscillator.frequency.setValueAtTime(frequency, now);
     oscillator.frequency.exponentialRampToValueAtTime(end, now + seconds);
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(volume, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
     oscillator.connect(gain).connect(ctx.destination);
     oscillator.start(now);
     oscillator.stop(now + seconds + 0.01);
   };
-  blip(3200, 2400, 0.22, 0.018);
-  blip(1300, 900, 0.3, 0.045);
+  latch(0, 0.9, 1800);
+  thud(190, 85, 0.5, 0.12);
+  thud(420, 300, 0.12, 0.05);
+  latch(0.045, 0.35, 1200);
 }
 // A nurse call bell: a soft two-tone chime
 function callSound() {
