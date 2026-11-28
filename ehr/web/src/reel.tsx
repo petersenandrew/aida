@@ -123,22 +123,25 @@ function swishSound() {
   source.connect(filter).connect(gain).connect(ctx.destination);
   source.start(now);
 }
-// A card snapping into place: a soft click with a little pop under it
+// A card snapping into place: one clean, crisp click (a bright tick over a short, solid body)
 function dockSound() {
   if (!audio) return;
   const ctx = audio;
-  clickSound(0.55);
-  const oscillator = ctx.createOscillator();
-  oscillator.type = 'sine';
   const now = ctx.currentTime;
-  oscillator.frequency.setValueAtTime(620, now);
-  oscillator.frequency.exponentialRampToValueAtTime(380, now + 0.08);
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.16, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
-  oscillator.connect(gain).connect(ctx.destination);
-  oscillator.start(now);
-  oscillator.stop(now + 0.13);
+  const blip = (frequency: number, end: number, volume: number, seconds: number) => {
+    const oscillator = ctx.createOscillator();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequency, now);
+    oscillator.frequency.exponentialRampToValueAtTime(end, now + seconds);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    oscillator.connect(gain).connect(ctx.destination);
+    oscillator.start(now);
+    oscillator.stop(now + seconds + 0.01);
+  };
+  blip(3200, 2400, 0.22, 0.018);
+  blip(1300, 900, 0.3, 0.045);
 }
 // A nurse call bell: a soft two-tone chime
 function callSound() {
@@ -404,10 +407,11 @@ function pushPile(ms: number) {
 
 // Shot 5A: Anne's call light goes on. A large alert drops in at the top right, the frame freezes
 // behind it, and the alert pulses before both clear.
-async function callLight(holdMs = 2600) {
+async function callLight(holdMs = 4200) {
   const alert = div('reel-call');
   callSound();
   window.setTimeout(callSound, 1500);
+  window.setTimeout(callSound, 3000);
   alert.innerHTML = `<div class="reel-call-light"><span></span><span></span><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/></svg></div><div class="reel-call-text"><span class="reel-call-kind">Call light</span><strong>412A</strong><span class="reel-call-name">Brooks, Anne</span></div>`;
   await sleep(320);
   const freeze = div('reel-freeze');
@@ -722,7 +726,7 @@ async function run() {
   await cursor.click(await waitFor(() => subTab(finalTab.subtab)), 0.9);
   await sleep(450);
   await callLight();
-  await sleep(250);
+  await sleep(1200);
   const host = await waitFor(launcherHost);
   const rect = host.getBoundingClientRect();
   await cursor.moveTo(rect.left + rect.width / 2, rect.top + rect.height / 2, 0.9);
