@@ -780,7 +780,8 @@ async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) 
       // A module taller than the view is brought to its top only when it starts low in the view, so the
       // first one doesn't scroll the "Summary · Overview" label away
       const tall = rect.height > view.height - 40;
-      const by = tall ? (rect.top > view.top + view.height * 0.35 ? rect.top - view.top - 16 : 0) : rect.bottom > view.bottom - 16 ? rect.bottom - view.bottom + 24 : 0;
+      // Otherwise a module running off the bottom is brought up to the top of the view, title and all
+      const by = tall ? (rect.top > view.top + view.height * 0.35 ? rect.top - view.top - 16 : 0) : rect.bottom > view.bottom - 16 ? rect.top - view.top - 16 : 0;
       if (by > 0) {
         // Rests briefly on the modules just built before moving on
         await sleep(landed - clock() + 450);
