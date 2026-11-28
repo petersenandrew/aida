@@ -121,6 +121,9 @@
 /* The content border's top edge is drawn under the tab bars so the selected tab can cover it */
 .patient-content .page, .compare-content .page { border: 1px solid var(--color-activity-content-border); border-top: 0; }
 .activity-tabs { box-shadow: inset 0 -1px var(--color-activity-content-border); }
+/* The sub-tabs stay under the activity tabs while the page below them scrolls, and the sticky panels beside the content sit below both */
+.patient-content .page > .subtabs { position: sticky; top: 52px; z-index: 3; }
+.patient-content .record-detail, .patient-content .chart-review-preview, .patient-content .navigator-menu { top: 85px; }
 .activity-tabs .tab { font-size: 14px; font-weight: 500; }
 .activity-tabs .tab-folder { min-height: 43px; padding-block: 5px 4px; }
 .activity-tabs .tab-folder.tab-selected { font-weight: 600; }
