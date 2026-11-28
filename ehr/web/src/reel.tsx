@@ -776,12 +776,15 @@ async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) 
     // Brings the module into view, scrolling as little as needed
     if (scroller) {
       const view = visibleRect(scroller);
-      const rect = card.getBoundingClientRect();
+      // Measured at full size: a hidden module is drawn at 92% and grows from its center as it pops in
+      const shrunk = card.getBoundingClientRect();
+      const height = shrunk.height / 0.92;
+      const rect = { top: shrunk.top - (height - shrunk.height) / 2, bottom: shrunk.bottom + (height - shrunk.height) / 2, height };
       // A module taller than the view is brought to its top only when it starts low in the view, so the
       // first one doesn't scroll the "Summary · Overview" label away
       const tall = rect.height > view.height - 40;
       // Otherwise a module running off the bottom is brought up to the top of the view, title and all
-      const by = tall ? (rect.top > view.top + view.height * 0.35 ? rect.top - view.top - 16 : 0) : rect.bottom > view.bottom - 16 ? rect.top - view.top - 16 : 0;
+      const by = tall ? (rect.top > view.top + view.height * 0.35 ? rect.top - view.top - 16 : 0) : rect.bottom > view.bottom - 16 ? rect.top - view.top - 24 : 0;
       if (by > 0) {
         // Rests briefly on the modules just built before moving on
         await sleep(landed - clock() + 450);
