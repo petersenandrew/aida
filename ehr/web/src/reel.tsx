@@ -474,7 +474,7 @@ function pushPile(ms: number) {
 
 // Shot 5A: Anne's call light goes on. The frame freezes gray at once, a large alert slides in at
 // the top right, rings three times, and pulses in silence before both clear.
-async function callLight(holdMs = 6200) {
+async function callLight(holdMs = 7200) {
   // The frame freezes the instant the bell rings, then the alert slides in over it
   const freeze = div('reel-freeze');
   div('reel-flash');
