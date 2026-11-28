@@ -871,7 +871,7 @@ async function run() {
   // AiDA works out where Anne is in her stay, then what matters at that point, on this tab
   scene();
   const loader = await aidaLoader(root);
-  await loader?.phase(`Understanding ${patient.name}'s stay`, 'Reading across her chart');
+  await loader?.phase(`Understanding ${patient.name}'s stay`, 'Reading her notes, orders, labs, meds and flowsheets');
   const stageSpot = root.querySelector<HTMLElement>(headerParts.stage);
   const thinking = stageSpot ? think(stageSpot) : null;
   await fillHeader(root, cards);
@@ -886,7 +886,7 @@ async function run() {
   cards.reveal('stage');
   await sleep(700);
   const stage = root.querySelector(headerParts.stage)?.textContent?.trim().toLowerCase() || 'this stage';
-  await loader?.phase('Choosing what matters now', `For her ${stage === 'admitted' ? 'admission' : stage}, on ${finalTab.activity} › ${finalTab.subtab}`);
+  await loader?.phase('Choosing what matters now', `Pulling the essentials from across the EHR for her ${stage === 'admitted' ? 'admission' : stage}`);
   await sleep(2200);
   loader?.unfit();
   await zoomOut();
