@@ -886,7 +886,7 @@ async function run() {
   cards.reveal('stage');
   await sleep(700);
   const stage = root.querySelector(headerParts.stage)?.textContent?.trim().toLowerCase() || 'this stage';
-  await loader?.phase('Choosing what matters now', `Pulling the essentials from across the EHR for her ${stage === 'admitted' ? 'admission' : stage}`);
+  await loader?.phase('Finding what you need right now', `Pulled from across the EHR, for this point in her ${stage === 'admitted' ? 'admission' : 'stay'}`);
   await sleep(2200);
   loader?.unfit();
   await zoomOut();
