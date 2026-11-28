@@ -38,8 +38,8 @@ const steps: Step[] = [
   ] },
   { tab: 'Results', facts: [{ find: ['Hemoglobin'], text: 'Hemoglobin 10.4, down from 12.1', module: ['lab'], category: 'clinical' }] },
   { tab: 'Results', subtab: 'Imaging', open: ['XR right hip, 1 view'], facts: [{ find: ['Prosthesis seated and located', 'Satisfactory post-operative appearance'], text: 'Post-op hip X-ray: satisfactory', module: ['test', 'imaging'], category: 'clinical' }] },
-  { tab: 'MAR', open: ['Enoxaparin'], facts: [{ find: ['VTE prophylaxis'], text: 'Enoxaparin 40 mg daily, 28 days', module: ['surgery', 'plan', 'medication'], category: 'care' }] },
-  { tab: 'Flowsheets', facts: [{ find: ['Blood Pressure', 'BP'], text: 'BP 120/64 · SpO2 95% on 2 L', module: ['vital'], category: 'clinical' }] },
+  { tab: 'MAR', subtab: 'PRN', open: ['Oxycodone'], facts: [{ find: ['Pain 5/10 right hip on arrival'], text: 'Oxycodone 5 mg given for hip pain', module: ['symptom', 'pain'], category: 'clinical' }] },
+  { tab: 'Flowsheets', facts: [{ find: ['BP'], text: 'BP 120/64 · SpO2 95% on 2 L', module: ['vital'], category: 'clinical' }] },
   { tab: 'Flowsheets', subtab: 'Pain', facts: [{ find: ['0-10 Pain Score', 'Pain'], text: 'Hip pain 5 → 4 after oxycodone', module: ['symptom', 'pain'], category: 'clinical' }] },
   { tab: 'Flowsheets', subtab: 'Education', facts: [{ find: ['precaution'], text: 'Hip precautions: reinforce teaching', module: ['task', 'education', 'teaching'], category: 'education' }] },
 ];
@@ -140,29 +140,75 @@ async function findRow(needles: string[]): Promise<HTMLElement | null> {
     if (!match) continue;
     const row = match.closest<HTMLElement>('tr, .order-card, .note-card, li, label') ?? match;
     const rect = row.getBoundingClientRect();
-    if (rect.top < 80 || rect.bottom > window.innerHeight - 20) {
+    const view = visibleRect(row);
+    if (view.height < rect.height - 2 || rect.top < 80 || rect.bottom > window.innerHeight - 20) {
       row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      await sleep(450);
+      await settled(row);
     }
     return row;
   }
   return null;
 }
-async function findSource(needles: string[]): Promise<DOMRect> {
-  const row = await findRow(needles);
-  if (row) return row.getBoundingClientRect();
+// Waits until a scroll has stopped moving node
+async function settled(node: HTMLElement) {
+  let last = NaN;
+  let still = 0;
+  const start = performance.now();
+  while (still < 3 && performance.now() - start < 1500) {
+    await new Promise(requestAnimationFrame);
+    const top = node.getBoundingClientRect().top;
+    still = top === last ? still + 1 : 0;
+    last = top;
+  }
+}
+// The part of node that's on screen: grids scroll sideways to the newest column, so a row's own box
+// can start well off to the left
+function visibleRect(node: HTMLElement) {
+  let { left, top, right, bottom } = node.getBoundingClientRect();
+  for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+    const style = getComputedStyle(parent);
+    if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+    const box = parent.getBoundingClientRect();
+    if (style.overflowX !== 'visible') {
+      left = Math.max(left, box.left);
+      right = Math.min(right, box.right);
+    }
+    if (style.overflowY !== 'visible') {
+      top = Math.max(top, box.top);
+      bottom = Math.min(bottom, box.bottom);
+    }
+  }
+  left = Math.max(left, 0);
+  top = Math.max(top, 0);
+  right = Math.min(right, window.innerWidth);
+  bottom = Math.min(bottom, window.innerHeight);
+  return new DOMRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
+}
+async function findSource(needles: string[]) {
+  const node = await findRow(needles);
+  if (node) return { node, rect: visibleRect(node) };
   const rect = document.querySelector('.patient-content')?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
-  return new DOMRect(rect.left + rect.width * 0.3, rect.top + rect.height * 0.4, rect.width * 0.4, 44);
+  return { node: null, rect: new DOMRect(rect.left + rect.width * 0.3, rect.top + rect.height * 0.4, rect.width * 0.4, 44) };
 }
 
-function highlight(rect: DOMRect, pace = 1) {
+// Marks the source on screen, following it if anything still moves
+function highlight(node: HTMLElement | null, pace = 1) {
+  if (!node) return;
   const mark = div('reel-highlight');
-  const width = Math.min(rect.width, 900);
-  Object.assign(mark.style, { left: px(rect.left - 4), top: px(rect.top - 3), width: px(width + 8), height: px(rect.height + 6) });
+  let frame = 0;
+  const place = () => {
+    const rect = visibleRect(node);
+    Object.assign(mark.style, { left: px(rect.left - 4), top: px(rect.top - 3), width: px(rect.width + 8), height: px(rect.height + 6) });
+    frame = requestAnimationFrame(place);
+  };
+  place();
   window.setTimeout(() => {
     mark.classList.add('reel-highlight-out');
-    window.setTimeout(() => mark.remove(), 400);
-  }, 600 + 400 * pace);
+    window.setTimeout(() => {
+      cancelAnimationFrame(frame);
+      mark.remove();
+    }, 400);
+  }, 500 + 300 * pace);
 }
 
 type Chip = { el: HTMLElement; card: HTMLElement; body: HTMLElement; fact: Fact; x: number; y: number; w: number; h: number; rot: number };
@@ -201,17 +247,40 @@ async function dropChip(fact: Fact, tab: string, source: DOMRect, index: number,
   // Pops out of the highlighted row, then falls with gravity and bounces where it lands
   const fromX = clamp(source.left + 30, 12, window.innerWidth - w - 12) - x;
   const fromY = clamp(source.top + source.height / 2 - h / 2, 70, window.innerHeight - h) - y;
-  const duration = clamp(1050 * pace, 720, 1700);
-  el.animate([{ transform: `translateX(${px(fromX)})` }, { transform: `translateX(${px(fromX)})`, offset: 0.18 }, { transform: 'translateX(0)' }], { duration, easing: 'cubic-bezier(.3,.4,.4,1)' });
+  const duration = clamp(1000 * pace, 700, 1450);
+  // The pop out of the row is quick at any pace; the fall takes the rest
+  const pop = 150 / duration;
+  el.animate([{ transform: `translateX(${px(fromX)})` }, { transform: `translateX(${px(fromX)})`, offset: pop }, { transform: 'translateX(0)' }], { duration, easing: 'cubic-bezier(.3,.4,.4,1)' });
   await card.animate([
     { transform: `translateY(${px(fromY)}) scale(.55)`, opacity: 0 },
-    { transform: `translateY(${px(fromY - 34)}) scale(1.12) rotate(${rot * 0.3}deg)`, opacity: 1, offset: 0.18, easing: 'cubic-bezier(.5,0,.9,.4)' },
+    { transform: `translateY(${px(fromY - 30)}) scale(1.1) rotate(${rot * 0.3}deg)`, opacity: 1, offset: pop, easing: 'cubic-bezier(.4,0,.8,.55)' },
     { transform: `translateY(0) rotate(${rot}deg) scale(1.02, .96)`, offset: 0.8, easing: 'ease-out' },
     { transform: `translateY(${px(-18)}) rotate(${rot * 0.7}deg)`, offset: 0.9, easing: 'ease-in' },
     { transform: `translateY(0) rotate(${rot}deg)` },
   ], { duration }).finished;
   // Cards already in the pile jolt when one lands on them
   for (const other of pile) if (other !== chip && Math.abs(other.x - x) < w * 0.75) other.card.animate([{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 0' }], { duration: 180 });
+}
+
+// As the sidebar slides in, its edge shoves the cards in its way to the left, tilting them
+function pushPile(ms: number) {
+  const end = performance.now() + ms;
+  const step = () => {
+    const pane = document.querySelector('.compare-pane');
+    if (pane) {
+      const edge = pane.getBoundingClientRect().left - 14;
+      for (const chip of pile) {
+        const over = chip.x + chip.w - edge;
+        if (over <= 0) continue;
+        chip.x -= over;
+        chip.rot = clamp(chip.rot - over * 0.06, -15, 15);
+        chip.el.style.left = px(chip.x);
+        chip.card.style.transform = `rotate(${chip.rot}deg)`;
+      }
+    }
+    if (performance.now() < end) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // Shot 5A: Anne's call light goes on. A large alert drops in at the top right, the frame freezes
@@ -393,9 +462,9 @@ async function run() {
     }
     for (const fact of step.facts) {
       const source = await findSource(fact.find);
-      highlight(source, pace);
-      await sleep(300 * pace);
-      void dropChip(fact, step.subtab ? `${step.tab} · ${step.subtab}` : step.tab, source, index++, pace);
+      highlight(source.node, pace);
+      await sleep(220 * pace);
+      void dropChip(fact, step.subtab ? `${step.tab} · ${step.subtab}` : step.tab, source.node ? visibleRect(source.node) : source.rect, index++, pace);
       await sleep(300 * pace);
     }
     // Lets the first cards finish falling before moving on
@@ -416,6 +485,7 @@ async function run() {
   const cards = hideAidaCards();
   host.shadowRoot!.querySelector('button')!.click();
   const slid = performance.now() + slideMs;
+  pushPile(slideMs + 300);
   void cursor.moveTo(window.innerWidth * 0.42, window.innerHeight * 0.5, 1.4).then(() => cursor.hide());
   const root = await cardsReady();
   await sleep(Math.max(300, slid - performance.now()));
