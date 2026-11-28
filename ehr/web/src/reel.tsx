@@ -22,21 +22,23 @@ const categories: Record<Category, { ink: string; glow: string }> = {
 // One detail pulled from a tab. `find` is text on that tab to highlight (the first that matches);
 // `module` holds words from the title of the sidebar module the card flies into.
 type Fact = { find: string[]; text: string; module: string[]; category: Category };
-type Step = { tab: string; subtab?: string; facts: Fact[] };
+// `open`: text of a record (note, order, result, medication) the cursor clicks before the facts
+// are pulled, so they can come from its detail
+type Step = { tab: string; subtab?: string; open?: string[]; facts: Fact[] };
 
 const patient = { id: 'anne', row: 'Brooks' };
 // AiDA opens on this tab, so the sidebar shows Anne's summary
 const finalTab = { activity: 'Summary', subtab: 'Overview' };
 // Phase 1 (Admission, 10/27 evening): values as charted by then
 const steps: Step[] = [
-  { tab: 'Notes', facts: [{ find: ['H&P'], text: 'Fell at home: right hip fracture', module: ['surgery', 'plan'], category: 'care' }] },
-  { tab: 'Orders', facts: [
-    { find: ['Weight bearing as tolerated'], text: 'Posterior hip precautions', module: ['surgery', 'plan'], category: 'care' },
+  { tab: 'Notes', open: ['H&P'], facts: [{ find: ['ground-level mechanical fall'], text: 'Fell at home: right hip fracture', module: ['surgery', 'plan'], category: 'care' }] },
+  { tab: 'Orders', open: ['Weight bearing as tolerated'], facts: [
+    { find: ['Posterior hip precautions: no hip flexion'], text: 'Posterior hip precautions', module: ['surgery', 'plan'], category: 'care' },
     { find: ['Fall precautions'], text: 'High fall risk: bed alarm on', module: ['safety'], category: 'clinical' },
   ] },
   { tab: 'Results', facts: [{ find: ['Hemoglobin'], text: 'Hemoglobin 10.4, down from 12.1', module: ['lab'], category: 'clinical' }] },
-  { tab: 'Results', subtab: 'Imaging', facts: [{ find: ['XR right hip'], text: 'Post-op hip X-ray: satisfactory', module: ['test', 'imaging'], category: 'clinical' }] },
-  { tab: 'MAR', facts: [{ find: ['Enoxaparin'], text: 'Enoxaparin 40 mg daily', module: ['surgery', 'plan', 'medication'], category: 'care' }] },
+  { tab: 'Results', subtab: 'Imaging', open: ['XR right hip, 1 view'], facts: [{ find: ['Prosthesis seated and located', 'Satisfactory post-operative appearance'], text: 'Post-op hip X-ray: satisfactory', module: ['test', 'imaging'], category: 'clinical' }] },
+  { tab: 'MAR', open: ['Enoxaparin'], facts: [{ find: ['VTE prophylaxis'], text: 'Enoxaparin 40 mg daily, 28 days', module: ['surgery', 'plan', 'medication'], category: 'care' }] },
   { tab: 'Flowsheets', facts: [{ find: ['Blood Pressure', 'BP'], text: 'BP 120/64 · SpO2 95% on 2 L', module: ['vital'], category: 'clinical' }] },
   { tab: 'Flowsheets', subtab: 'Pain', facts: [{ find: ['0-10 Pain Score', 'Pain'], text: 'Hip pain 5 → 4 after oxycodone', module: ['symptom', 'pain'], category: 'clinical' }] },
   { tab: 'Flowsheets', subtab: 'Education', facts: [{ find: ['precaution'], text: 'Hip precautions: reinforce teaching', module: ['task', 'education', 'teaching'], category: 'education' }] },
@@ -122,13 +124,9 @@ class Cursor {
 
 // The detail on screen: an exact match first, then any text containing it. Off-screen ones are
 // scrolled into view.
-async function findSource(needles: string[]): Promise<DOMRect> {
+async function findRow(needles: string[]): Promise<HTMLElement | null> {
   const content = document.querySelector<HTMLElement>('.patient-content');
-  const fallback = () => {
-    const rect = content?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
-    return new DOMRect(rect.left + rect.width * 0.3, rect.top + rect.height * 0.4, rect.width * 0.4, 44);
-  };
-  if (!content) return fallback();
+  if (!content) return null;
   const texts: HTMLElement[] = [];
   const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -146,9 +144,15 @@ async function findSource(needles: string[]): Promise<DOMRect> {
       row.scrollIntoView({ block: 'center', behavior: 'smooth' });
       await sleep(450);
     }
-    return row.getBoundingClientRect();
+    return row;
   }
-  return fallback();
+  return null;
+}
+async function findSource(needles: string[]): Promise<DOMRect> {
+  const row = await findRow(needles);
+  if (row) return row.getBoundingClientRect();
+  const rect = document.querySelector('.patient-content')?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+  return new DOMRect(rect.left + rect.width * 0.3, rect.top + rect.height * 0.4, rect.width * 0.4, 44);
 }
 
 function highlight(rect: DOMRect, pace = 1) {
@@ -380,6 +384,13 @@ async function run() {
       subtab = step.subtab;
     }
     await sleep(380 * pace);
+    if (step.open) {
+      const record = await findRow(step.open);
+      if (record) {
+        await cursor.click(record, Math.min(pace, 1.25), record, 0.3);
+        await sleep(450 * pace);
+      }
+    }
     for (const fact of step.facts) {
       const source = await findSource(fact.find);
       highlight(source, pace);
