@@ -497,6 +497,8 @@ const headerParts: Record<string, string> = {
   mrn: '.patient-header .mrn-row > span:first-child',
   // The stage label and its progress dots appear together (querySelector finds the label first)
   stage: '.patient-header .care-stage, .patient-header .stage-dots',
+  // The EHR tab the cards are for, above the cards ("Summary · Overview")
+  tab: '.screen-tab',
 };
 const headerSources: Record<string, () => HTMLElement | null | undefined> = {
   name: () => document.querySelector<HTMLElement>('.storyboard h2'),
@@ -601,9 +603,6 @@ async function aidaLoader(root: ShadowRoot) {
       const height = loader.getBoundingClientRect().height / (zoomTransform ? zoomLevel : 1);
       loader.style.transition = `padding-bottom ${zoomMs}ms cubic-bezier(.65,0,.25,1)`;
       loader.style.paddingBottom = px(Math.max(0, height - visible));
-    },
-    unfit() {
-      loader.style.paddingBottom = '0px';
     },
     top: () => loader.getBoundingClientRect().top,
     async done() {
@@ -761,7 +760,10 @@ async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) 
     if (scroller) {
       const view = visibleRect(scroller);
       const rect = card.getBoundingClientRect();
-      const by = rect.height > view.height - 40 ? rect.top - view.top - 16 : rect.bottom > view.bottom - 16 ? rect.bottom - view.bottom + 24 : 0;
+      // A module taller than the view is brought to its top only when it starts low in the view, so the
+      // first one doesn't scroll the "Summary · Overview" label away
+      const tall = rect.height > view.height - 40;
+      const by = tall ? (rect.top > view.top + view.height * 0.35 ? rect.top - view.top - 16 : 0) : rect.bottom > view.bottom - 16 ? rect.bottom - view.bottom + 24 : 0;
       if (by > 0) {
         // Holds on the modules just built before moving on
         await sleep(landed + 750 - clock());
@@ -871,27 +873,31 @@ async function run() {
   await sleep(Math.max(300, slid - clock()));
   // AiDA works out where Anne is in her stay, then what matters at that point, on this tab
   scene();
+  // 1. The name and MRN come over from the EHR, with AiDA's loader (orbs only) in the card area
   const loader = await aidaLoader(root);
-  await loader?.phase(`Understanding ${patient.name}'s stay`, 'Reading her notes, orders, labs, meds and flowsheets');
+  await fillHeader(root, cards);
+  // 2. Zooms in on the sidebar while the header works out the care stage
   const stageSpot = root.querySelector<HTMLElement>(headerParts.stage);
   const thinking = stageSpot ? think(stageSpot) : null;
-  await fillHeader(root, cards);
-  // Zooms in on the sidebar to read what AiDA is working out, keeping the loader on screen
   const zoom = planZoom();
   if (zoom) {
     loader?.fitTo((window.innerHeight - (zoom.y + zoomLevel * loader.top())) / zoomLevel);
     await zoomToSidebar(zoom);
   }
-  await sleep(1300);
+  // 3. What AiDA is doing, in big text; the stage lands between the two lines
+  await loader?.phase(`Understanding ${patient.name}'s stay`, 'Reading her notes, orders, labs, meds and flowsheets');
+  await sleep(1800);
   await thinking?.();
   cards.reveal('stage');
   await sleep(700);
   const stage = root.querySelector(headerParts.stage)?.textContent?.trim().toLowerCase() || 'this stage';
   await loader?.phase('Finding what you need right now', `Pulled from across the EHR, for this point in her ${stage === 'admitted' ? 'admission' : 'stay'}`);
   await sleep(2200);
-  loader?.unfit();
-  await zoomOut();
+  // 4. The loader clears to the tab the cards are for, then zooms back out for the cards
   await loader?.done();
+  cards.reveal('tab');
+  await sleep(1000);
+  await zoomOut();
   const ungray = grayBackground();
   scene();
   await swoop(root, cards);
