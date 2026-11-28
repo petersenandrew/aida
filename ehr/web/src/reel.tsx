@@ -19,9 +19,9 @@ const categories: Record<Category, { ink: string; glow: string }> = {
   education: { ink: '#B65537', glow: '#FFE9D7' },
 };
 
-// One detail pulled from a tab. `find` is text on that tab to highlight (the first that matches);
-// `module` holds words from the title of the sidebar module the card flies into.
-type Fact = { find: string[]; text: string; module: string[]; category: Category };
+// Details pulled from a tab into one card. `find`: text of each thing to circle on the tab; `text`:
+// the card's lines; `module`: words from the title of the sidebar module the card flies into.
+type Fact = { find: string[]; text: string[]; module: string[]; category: Category };
 // `open`: text of a record (note, order, result, medication) the cursor clicks before the facts
 // are pulled, so they can come from its detail
 type Step = { tab: string; subtab?: string; open?: string[]; facts: Fact[] };
@@ -33,15 +33,15 @@ const finalTab = { activity: 'Summary', subtab: 'Overview' };
 // each card flies into. Every step is on a sub-tab that isn't the one a tab opens on, and every
 // record opened is one further down its list, not the one already selected, so the detail changes.
 const steps: Step[] = [
-  { tab: 'Notes', subtab: 'Nursing', open: ['Handoff note'], facts: [{ find: ['Enoxaparin starts tomorrow'], text: 'Enoxaparin starts 10/28 at 09:00', module: ['surgery', 'plan'], category: 'care' }] },
-  { tab: 'Orders', subtab: 'Order Review', facts: [{ find: ['Weight bearing as tolerated'], text: 'WBAT with posterior hip precautions', module: ['surgery', 'plan'], category: 'care' }] },
-  { tab: 'Chart Review', subtab: 'Labs', open: ['CBC'], facts: [{ find: ['Hemoglobin'], text: 'Hemoglobin 10.4, down from 12.1', module: ['lab'], category: 'clinical' }] },
-  { tab: 'Results', subtab: 'Imaging', open: ['XR pelvis and right hip, 2 views'], facts: [{ find: ['superior migration and external rotation'], text: 'Pre-op X-ray: Garden IV fracture', module: ['test', 'imaging'], category: 'clinical' }] },
-  { tab: 'MAR', subtab: 'PRN', open: ['Ondansetron'], facts: [{ find: ['Nausea after arrival from PACU'], text: 'Nausea: ondansetron 4 mg IV given', module: ['symptom'], category: 'clinical' }] },
-  { tab: 'Flowsheets', subtab: 'Pain', facts: [{ find: ['0-10 Pain Score'], text: 'Hip pain 5 → 4 after oxycodone', module: ['symptom', 'pain'], category: 'clinical' }] },
-  { tab: 'Flowsheets', subtab: 'Safety', facts: [{ find: ['Morse Fall Score'], text: 'High fall risk, Morse 75', module: ['safety'], category: 'clinical' }] },
-  { tab: 'Flowsheets', subtab: 'Education', facts: [{ find: ['precaution'], text: 'Hip precautions teaching: reinforce', module: ['task', 'education', 'teaching'], category: 'education' }] },
-  { tab: 'Summary', subtab: 'Flowsheet Overview', facts: [{ find: ['BP (cuff)'], text: 'BP 120/64 · SpO2 95% on 2 L', module: ['vital'], category: 'clinical' }] },
+  { tab: 'Notes', subtab: 'Nursing', open: ['Handoff note'], facts: [{ find: ['POD 0 right hip hemiarthroplasty', 'Enoxaparin starts tomorrow'], text: ['Hemiarthroplasty, POD 0', 'Enoxaparin starts 10/28 09:00'], module: ['surgery', 'plan'], category: 'care' }] },
+  { tab: 'Orders', subtab: 'Order Review', facts: [{ find: ['Weight bearing as tolerated', 'PT evaluate and treat'], text: ['WBAT, posterior hip precautions', 'PT/OT start POD 1'], module: ['surgery', 'plan'], category: 'care' }] },
+  { tab: 'Chart Review', subtab: 'Labs', open: ['CBC'], facts: [{ find: ['Hemoglobin', 'Hematocrit', 'WBC'], text: ['Hemoglobin 10.4, down from 12.1', 'Hematocrit 31.5%, down from 36.4', 'WBC 11.2, up from 9.8'], module: ['lab'], category: 'clinical' }] },
+  { tab: 'Results', subtab: 'Imaging', open: ['XR pelvis and right hip, 2 views'], facts: [{ find: ['superior migration and external rotation'], text: ['Pre-op X-ray: Garden IV fracture'], module: ['test', 'imaging'], category: 'clinical' }] },
+  { tab: 'MAR', subtab: 'PRN', open: ['Ondansetron'], facts: [{ find: ['Nausea after arrival from PACU'], text: ['Nausea: ondansetron 4 mg IV given'], module: ['symptom'], category: 'clinical' }] },
+  { tab: 'Flowsheets', subtab: 'Pain', facts: [{ find: ['0-10 Pain Score', 'POSS'], text: ['Hip pain 5 → 4 after oxycodone', 'Drowsy, POSS 2'], module: ['symptom', 'pain'], category: 'clinical' }] },
+  { tab: 'Flowsheets', subtab: 'Safety', facts: [{ find: ['Morse Fall Score', 'Bed Alarm', 'Braden Score'], text: ['High fall risk, Morse 75', 'Bed alarm on', 'Skin risk, Braden 16'], module: ['safety'], category: 'clinical' }] },
+  { tab: 'Flowsheets', subtab: 'Education', facts: [{ find: ['precaution'], text: ['Hip precautions teaching: reinforce'], module: ['task', 'education', 'teaching'], category: 'education' }] },
+  { tab: 'Summary', subtab: 'Flowsheet Overview', facts: [{ find: ['BP (cuff)', 'SpO2', 'Heart Rate'], text: ['BP 120/64', 'SpO2 95% on 2 L', 'HR 84'], module: ['vital'], category: 'clinical' }] },
 ];
 
 const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -184,31 +184,42 @@ function visibleRect(node: HTMLElement) {
   bottom = Math.min(bottom, window.innerHeight);
   return new DOMRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
 }
-async function findSource(needles: string[]) {
-  const node = await findRow(needles);
-  if (node) return { node, rect: visibleRect(node) };
+// Where a card pops from when nothing on the tab matched
+const fallbackRect = () => {
   const rect = document.querySelector('.patient-content')?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
-  return { node: null, rect: new DOMRect(rect.left + rect.width * 0.3, rect.top + rect.height * 0.4, rect.width * 0.4, 44) };
-}
+  return new DOMRect(rect.left + rect.width * 0.3, rect.top + rect.height * 0.4, rect.width * 0.4, 44);
+};
+const union = (rects: DOMRect[]) => {
+  const left = Math.min(...rects.map((rect) => rect.left));
+  const top = Math.min(...rects.map((rect) => rect.top));
+  return new DOMRect(left, top, Math.max(...rects.map((rect) => rect.right)) - left, Math.max(...rects.map((rect) => rect.bottom)) - top);
+};
 
-// Marks the source on screen, following it if anything still moves
-function highlight(node: HTMLElement | null, pace = 1) {
-  if (!node) return;
-  const mark = div('reel-highlight');
+// Circles node with a hand-drawn ellipse that follows it; returns a function that clears it
+function circle(node: HTMLElement) {
+  const mark = div('reel-circle');
+  mark.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="50" cy="50" rx="48" ry="44" pathLength="100"/></svg>';
+  const tilt = Math.random() * 3 - 1.5;
   let frame = 0;
   const place = () => {
     const rect = visibleRect(node);
-    Object.assign(mark.style, { left: px(rect.left - 4), top: px(rect.top - 3), width: px(rect.width + 8), height: px(rect.height + 6) });
+    const padX = clamp(rect.width * 0.05, 12, 30);
+    const padY = clamp(rect.height * 0.3, 9, 16);
+    // Kept on screen, and tilted less the wider it is so a long oval's ends stay on the row
+    const left = Math.max(4, rect.left - padX);
+    const right = Math.min(window.innerWidth - 4, rect.right + padX);
+    mark.style.rotate = `${(tilt * Math.min(1, 260 / (right - left))).toFixed(2)}deg`;
+    Object.assign(mark.style, { left: px(left), top: px(rect.top - padY), width: px(right - left), height: px(rect.height + padY * 2) });
     frame = requestAnimationFrame(place);
   };
   place();
-  window.setTimeout(() => {
-    mark.classList.add('reel-highlight-out');
+  return () => {
+    mark.classList.add('reel-circle-out');
     window.setTimeout(() => {
       cancelAnimationFrame(frame);
       mark.remove();
-    }, 400);
-  }, 500 + 300 * pace);
+    }, 350);
+  };
 }
 
 type Chip = { el: HTMLElement; card: HTMLElement; body: HTMLElement; fact: Fact; x: number; y: number; w: number; h: number; rot: number };
@@ -226,9 +237,13 @@ function makeChip(fact: Fact, tab: string) {
   const label = document.createElement('span');
   label.className = 'reel-chip-tab';
   label.textContent = tab;
-  const text = document.createElement('strong');
-  text.textContent = fact.text;
-  body.append(label, text);
+  body.append(label);
+  if (fact.text.length > 1) body.classList.add('reel-chip-multi');
+  for (const line of fact.text) {
+    const text = document.createElement('strong');
+    text.textContent = line;
+    body.append(text);
+  }
   return { el, card, body };
 }
 
@@ -300,13 +315,66 @@ async function callLight(holdMs = 2600) {
   document.querySelectorAll('.reel-flash').forEach((flash) => flash.remove());
 }
 
+// The sidebar header's name, MRN and stage, each filled from the EHR's patient panel
+const headerParts: Record<string, string> = {
+  name: '.patient-header h2',
+  mrn: '.patient-header .mrn-row > span:first-child',
+  stage: '.patient-header .care-stage',
+};
+const headerSources: Record<string, () => HTMLElement | null | undefined> = {
+  name: () => document.querySelector<HTMLElement>('.storyboard h2'),
+  mrn: () => document.querySelector<HTMLElement>('.storyboard .mrn'),
+  stage: () => [...document.querySelectorAll<HTMLElement>('.storyboard .story-heading')].find((node) => /admitted/i.test(node.textContent ?? '')),
+};
+
+// Circles each detail in the EHR's patient panel and flies a copy of it into the sidebar header
+async function fillHeader(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) {
+  const clears: (() => void)[] = [];
+  const flights: Promise<void>[] = [];
+  for (const key of Object.keys(headerParts)) {
+    const from = headerSources[key]();
+    const to = root.querySelector<HTMLElement>(headerParts[key]);
+    if (!from || !to) {
+      cards.reveal(key);
+      continue;
+    }
+    clears.push(circle(from));
+    await sleep(300);
+    flights.push(flyText(from, to, () => cards.reveal(key)));
+    await sleep(260);
+  }
+  await Promise.all(flights);
+  clears.forEach((clear) => clear());
+  await sleep(250);
+}
+
+// A copy of from's text flies onto to, and to pops in as it lands
+async function flyText(from: HTMLElement, to: HTMLElement, land: () => void) {
+  const start = visibleRect(from);
+  const end = to.getBoundingClientRect();
+  const pill = div('reel-pill');
+  pill.textContent = (from.textContent ?? '').trim();
+  const lift = Math.min(start.top, end.top) - 60;
+  await pill.animate([
+    { left: px(start.left), top: px(start.top + start.height / 2 - 18), scale: '.85', opacity: 0 },
+    { scale: '1.08', opacity: 1, offset: 0.15 },
+    { left: px((start.left + end.left) / 2), top: px(lift), offset: 0.5 },
+    { left: px(end.left), top: px(end.top + end.height / 2 - 18), scale: '1', opacity: 1 },
+  ], { duration: 900, easing: 'cubic-bezier(.5,0,.25,1)', fill: 'forwards' }).finished;
+  land();
+  await pill.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).finished;
+  pill.remove();
+}
+
 // Keeps the aida cards hidden until a card lands on them, from the moment the panel is on the page
 function hideAidaCards() {
   const style = document.createElement('style');
   const revealed = new Set<string>();
-  const base = '.card{opacity:0;scale:.92;transition:opacity .3s ease,scale .6s cubic-bezier(.34,1.7,.64,1)}';
+  const hidden = ['.card', ...Object.values(headerParts)].join(',');
+  const base = `${hidden}{opacity:0;scale:.92;transition:opacity .3s ease,scale .6s cubic-bezier(.34,1.7,.64,1)}`;
+  const selector = (id: string) => headerParts[id] ?? `.card[data-card-id="${CSS.escape(id)}"]`;
   const write = () => {
-    style.textContent = base + [...revealed].map((id) => `.card[data-card-id="${CSS.escape(id)}"]{opacity:1;scale:1}`).join('');
+    style.textContent = base + [...revealed].map((id) => `${selector(id)}{opacity:1;scale:1}`).join('');
   };
   write();
   let frame = 0;
@@ -461,11 +529,21 @@ async function run() {
       }
     }
     for (const fact of step.facts) {
-      const source = await findSource(fact.find);
-      highlight(source.node, pace);
-      await sleep(220 * pace);
-      void dropChip(fact, step.subtab ? `${step.tab} · ${step.subtab}` : step.tab, source.node ? visibleRect(source.node) : source.rect, index++, pace);
-      await sleep(300 * pace);
+      // Circles each thing in turn, then pulls them all into one card
+      const nodes: HTMLElement[] = [];
+      const clears: (() => void)[] = [];
+      for (const needle of fact.find) {
+        const node = await findRow([needle]);
+        if (!node) continue;
+        nodes.push(node);
+        clears.push(circle(node));
+        await sleep(330 * pace);
+      }
+      await sleep(120 * pace);
+      const source = nodes.length ? union(nodes.map(visibleRect)) : fallbackRect();
+      void dropChip(fact, step.subtab ? `${step.tab} · ${step.subtab}` : step.tab, source, index++, pace);
+      window.setTimeout(() => clears.forEach((clear) => clear()), 220);
+      await sleep(320 * pace);
     }
     // Lets the first cards finish falling before moving on
     await sleep(Math.max(0, pace - 1) * 900);
@@ -489,6 +567,7 @@ async function run() {
   void cursor.moveTo(window.innerWidth * 0.42, window.innerHeight * 0.5, 1.4).then(() => cursor.hide());
   const root = await cardsReady();
   await sleep(Math.max(300, slid - performance.now()));
+  await fillHeader(root, cards);
   await swoop(root, cards);
 }
 

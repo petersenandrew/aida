@@ -9,17 +9,26 @@
 .reel-ripple { position: fixed; z-index: 10009; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 3px solid var(--ripple); pointer-events: none; animation: reel-ripple .55s cubic-bezier(.2,.8,.3,1) forwards; }
 @keyframes reel-ripple { from { transform: scale(.4); opacity: .95; } to { transform: scale(4.4); opacity: 0; } }
 
-.reel-highlight { position: fixed; z-index: 9999; border-radius: 6px; background: #ffe2477a; box-shadow: 0 0 0 2px #d49900, 0 0 28px #ffd00088; pointer-events: none; animation: reel-mark .24s cubic-bezier(.3,.7,.3,1) both; }
-.reel-highlight-out { animation: reel-fade-out .4s ease forwards; }
-@keyframes reel-mark { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
 /* Sized to the window, so the pile covers about as much of the screen at any browser zoom */
-.reel-chip { position: fixed; z-index: 10001; width: clamp(200px, 16vw, 310px); pointer-events: none; }
+/* Hand-drawn circles around what's pulled from a tab */
+.reel-circle { position: fixed; z-index: 9999; pointer-events: none; }
+.reel-circle svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.reel-circle ellipse { fill: #ffe24733; stroke: #e39b00; stroke-width: 3.5; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 100 100; stroke-dashoffset: 100; animation: reel-draw .42s cubic-bezier(.45,0,.2,1) forwards; }
+.reel-circle-out { animation: reel-fade-out .35s ease forwards; }
+@keyframes reel-draw { to { stroke-dashoffset: 0; } }
+
+/* A detail from the EHR's patient panel on its way into the sidebar header */
+.reel-pill { position: fixed; z-index: 10005; height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; color: #7500c0; box-shadow: 0 10px 28px #30104f40, 0 0 0 2px #d9c2f0; font: 700 17px/36px Barlow, sans-serif; white-space: nowrap; pointer-events: none; }
+
+.reel-chip { position: fixed; z-index: 10001; width: clamp(210px, 17vw, 330px); pointer-events: none; }
 .reel-chip-card { position: relative; box-sizing: border-box; width: 100%; height: 100%; overflow: hidden; border: 1px solid #f1edf6; border-radius: 16px; background: #fff; box-shadow: 0 18px 40px #1d153033, 0 3px 10px #1d15301f; }
 .reel-chip-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink); }
 .reel-chip-body { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px 14px 20px; font-family: Barlow, sans-serif; }
 .reel-chip-tab { align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: var(--glow); color: var(--ink); font: 700 clamp(10px, .65vw, 12px)/1.2 Rajdhani, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
 .reel-chip-body strong { color: #1d1530; font-size: clamp(15px, 1.15vw, 21px); font-weight: 700; line-height: 1.2; }
+.reel-chip-multi strong { font-size: clamp(13px, .95vw, 18px); }
+.reel-chip-multi strong::before { content: '• '; color: var(--ink); }
 
 @keyframes reel-fade-in { from { opacity: 0; } }
 @keyframes reel-fade-out { to { opacity: 0; } }
