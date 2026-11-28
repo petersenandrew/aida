@@ -29,19 +29,18 @@ type Step = { tab: string; subtab?: string; open?: string[]; facts: Fact[] };
 const patient = { id: 'anne', row: 'Brooks' };
 // AiDA opens on this tab, so the sidebar shows Anne's summary
 const finalTab = { activity: 'Summary', subtab: 'Overview' };
-// Phase 1 (Admission, 10/27 evening): values as charted by then
+// Phase 1 (Admission, 10/27 evening): values as charted by then, worded like the sidebar module
+// each card flies into. Every step is on a sub-tab that isn't the one a tab opens on.
 const steps: Step[] = [
-  { tab: 'Notes', open: ['H&P'], facts: [{ find: ['ground-level mechanical fall'], text: 'Fell at home: right hip fracture', module: ['surgery', 'plan'], category: 'care' }] },
-  { tab: 'Orders', open: ['Weight bearing as tolerated'], facts: [
-    { find: ['Posterior hip precautions: no hip flexion'], text: 'Posterior hip precautions', module: ['surgery', 'plan'], category: 'care' },
-    { find: ['Fall precautions'], text: 'High fall risk: bed alarm on', module: ['safety'], category: 'clinical' },
-  ] },
-  { tab: 'Results', facts: [{ find: ['Hemoglobin'], text: 'Hemoglobin 10.4, down from 12.1', module: ['lab'], category: 'clinical' }] },
-  { tab: 'Results', subtab: 'Imaging', open: ['XR right hip, 1 view'], facts: [{ find: ['Prosthesis seated and located', 'Satisfactory post-operative appearance'], text: 'Post-op hip X-ray: satisfactory', module: ['test', 'imaging'], category: 'clinical' }] },
-  { tab: 'MAR', subtab: 'PRN', open: ['Oxycodone'], facts: [{ find: ['Pain 5/10 right hip on arrival'], text: 'Oxycodone 5 mg given for hip pain', module: ['symptom', 'pain'], category: 'clinical' }] },
-  { tab: 'Flowsheets', facts: [{ find: ['BP'], text: 'BP 120/64 · SpO2 95% on 2 L', module: ['vital'], category: 'clinical' }] },
-  { tab: 'Flowsheets', subtab: 'Pain', facts: [{ find: ['0-10 Pain Score', 'Pain'], text: 'Hip pain 5 → 4 after oxycodone', module: ['symptom', 'pain'], category: 'clinical' }] },
-  { tab: 'Flowsheets', subtab: 'Education', facts: [{ find: ['precaution'], text: 'Hip precautions: reinforce teaching', module: ['task', 'education', 'teaching'], category: 'education' }] },
+  { tab: 'Notes', subtab: 'H&P', open: ['H&P'], facts: [{ find: ['Displaced right femoral neck fracture, Garden IV'], text: 'Garden IV femoral neck fracture', module: ['test', 'imaging'], category: 'clinical' }] },
+  { tab: 'Orders', subtab: 'Order Review', facts: [{ find: ['Weight bearing as tolerated'], text: 'WBAT with posterior hip precautions', module: ['surgery', 'plan'], category: 'care' }] },
+  { tab: 'Chart Review', subtab: 'Procedures', open: ['Right hip hemiarthroplasty, cemented bipolar'], facts: [{ find: ['Estimated blood loss'], text: 'Hemiarthroplasty: uncomplicated, EBL 250 mL', module: ['surgery', 'plan'], category: 'care' }] },
+  { tab: 'Chart Review', subtab: 'Labs', open: ['CBC'], facts: [{ find: ['Hemoglobin'], text: 'Hemoglobin 10.4, down from 12.1', module: ['lab'], category: 'clinical' }] },
+  { tab: 'Chart Review', subtab: 'Imaging', open: ['XR RIGHT HIP, 1 VIEW, PORTABLE (POST-OP)'], facts: [{ find: ['Prosthesis seated and located', 'Satisfactory post-operative appearance'], text: 'Post-op hip X-ray: satisfactory', module: ['test', 'imaging'], category: 'clinical' }] },
+  { tab: 'MAR', subtab: 'PRN', open: ['Oxycodone'], facts: [{ find: ['Pain 5/10 right hip on arrival'], text: 'Hip pain 5 → 4 after oxycodone', module: ['symptom', 'pain'], category: 'clinical' }] },
+  { tab: 'Flowsheets', subtab: 'Safety', facts: [{ find: ['Morse Fall Score'], text: 'High fall risk, Morse 75', module: ['safety'], category: 'clinical' }] },
+  { tab: 'Flowsheets', subtab: 'Education', facts: [{ find: ['precaution'], text: 'Hip precautions teaching: reinforce', module: ['task', 'education', 'teaching'], category: 'education' }] },
+  { tab: 'Summary', subtab: 'Flowsheet Overview', facts: [{ find: ['BP (cuff)'], text: 'BP 120/64 · SpO2 95% on 2 L', module: ['vital'], category: 'clinical' }] },
 ];
 
 const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -472,7 +471,7 @@ async function run() {
   }
   // Back to the Summary overview, where AiDA opens
   await sleep(500);
-  await cursor.click(await waitFor(() => centerTab(finalTab.activity)), 0.9);
+  if (tab !== finalTab.activity) await cursor.click(await waitFor(() => centerTab(finalTab.activity)), 0.9);
   await cursor.click(await waitFor(() => subTab(finalTab.subtab)), 0.9);
   await sleep(450);
   await callLight();
