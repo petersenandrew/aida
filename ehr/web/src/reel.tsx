@@ -627,26 +627,30 @@ function hideAidaCards() {
   const style = document.createElement('style');
   const revealed = new Set<string>();
   const hidden = ['.card', ...Object.values(headerParts), ...Object.values(panelParts)].join(',');
-  const base = `${hidden}{opacity:0;scale:.92;transition:opacity .3s ease,scale .6s cubic-bezier(.34,1.7,.64,1)}`;
+  // Hidden at once; only revealing animates
+  const base = `${hidden}{opacity:0;scale:.92;transition:none}`;
   const selector = (id: string) => headerParts[id] ?? panelParts[id] ?? `.card[data-card-id="${CSS.escape(id)}"]`;
   const write = () => {
-    style.textContent = base + [...revealed].map((id) => `${selector(id)}{opacity:1;scale:1}`).join('');
+    style.textContent = base + [...revealed].map((id) => `${selector(id)}{opacity:1;scale:1;transition:opacity .3s ease,scale .6s cubic-bezier(.34,1.7,.64,1)}`).join('');
   };
   write();
-  let frame = 0;
+  // Attached the moment the panel is put on the page (an observer runs before the browser paints),
+  // so nothing in it shows for even a frame
   const attach = () => {
     const root = aidaRoot();
-    if (root) root.append(style);
-    else frame = requestAnimationFrame(attach);
+    if (!root) return false;
+    root.append(style);
+    return true;
   };
-  attach();
+  const watch = new MutationObserver(() => { if (attach()) watch.disconnect(); });
+  if (!attach()) watch.observe(document.body, { childList: true, subtree: true });
   return {
     reveal(id: string) {
       revealed.add(id);
       write();
     },
     done() {
-      cancelAnimationFrame(frame);
+      watch.disconnect();
       style.remove();
     },
   };
