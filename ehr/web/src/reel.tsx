@@ -77,7 +77,7 @@ function aidaRoot() {
 // press that plays the reel (browsers only allow audio after a key or click).
 let audio: AudioContext | null = null;
 // A mouse click: a sharp press, then a softer release
-function clickSound() {
+function clickSound(loudness = 1) {
   if (!audio) return;
   const ctx = audio;
   const tick = (at: number, volume: number, frequency: number) => {
@@ -92,12 +92,53 @@ function clickSound() {
     filter.frequency.value = frequency;
     filter.Q.value = 1.4;
     const gain = ctx.createGain();
-    gain.gain.value = volume;
+    gain.gain.value = volume * loudness;
     source.connect(filter).connect(gain).connect(ctx.destination);
     source.start(ctx.currentTime + at);
   };
   tick(0, 0.9, 3400);
   tick(0.075, 0.45, 2600);
+}
+// A swish of air: noise swept up then down through a band-pass filter
+function swishSound() {
+  if (!audio) return;
+  const ctx = audio;
+  const seconds = 0.45;
+  const buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * seconds), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 0.9;
+  const now = ctx.currentTime;
+  filter.frequency.setValueAtTime(500, now);
+  filter.frequency.exponentialRampToValueAtTime(2600, now + seconds * 0.55);
+  filter.frequency.exponentialRampToValueAtTime(900, now + seconds);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.32, now + seconds * 0.5);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+  source.connect(filter).connect(gain).connect(ctx.destination);
+  source.start(now);
+}
+// A card snapping into place: a soft click with a little pop under it
+function dockSound() {
+  if (!audio) return;
+  const ctx = audio;
+  clickSound(0.55);
+  const oscillator = ctx.createOscillator();
+  oscillator.type = 'sine';
+  const now = ctx.currentTime;
+  oscillator.frequency.setValueAtTime(620, now);
+  oscillator.frequency.exponentialRampToValueAtTime(380, now + 0.08);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.16, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+  oscillator.connect(gain).connect(ctx.destination);
+  oscillator.start(now);
+  oscillator.stop(now + 0.13);
 }
 // A nurse call bell: a soft two-tone chime
 function callSound() {
@@ -136,7 +177,7 @@ class Cursor {
   }
   async moveTo(x: number, y: number, pace = 1) {
     const distance = Math.hypot(x - this.x, y - this.y);
-    const duration = clamp(240 + distance * 0.42, 260, 900) * pace;
+    const duration = clamp(170 + distance * 0.3, 200, 650) * pace;
     // A slight arc, bending the other way each move, reads as a hand on a mouse
     this.bend = -this.bend;
     const midX = (this.x + x) / 2 + ((y - this.y) / Math.max(distance, 1)) * distance * 0.12 * this.bend;
@@ -515,6 +556,8 @@ function scrollSidebar(scroller: HTMLElement, top: number, ms: number) {
 const flightMs = 720;
 async function fly(chip: Chip, to: DOMRect, delay: number) {
   const duration = flightMs;
+  window.setTimeout(swishSound, delay);
+  window.setTimeout(dockSound, delay + duration - 40);
   const timing = { duration, delay, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'forwards' as const };
   const lift = Math.min(chip.y, to.top) - 90;
   chip.el.style.zIndex = '10003';
@@ -578,7 +621,7 @@ async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) 
   await scrollSidebar(scroller, 0, 1400);
   await sleep(1300);
   const length = scroller.scrollHeight - scroller.clientHeight;
-  await scrollSidebar(scroller, length, clamp(length * 9, 5000, 14_000));
+  await scrollSidebar(scroller, length, clamp(length * 4, 2500, 6500));
 }
 
 // Matches the slide-in in reel.css
@@ -595,21 +638,21 @@ async function run() {
   let tab = finalTab.activity;
   let subtab: string | undefined = finalTab.subtab;
   for (const [stepIndex, step] of steps.entries()) {
-    const pace = 1.7 * (0.62 / 1.7) ** (stepIndex / Math.max(1, steps.length - 1));
+    const pace = 1.3 * (0.5 / 1.3) ** (stepIndex / Math.max(1, steps.length - 1));
     if (step.tab !== tab) {
-      await cursor.click(await waitFor(() => centerTab(step.tab)), Math.min(pace, 1.25));
+      await cursor.click(await waitFor(() => centerTab(step.tab)), Math.min(pace, 1.1));
       tab = step.tab;
       subtab = undefined;
     }
     if (step.subtab && step.subtab !== subtab) {
-      await cursor.click(await waitFor(() => subTab(step.subtab!)), Math.min(pace, 1.25));
+      await cursor.click(await waitFor(() => subTab(step.subtab!)), Math.min(pace, 1.1));
       subtab = step.subtab;
     }
     await sleep(380 * pace);
     if (step.open) {
       const record = await findRow(step.open);
       if (record) {
-        await cursor.click(record, Math.min(pace, 1.25), record, 0.3);
+        await cursor.click(record, Math.min(pace, 1.1), record, 0.3);
         await sleep(450 * pace);
       }
     }
@@ -631,7 +674,7 @@ async function run() {
       await sleep(320 * pace);
     }
     // Lets the first cards finish falling before moving on
-    await sleep(Math.max(0, pace - 1) * 900);
+    await sleep(Math.max(0, pace - 1) * 700);
   }
   // Back to the Summary overview, where AiDA opens
   await sleep(500);

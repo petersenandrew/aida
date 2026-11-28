@@ -1,5 +1,4 @@
 /* Sizzle reel mode (?reel): see reel.tsx */
-.reel-mode, .reel-mode * { cursor: none !important; }
 
 .reel-status { position: fixed; left: 16px; bottom: 16px; z-index: 10020; padding: 8px 14px; border-radius: 999px; background: #1d1530e6; color: #fff; font: 600 13px/1 system-ui, sans-serif; pointer-events: none; }
 
