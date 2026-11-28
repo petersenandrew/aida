@@ -495,7 +495,8 @@ async function callLight(holdMs = 4200) {
 const headerParts: Record<string, string> = {
   name: '.patient-header h2',
   mrn: '.patient-header .mrn-row > span:first-child',
-  stage: '.patient-header .care-stage',
+  // The stage label and its progress dots appear together (querySelector finds the label first)
+  stage: '.patient-header .care-stage, .patient-header .stage-dots',
 };
 const headerSources: Record<string, () => HTMLElement | null | undefined> = {
   name: () => document.querySelector<HTMLElement>('.storyboard h2'),
