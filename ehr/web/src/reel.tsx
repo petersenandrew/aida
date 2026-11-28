@@ -322,7 +322,8 @@ async function callLight(holdMs = 2600) {
   document.querySelectorAll('.reel-flash').forEach((flash) => flash.remove());
 }
 
-// The sidebar header's name, MRN and stage, each filled from the EHR's patient panel
+// The sidebar header: name and MRN come from the EHR's patient panel; the care stage is AiDA's own
+// judgement from the whole chart, so it shows AiDA thinking before it appears
 const headerParts: Record<string, string> = {
   name: '.patient-header h2',
   mrn: '.patient-header .mrn-row > span:first-child',
@@ -331,14 +332,17 @@ const headerParts: Record<string, string> = {
 const headerSources: Record<string, () => HTMLElement | null | undefined> = {
   name: () => document.querySelector<HTMLElement>('.storyboard h2'),
   mrn: () => document.querySelector<HTMLElement>('.storyboard .mrn'),
-  stage: () => [...document.querySelectorAll<HTMLElement>('.storyboard .story-heading')].find((node) => /admitted/i.test(node.textContent ?? '')),
 };
 
-// Circles each detail in the EHR's patient panel and flies a copy of it into the sidebar header
+// Circles the name and MRN in the EHR's patient panel and flies copies into the sidebar header,
+// while the stage spot thinks, then shows the stage
 async function fillHeader(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) {
+  const stage = root.querySelector<HTMLElement>(headerParts.stage);
+  const thinking = stage ? think(stage) : null;
+  const started = performance.now();
   const clears: (() => void)[] = [];
   const flights: Promise<void>[] = [];
-  for (const key of Object.keys(headerParts)) {
+  for (const key of Object.keys(headerSources)) {
     const from = headerSources[key]();
     const to = root.querySelector<HTMLElement>(headerParts[key]);
     if (!from || !to) {
@@ -352,7 +356,23 @@ async function fillHeader(root: ShadowRoot, cards: ReturnType<typeof hideAidaCar
   }
   await Promise.all(flights);
   clears.forEach((clear) => clear());
-  await sleep(250);
+  await sleep(Math.max(400, 2600 - (performance.now() - started)));
+  await thinking?.();
+  cards.reveal('stage');
+  await sleep(450);
+}
+
+// "Identifying care stage" with bouncing dots where the stage goes; returns a function that clears it
+function think(stage: HTMLElement) {
+  const rect = stage.getBoundingClientRect();
+  const label = div('reel-thinking');
+  label.innerHTML = 'Identifying care stage<span></span><span></span><span></span>';
+  label.style.fontSize = getComputedStyle(stage).fontSize;
+  Object.assign(label.style, { right: px(window.innerWidth - rect.right), top: px(rect.top + rect.height / 2) });
+  return async () => {
+    await label.animate([{ opacity: 1 }, { opacity: 0, translate: '0 -6px' }], { duration: 220, fill: 'forwards' }).finished;
+    label.remove();
+  };
 }
 
 // A copy of from's text flies onto to, and to pops in as it lands
