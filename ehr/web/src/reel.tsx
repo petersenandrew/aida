@@ -953,13 +953,9 @@ export function Reel() {
     document.documentElement.classList.add('reel-mode');
     loadFonts();
     // After the page's own reset on load, which clears the sidebar server's view of the chart
-    const timer = window.setTimeout(() => void warmUp().then(() => setStatus('ready'), () => setStatus('failed')).then(() => {
-      // Opened from ← : plays straight on to the scene asked for
-      if (startScene <= 0) return;
-      audio ??= new AudioContext();
-      setStatus('running');
-      play(() => setStatus('error'));
-    }), 1500);
+    // Opened from ← (or ?scene=N), Space plays fast to that scene: the browser only allows sound
+    // after a key press on the page, so it waits for one rather than starting by itself
+    const timer = window.setTimeout(() => void warmUp().then(() => setStatus('ready'), () => setStatus('failed')), 1500);
     return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
@@ -978,6 +974,6 @@ export function Reel() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [status]);
-  const label = { warming: 'Warming up AiDA…', ready: 'Ready · Space to play · → skip a scene · ← back a scene · R to reset', failed: 'AiDA warm-up failed · Space to play anyway', running: '', error: 'The reel stopped · R to reset' }[status];
+  const label = { warming: 'Warming up AiDA…', ready: startScene > 0 ? `Ready · Space to play from scene ${startScene} · R to start over` : 'Ready · Space to play · → skip a scene · ← back a scene · R to reset', failed: 'AiDA warm-up failed · Space to play anyway', running: '', error: 'The reel stopped · R to reset' }[status];
   return label ? <div className="reel-status">{label}</div> : null;
 }
