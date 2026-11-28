@@ -683,7 +683,7 @@ function scrollSidebar(scroller: HTMLElement, top: number, ms: number) {
   });
 }
 
-const flightMs = 720;
+const flightMs = 560;
 async function fly(chip: Chip, to: DOMRect, delay: number) {
   const duration = flightMs;
   later(swishSound, delay);
@@ -776,24 +776,24 @@ async function swoop(root: ShadowRoot, cards: ReturnType<typeof hideAidaCards>) 
       const by = tall ? (rect.top > view.top + view.height * 0.35 ? rect.top - view.top - 16 : 0) : rect.bottom > view.bottom - 16 ? rect.bottom - view.bottom + 24 : 0;
       if (by > 0) {
         // Holds on the modules just built before moving on
-        await sleep(landed + 750 - clock());
-        await scrollSidebar(scroller, scroller.scrollTop + by, clamp(by * 1.6, 600, 1100));
-        await sleep(120);
+        await sleep(landed - clock());
+        await scrollSidebar(scroller, scroller.scrollTop + by, clamp(by * 0.8, 300, 550));
+        await sleep(40);
         card = cardEl(module.id) ?? card;
       }
     }
     if (!module.chips.length) {
       cards.reveal(module.id);
-      await sleep(160);
+      await sleep(80);
       continue;
     }
     const target = card.getBoundingClientRect();
-    flying.push(...module.chips.map((chip, index) => fly(chip, target, index * 120)));
-    landed = clock() + flightMs + (module.chips.length - 1) * 120;
+    flying.push(...module.chips.map((chip, index) => fly(chip, target, index * 90)));
+    landed = clock() + flightMs + (module.chips.length - 1) * 90;
     // The module pops in as its first card lands; the next module's cards are already on their way
     const id = module.id;
-    later(() => cards.reveal(id), 560);
-    await sleep(260 + (module.chips.length - 1) * 120);
+    later(() => cards.reveal(id), flightMs * 0.8);
+    await sleep(120 + (module.chips.length - 1) * 90);
   }
   await Promise.all(flying);
   cards.done();
@@ -822,7 +822,7 @@ async function run() {
   let subtab: string | undefined = finalTab.subtab;
   for (const [stepIndex, step] of steps.entries()) {
     scene();
-    const pace = 1.3 * (0.5 / 1.3) ** (stepIndex / Math.max(1, steps.length - 1));
+    const pace = 1 * (0.4 / 1) ** (stepIndex / Math.max(1, steps.length - 1));
     if (step.tab !== tab) {
       await cursor.click(await waitFor(() => centerTab(step.tab)), Math.min(pace, 1.1));
       tab = step.tab;
