@@ -423,8 +423,10 @@ async function dropChip(fact: Fact, tab: string, source: DOMRect, index: number,
   const w = el.offsetWidth;
   const h = el.offsetHeight;
   const x = 20 + spots[index % spots.length] * (window.innerWidth - w - 40);
-  const below = pile.filter((chip) => Math.abs(chip.x - x) < w * 0.75).length;
-  const y = window.innerHeight - h - 18 - below * h * 0.62;
+  // Lands on the floor, or resting on the highest card that's really under it (overlapping a third
+  // of its width or more), sunk a little into it like a pile
+  const under = pile.filter((chip) => Math.min(chip.x + chip.w, x + w) - Math.max(chip.x, x) > w * 0.33);
+  const y = Math.min(window.innerHeight - h - 18, ...under.map((chip) => chip.y - h * 0.55));
   const rot = ((index * 37) % 15) - 7;
   Object.assign(el.style, { left: px(x), top: px(y), width: px(w), height: px(h) });
   card.style.transform = `rotate(${rot}deg)`;
@@ -445,7 +447,7 @@ async function dropChip(fact: Fact, tab: string, source: DOMRect, index: number,
     { transform: `translateY(0) rotate(${rot}deg)` },
   ], { duration }).finished;
   // Cards already in the pile jolt when one lands on them
-  for (const other of pile) if (other !== chip && Math.abs(other.x - x) < w * 0.75) other.card.animate([{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 0' }], { duration: 180 });
+  for (const other of under) other.card.animate([{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 0' }], { duration: 180 });
 }
 
 // As the sidebar slides in, its edge shoves the cards in its way to the left, tilting them
