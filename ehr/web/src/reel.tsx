@@ -73,6 +73,55 @@ function aidaRoot() {
   return slot.shadowRoot ?? [...slot.querySelectorAll<HTMLElement>('*')].find((node) => node.shadowRoot)?.shadowRoot ?? null;
 }
 
+// Sound effects, made with Web Audio so there are no files to ship. The context starts on the Space
+// press that plays the reel (browsers only allow audio after a key or click).
+let audio: AudioContext | null = null;
+// A mouse click: a sharp press, then a softer release
+function clickSound() {
+  if (!audio) return;
+  const ctx = audio;
+  const tick = (at: number, volume: number, frequency: number) => {
+    const length = Math.round(ctx.sampleRate * 0.025);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 4;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = frequency;
+    filter.Q.value = 1.4;
+    const gain = ctx.createGain();
+    gain.gain.value = volume;
+    source.connect(filter).connect(gain).connect(ctx.destination);
+    source.start(ctx.currentTime + at);
+  };
+  tick(0, 0.9, 3400);
+  tick(0.075, 0.45, 2600);
+}
+// A nurse call bell: a soft two-tone chime
+function callSound() {
+  if (!audio) return;
+  const ctx = audio;
+  const tone = (at: number, frequency: number) => {
+    for (const [multiple, volume] of [[1, 0.28], [2, 0.07], [3, 0.03]]) {
+      const oscillator = ctx.createOscillator();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequency * multiple;
+      const gain = ctx.createGain();
+      const start = ctx.currentTime + at;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(volume, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.4);
+      oscillator.connect(gain).connect(ctx.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 1.5);
+    }
+  };
+  tone(0, 880);
+  tone(0.42, 698.5);
+}
+
 class Cursor {
   el = div('reel-cursor');
   x = window.innerWidth * 0.72;
@@ -107,6 +156,7 @@ class Cursor {
     ripple.style.top = px(this.y);
     ripple.style.setProperty('--ripple', color);
     ripple.addEventListener('animationend', () => ripple.remove());
+    clickSound();
     await this.el.firstElementChild!.animate([{ transform: 'scale(1)' }, { transform: 'scale(.82)' }, { transform: 'scale(1)' }], { duration: 170, easing: 'ease-out' }).finished;
   }
   // Moves onto target (xAt across its width) and clicks it, or `clickable` when that differs
@@ -118,7 +168,13 @@ class Cursor {
     clickable.click();
   }
   hide() {
-    this.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+    this.el.getAnimations().forEach((animation) => animation.cancel());
+    this.el.style.opacity = '0';
+    this.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
+  }
+  show() {
+    this.el.style.opacity = '1';
+    this.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
   }
 }
 
@@ -309,6 +365,8 @@ function pushPile(ms: number) {
 // behind it, and the alert pulses before both clear.
 async function callLight(holdMs = 2600) {
   const alert = div('reel-call');
+  callSound();
+  window.setTimeout(callSound, 1500);
   alert.innerHTML = `<div class="reel-call-light"><span></span><span></span><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/></svg></div><div class="reel-call-text"><span class="reel-call-kind">Call light</span><strong>412A</strong><span class="reel-call-name">Brooks, Anne</span></div>`;
   await sleep(320);
   const freeze = div('reel-freeze');
@@ -596,6 +654,21 @@ async function run() {
   await sleep(Math.max(300, slid - performance.now()));
   await fillHeader(root, cards);
   await swoop(root, cards);
+  // Log out: the press only (the EHR's own button shows a "disabled in the demo" notice), then the
+  // screen fades out
+  await sleep(700);
+  const logOut = byText('.global-toolbar button', 'Log Out');
+  if (!logOut) return;
+  const out = logOut.getBoundingClientRect();
+  cursor.x = out.left + out.width / 2 - 120;
+  cursor.y = out.bottom + 160;
+  cursor.place();
+  cursor.show();
+  await cursor.moveTo(out.left + out.width / 2, out.top + out.height / 2, 1.1);
+  await sleep(150);
+  await cursor.press();
+  await sleep(250);
+  div('reel-logout');
 }
 
 // Fonts the sidebar uses, for the cards
@@ -633,6 +706,8 @@ export function Reel() {
       if (event.key === 'r' || event.key === 'R') window.location.reload();
       if (event.key !== ' ' || (status !== 'ready' && status !== 'failed')) return;
       event.preventDefault();
+      audio ??= new AudioContext();
+      void audio.resume();
       setStatus('running');
       run().catch((error: Error) => {
         console.error(error);
