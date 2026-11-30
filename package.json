@@ -18,6 +18,7 @@
     "dev:ehr": "concurrently -n ehr-api,ehr-web -c blue,green \"npm run dev -w @app/ehr-server\" \"npm run dev -w @app/ehr-web\"",
     "dev:sidebar": "npm run dev -w @app/sidebar-server",
     "dev:ui": "npm run dev -w @app/ui",
+    "dev:reel": "vite --open /reel/",
     "build": "npm run build -w @app/ehr-web",
     "start": "concurrently -n ehr,sidebar -c blue,magenta \"npm run start -w @app/ehr-server\" \"npm run start -w @app/sidebar-server\"",
     "seed": "npm run seed -w @app/ehr-server",
