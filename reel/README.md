@@ -1,56 +1,46 @@
 # AiDA sizzle reel
 
-A 60-second, fully 2D product video in the style of a launch film: a white canvas, simple black line
-art for the people, and the product itself as the hero, filmed by a moving camera. It's one static
-page (HTML, CSS and plain JS) with no build step and no servers, using AiDA's fonts, colors and mark
-from `sidebar/component/assets/`. The sidebar is drawn to match the real aida component on Anne
-Brooks's discharge day, and every patient detail is the demo's fictional data.
+A 60-second product video in the style of a launch film. Short title cards on an off-white canvas
+carry the story. Between them, the real product plays on saturated color, framed by a moving camera
+with a cursor clicking through it. Every frame of UI is a capture of the running EHR and the real
+AiDA component (`shots/`), not a redrawing, and every patient detail is the demo's fictional data.
 
 ## The story
 
-Alex, a nurse, has one goal: **get Anne home by 1 PM.** For that, he has to know what's still left to
-do. AiDA answers it.
+Anne Brooks goes home today, and her nurse has to know what's still left to do. It's spread across
+the chart. AiDA brings it together.
 
 | Time | Beat | On screen |
 | --- | --- | --- |
-| 0–4 s | The goal | Alex, a clock at 7:00, a sticky note: "Home by 1:00 PM" |
-| 4–8 s | His questions | Follow-up booked? Teach-back done? Home health handed off? Belongings checked? |
-| 8–14 s | The hunt | Tab after tab in the EHR, the clock jumps ahead, the questions stay open |
-| 14–16 s | The turn | Silence. The camera finds the AiDA logo in the toolbar; he clicks it |
-| 16–21 s | AiDA opens | It reads the chart and works out the care stage: **Ready** |
-| 21–28 s | What's left, first | His four questions fly into AiDA's four open tasks. He ticks two, and they're saved to the EHR |
-| 28–33 s | Only what's new | The home health milestone changes in the chart, and only that is marked updated |
-| 33–39 s | One click to the source | The card's source link opens the EHR's Discharge checklist, with his ticks already there |
-| 39–46 s | He stays in control | Add Card → Pain, then Freeze |
-| 46–52 s | Home by one | Alex wheels Anne out at 12:45; the sticky note gets its check |
-| 52–60 s | End card | AiDA, the tagline, the team |
-
-On-screen words are kept to the goal, the four questions, five short callouts and the end card. The
-visuals carry the story without sound, and the voiceover backs them up.
+| 0–4 s | Meet AiDA | The AiDA mark, then "Meet AiDA" with a hand-drawn underline |
+| 4–10.6 s | The goal | "Anne Brooks goes home today." · "Before she leaves:" with her real open tasks cycling in a chip · "And it's all over the chart." |
+| 10.6–14 s | The hunt | The real EHR: Orders, Notes, Results, Chart Review, Intake/Output, Navigators, tab after tab |
+| 14–21 s | AiDA opens | The mark on purple, then the nurse clicks the AiDA launcher in the EHR toolbar and the sidebar opens |
+| 21–29.4 s | It notices | The chart changes (the discharge order is signed), and AiDA asks: *New care stage detected · Keep & Freeze / Regenerate*. After Regenerate, the Updates Summary lists exactly what changed |
+| 29.4–38 s | Saved to the chart | Two open tasks are ticked; the camera pulls back to show them moved to Completed in the EHR's own Discharge Checklist |
+| 38–44.6 s | One click to the source | "Source: Navigators › Discharge" opens that place in the EHR |
+| 44.6–53 s | In control | Add Card → Follow-up appointments adds *Services & follow-up*; Freeze turns into Unfreeze |
+| 53–60 s | The payoff | "Anne goes home on time." AiDA, the tagline, the team |
 
 ## Voiceover script
 
 Record it as one take, or line by line, starting each line at its time. Press **C** while playing to
-see each line as a caption at the moment it should be spoken. That's the easiest way to rehearse
-along with the reel or to line up the recording in an editor.
+see each line as a caption at the moment it should be spoken. The lines live in `VOICEOVER` in
+`reel.js`.
 
 | Starts at | Line |
 | --- | --- |
-| 0:00.3 | Alex just took over Anne's care. She goes home at one. |
-| 0:04.5 | Before she leaves, he has to know what's still left to do. |
-| 0:08.2 | That means digging through orders, notes, meds and flowsheets. Tab by tab. |
-| 0:11.8 | And the clock keeps running. |
-| 0:14.3 | Or, he opens AiDA. |
-| 0:16.6 | AiDA reads Anne's whole chart, and knows she's ready to go home. |
-| 0:21.6 | What's left comes first. |
-| 0:23.8 | Ticking a task saves it straight to the chart. |
-| 0:28.4 | When the chart changes, AiDA flags exactly what is new. |
-| 0:33.4 | Every card links to its source, so Alex can check it in one click. |
-| 0:39.4 | And he stays in control: add what he needs, freeze what he is using. |
-| 0:46.8 | Every box ticked. Anne's home by one. |
-| 0:52.6 | AiDA. What you need, right now, from across the EHR. |
-
-The lines live in `VOICEOVER` in `reel.js`, so a changed line shows in the captions right away.
+| 0:02.4 | Meet AiDA. |
+| 0:04.4 | Anne Brooks goes home today. |
+| 0:06.4 | Before she leaves, her nurse has to know what is still left to do. |
+| 0:09.4 | And it's all over the chart. |
+| 0:14.2 | AiDA brings it together, right inside the EHR. |
+| 0:21.2 | When the chart changes, AiDA notices, and shows exactly what is new. |
+| 0:29.6 | Tick off a task, and it is saved to the chart. |
+| 0:38.2 | Every card links to its source, one click away. |
+| 0:44.8 | Add what you need, and freeze what you are using. |
+| 0:53.2 | Anne goes home on time. |
+| 0:55.4 | AiDA. What you need, right now, from across the EHR. |
 
 ## Play it
 
@@ -58,7 +48,8 @@ The lines live in `VOICEOVER` in `reel.js`, so a changed line shows in the capti
 npm run dev:reel
 ```
 
-This opens `http://localhost:5173/reel/` (or the next free port, if the EHR is already running).
+This opens `http://localhost:5173/reel/` (or the next free port, if the EHR is already running). The
+reel needs only the files in this folder and the component's fonts and mark, not the app.
 
 | Key | Does |
 | --- | --- |
@@ -70,17 +61,32 @@ This opens `http://localhost:5173/reel/` (or the next free port, if the EHR is a
 
 ## Record it
 
-1. Make the browser full screen (F11) at 1920×1080. The stage scales to fit any window, but 1080p
-   keeps it pixel-sharp.
+1. Make the browser full screen (F11) at 1920×1080.
 2. Start the screen recorder with system audio on. Leave captions off for the final cut.
 3. Press Space. The controls hint and the mouse pointer hide while it plays.
-4. Stop after the end card fades, at 60 s. Lay the voiceover over it in the editor, using the times
-   above.
+4. Stop after the end card fades, at 60 s. Lay the voiceover over it using the times above.
+
+## Update the product shots
+
+When the EHR or the AiDA component changes, capture the shots again so the reel matches:
+
+```
+npm run dev            # the app, with the stub models (the default in .env.example)
+node reel/capture.mjs  # in a second terminal
+```
+
+`capture.mjs` drives a headless Chrome through Anne's chart: the EHR tabs, opening AiDA, the stage
+change and Regenerate, ticking two tasks, the source link, Add Card and Freeze. It saves each state
+as a 2x WebP in `shots/`, and records in `shots/shots.json` where the clicked elements are, so the
+reel's cursor lands on them. It hides the demo-only toolbar controls (Demo, Reset, Stage) and the
+tab's stage chip, and it resets the demo before and after, so the database ends as it started. Set
+`CHROME` if Chrome isn't at its default Windows path.
 
 ## Edit it
 
-All timing lives in `reel.js`, one function per beat. `tween(node, t, seconds, { opacity, x, y,
-scale, rotate })` animates an element at an absolute time, `cam(t, seconds, x, y, zoom)` moves the
-camera over the product, and `cue(t, play)` schedules a sound at the same time. The timeline is fully
-seekable, so `?t=` lets you check a change without watching from the start. Sounds are synthesized
-with Web Audio in `sfx`, and the music bed is in `music()`.
+All timing lives in `reel.js`, beat by beat. `card(t, out, text)` shows a title card, `demo(t, out,
+color, shot, [x, y, zoom])` brings the product in on a color, `show(t, shot)` cuts or dissolves to
+another capture, `cam(t, seconds, x, y, zoom)` moves the camera, and `cursorTo`/`clickAt` drive the
+cursor. Positions are in the captures' 1920×1080 page pixels. The timeline is fully seekable, so
+`?t=` lets you check a change without watching from the start. Sounds are synthesized with Web
+Audio in `sfx`, and the music bed is in `music()`.
