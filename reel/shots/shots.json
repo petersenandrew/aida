@@ -1,0 +1,127 @@
+{
+  "size": [
+    1920,
+    1080
+  ],
+  "shots": {
+    "hunt-orders": "hunt-orders.webp",
+    "hunt-notes": "hunt-notes.webp",
+    "hunt-results": "hunt-results.webp",
+    "hunt-chart-review": "hunt-chart-review.webp",
+    "hunt-intake-output": "hunt-intake-output.webp",
+    "hunt-navigators": "hunt-navigators.webp",
+    "hunt-summary": "hunt-summary.webp",
+    "open": "open.webp",
+    "notice": "notice.webp",
+    "regen-1": "regen-1.webp",
+    "updated": "updated.webp",
+    "tasks-0": "tasks-0.webp",
+    "tasks-1": "tasks-1.webp",
+    "tasks-2": "tasks-2.webp",
+    "source": "source.webp",
+    "add-open": "add-open.webp",
+    "add-picked": "add-picked.webp",
+    "add-writing": "add-writing.webp",
+    "add-done": "add-done.webp",
+    "freeze-hover": "freeze-hover.webp",
+    "freeze": "freeze.webp"
+  },
+  "rects": {
+    "tab:Summary": {
+      "x": 295,
+      "y": 67,
+      "w": 104,
+      "h": 46
+    },
+    "tab:Orders": {
+      "x": 705,
+      "y": 67,
+      "w": 86,
+      "h": 45
+    },
+    "tab:Notes": {
+      "x": 622,
+      "y": 67,
+      "w": 81,
+      "h": 45
+    },
+    "tab:Results": {
+      "x": 531,
+      "y": 67,
+      "w": 88,
+      "h": 45
+    },
+    "tab:Chart Review": {
+      "x": 402,
+      "y": 67,
+      "w": 126,
+      "h": 45
+    },
+    "tab:Intake/Output": {
+      "x": 794,
+      "y": 67,
+      "w": 133,
+      "h": 45
+    },
+    "tab:Navigators": {
+      "x": 931,
+      "y": 67,
+      "w": 112,
+      "h": 45
+    },
+    "launcher": {
+      "x": 1314,
+      "y": 34,
+      "w": 26,
+      "h": 21
+    },
+    "regenerate": {
+      "x": 1411,
+      "y": 312,
+      "w": 82,
+      "h": 28
+    },
+    "task-0": {
+      "x": 1326,
+      "y": 438,
+      "w": 554,
+      "h": 25
+    },
+    "task-1": {
+      "x": 1326,
+      "y": 463,
+      "w": 554,
+      "h": 25
+    },
+    "source": {
+      "x": 1377,
+      "y": 555,
+      "w": 138,
+      "h": 20
+    },
+    "add-card": {
+      "x": 1864,
+      "y": 1035,
+      "w": 32,
+      "h": 32
+    },
+    "add-choice": {
+      "x": 1326,
+      "y": 616,
+      "w": 554,
+      "h": 40
+    },
+    "add-submit": {
+      "x": 1811,
+      "y": 829,
+      "w": 69,
+      "h": 35
+    },
+    "freeze": {
+      "x": 1824,
+      "y": 1035,
+      "w": 32,
+      "h": 32
+    }
+  }
+}
