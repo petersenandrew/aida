@@ -11,7 +11,7 @@ detail is the demo's fictional data.
 | Scene | Time | On screen | Voiceover |
 | --- | --- | --- | --- |
 | 01 Desktop opening | 0–6 s | A workstation desktop (wallpaper, hospital shortcuts, taskbar and clock, after the designer’s reference); the nurse opens the EHR from the taskbar. *Where nurses spend hours every shift.* | Nurse |
-| AiDA, in brief | 5 s, after Scene 01 | The solution up front: on a clean backdrop, *AiDA brings the right information to you.* · *Less searching across tabs. More time for patients.* beside AiDA's sidebar with its cards. Then the story dives in. | — |
+| AiDA, in brief (**hidden for now**) | 5 s, after Scene 01 | The solution up front: on a clean backdrop, *AiDA brings the right information to you.* · *Less searching across tabs. More time for patients.* beside AiDA's sidebar with its cards. Then the story dives in. | — |
 | 02 Information overload | 6–15 s | Tab after tab, pieces of the chart pile up. *Discharge: 15+ tasks*, huge in the middle over the pile. · *Scattered across every tab.* | Nurse |
 | 03 What if? | 15–24 s | On white with soft glows in the cards' colors that drift the whole time and slowly blend from blue to pink to purple, "What if" stays and three questions swap in | — |
 | 04 Meet AiDA | 24–31 s | The launcher pops, the nurse clicks it, the sidebar slides in. *Meet AiDA.* *An adaptive AI sidebar, inside your EHR.* | Nurse, AiDA |
@@ -27,7 +27,8 @@ detail is the demo's fictional data.
 
 The AiDA beat is written on its own stretch of the timeline (−5 to 0 s in `reel.js`) and playback
 splices it in after Scene 01, so every scene keeps the time listed here, and `?t=` uses these times.
-The recording runs 5 s longer than the last scene's end: 99.5 s.
+It is hidden for now: `SHOW_BEAT` in `reel.js` is `false`, so Scene 01 runs straight into Scene 02 and
+the recording runs 94.5 s. Set it to `true` to bring the beat back (the recording then runs 99.5 s).
 
 Scenes 05–07 share one headline position and animation. Every headline holds at least 1.5 s, or 0.3 s
 a word; `headline()` warns in the console if one doesn't.

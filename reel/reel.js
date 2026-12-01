@@ -14,11 +14,14 @@
 const DURATION = 94.5;
 // A product beat plays between Scenes 01 and 02. It is written on its own stretch of the timeline,
 // BEAT_START to 0, and playback splices it in at BEAT_AT, so every scene keeps its time.
+// The beat is hidden for now (SHOW_BEAT): playback goes straight from Scene 01 to Scene 02, and the
+// beat's sounds don't play. Set it to true to splice the beat back in.
+const SHOW_BEAT = false;
 const BEAT_AT = 6;
 const BEAT_START = -5;
-const BEAT = -BEAT_START;
+const BEAT = SHOW_BEAT ? -BEAT_START : 0;
 // Where each scene starts (spec timing table), for ← and →
-const SCENES = [0, BEAT_START, 6, 15, 24, 31, 35, 40, 45, 56, 62.5, 68.5, 84.5, 87.5];
+const SCENES = [0, ...(SHOW_BEAT ? [BEAT_START] : []), 6, 15, 24, 31, 35, 40, 45, 56, 62.5, 68.5, 84.5, 87.5];
 
 const tracks = new Map(); // element → property → segments, in time order
 const hooks = []; // called every frame with t
@@ -1642,7 +1645,7 @@ hooks.push((t) => {
 const LENGTH = DURATION + BEAT;
 const toTimeline = (v) => (v < BEAT_AT ? v : v < BEAT_AT + BEAT ? v - BEAT_AT + BEAT_START : v - BEAT);
 const toVideo = (t) => (t < 0 ? t - BEAT_START + BEAT_AT : t < BEAT_AT ? t : t + BEAT);
-const videoCues = cues.map(({ t, play }) => ({ v: toVideo(t), play })).sort((p, q) => p.v - q.v);
+const videoCues = cues.filter(({ t }) => SHOW_BEAT || t >= 0).map(({ t, play }) => ({ v: toVideo(t), play })).sort((p, q) => p.v - q.v);
 const sceneStarts = SCENES.map(toVideo).sort((p, q) => p - q);
 // ?t= is in timeline time, like every time in this file
 const startAt = new URLSearchParams(location.search).get('t');
