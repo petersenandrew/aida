@@ -780,9 +780,10 @@ fadeOut(cursor, 26.2, 0.2);
 cam(26.6, 1.0, ...FULL.slice(0, 2), 0.9);
 // The blur runs a little past the EHR's edge, under the sidebar, so the sidebar pull tab (right on that
 // edge) sits inside it and softens like the rest of the page instead of bunching up at the blur's edge.
-// A sharp copy of the sidebar from the same capture covers the overlap.
+// A sharp copy of the sidebar from the same capture covers the overlap. It starts 1 px in, since at
+// x 1286 the 2x capture's smoothing pulls in the tab's dark rim as a thin line.
 blurOver(27.0, 30.6, rect(0, 112, 1310, 968));
-const sharpSidebar = crop('loading', SIDEBAR, { z: 5 });
+const sharpSidebar = crop('loading', rect(SIDEBAR.x + 1, SIDEBAR.y, SIDEBAR.w - 1, SIDEBAR.h), { z: 5 });
 tween(sharpSidebar, 26.9, 0.01, { opacity: [0, 1] });
 fadeOut(sharpSidebar, 31.05, 0);
 headline(27.1, 30.7, 'Meet <b>AiDA</b>.', { at: [675, 560], size: 72, sub: 'An adaptive AI sidebar, inside your EHR.' });
