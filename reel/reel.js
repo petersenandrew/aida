@@ -697,7 +697,9 @@ PHRASES.forEach((_, i) => {
 
 // Scene 04 (24–31): the AiDA icon pops, the nurse opens it, and the sidebar slides in
 cam(23.9, 0.9, 1120, 450, 1.2);
-const launcher = crop('hunt-summary', rect(R('launcher').x - 4, R('launcher').y - 4, R('launcher').w + 8, R('launcher').h + 8), { z: 12 });
+// just the button, rounded as the component draws it (chrome.css .aida-ehr-launcher), so none of the blue header zooms with it
+const launcher = crop('hunt-summary', R('launcher'), { z: 12 });
+launcher.style.borderRadius = '8px';
 tween(launcher, 24.6, 0.05, { opacity: [0, 1] });
 tween(launcher, 24.6, 0.7, { scale: [0.3, 1.6] }, 'elastic');
 tween(launcher, 25.4, 0.35, { scale: 1 }, 'inOut');
@@ -1022,11 +1024,11 @@ function foldCard(parent, [shot, r], glow, [y0, h0], [y1, h1], t, z, dur, intoSt
   return box;
 }
 // A card already in the stack (its stacked capture) riding up into place from below
-function rideUp(parent, [shot, r], y0, y1, t, z, dur) {
+function rideUp(parent, [shot, r], y0, y1, t, z, dur, ease = 'out') {
   const box = el(parent, 'a clip', { left: 16, top: y0 - SIDE.y, width: 602, height: STRIDE, zIndex: z });
   const face = crop(shot, r, { parent: box, origin: [r.x, r.y] });
   tween(face, 0, 0, { opacity: [1, 1] });
-  tween(box, t, dur, { y: [0, y1 - y0] }, 'out');
+  tween(box, t, dur, { y: [0, y1 - y0] }, ease);
 }
 const sideLayer = (on, off) => {
   const node = el(screen, 'a clip', { left: SIDE.x, top: SIDE.y, width: SIDE.w, height: SIDE.h, zIndex: 11, background: '#f5f5f5' });
@@ -1187,24 +1189,38 @@ const SIDEBAR_BODY = rect(1286, 225, 634, 791);
 const summaryFlat = crop('open', SIDEBAR_BODY, { z: 9 });
 tween(summaryFlat, 57.1, 0.01, { opacity: [0, 1] }); // fully up before the page under it changes
 fadeOut(summaryFlat, 58.5, 0);
+// The Navigators captures have the footer's Stack button already pressed, so the Summary footer
+// (unpressed) covers it until the sidebar starts folding into the stack
+const FOOTER = rect(1286, 1016, 634, 64);
+const footerUp = crop('open', FOOTER, { z: 9 });
+tween(footerUp, 57.1, 0.01, { opacity: [0, 1] });
 // Into the stack, from the Summary cards
 const FOLD_AT = 57.9;
 const FOLDED = FOLD_AT + FOLD;
 const fold = sideLayer(FOLD_AT, FOLDED + 0.06);
 foldSummary(fold, FOLD_AT);
+fadeOut(footerUp, FOLD_AT, 0.12);
 const side = el(screen, 'a clip', { left: SIDE.x, top: SIDE.y, width: SIDE.w, height: SIDE.h, zIndex: 12, background: '#f5f5f5' });
 hide(side);
 tween(side, FOLDED - SETTLE + 0.05, SETTLE, { opacity: [0, 1] });
 // Out of the stack, onto the Discharge cards: Discharge Tasks opens to its full size, the Discharge
 // plan opens under it, and the rest ride down out of view
 const UNFOLD_AT = 60.7; // after the swap has settled
-const UNFOLD = 0.6;
+const UNFOLD = 0.7;
 // The stack fades into tilted cards, which flatten and open: Discharge Tasks to its full size and the
-// Discharge plan under it; the rows below them fade where they are
+// Discharge plan under it; the rows below them are pushed down out of view as the cards open
 tween(side, UNFOLD_AT, SETTLE, { opacity: 0 });
 const unfold = sideLayer(UNFOLD_AT, UNFOLD_AT + 0.08 + UNFOLD + 0.05);
 foldCard(unfold, ['nav', rect(1302, 295, 602, 489)], CATEGORY.discharge.glow, [dischargeRow('Discharge Tasks').y, STACK_H], [295, 489], UNFOLD_AT + 0.08, 1, UNFOLD, false);
 foldCard(unfold, ['nav', rect(1302, 800, 602, 220)], CATEGORY.discharge.glow, [dischargeRow('Discharge plan').y, STACK_H], [800, 220], UNFOLD_AT + 0.08, 2, UNFOLD, false);
+['Barriers', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
+  const r = dischargeRow(title);
+  rideUp(unfold, ['nav-stacked', stripRect(r)], r.y, r.y + 460, UNFOLD_AT + 0.08, 3 + k, UNFOLD, 'inOut');
+});
+// the footer's Stack button lets go as the stack starts to open
+const footerDown = crop('nav', FOOTER, { z: 9 });
+tween(footerDown, UNFOLD_AT, 0.12, { opacity: [0, 1] });
+fadeOut(footerDown, UNFOLD_AT + 0.08 + UNFOLD + 0.1, 0);
 cue(UNFOLD_AT, (at) => sfx.swish(at, 0.1));
 show(UNFOLD_AT + 0.08 + UNFOLD, 'nav', 0);
 const strip = (shot, r) => crop(shot, rect(r.x, r.y, r.w, STRIDE), { parent: side, origin: [SIDE.x, SIDE.y] });
