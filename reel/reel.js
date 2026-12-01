@@ -1021,14 +1021,15 @@ cue(81.85, (at) => sfx.hangUp(at));
 
 // Scene 12 (81.5–84.5): a pause, then AiDA's mark gives a little bounce
 cam(81.9, 0.8, 1387, 300, 1.8);
-const MARK = R('aida-mark');
-// The capture's mark is covered with the tab's own color, and the mark itself (the image the EHR tab
-// uses, with a transparent background) bounces in its place, so no square or second mark shows
-const markPatch = el(screen, 'a', { left: MARK.x - 2, top: MARK.y - 2, width: MARK.w + 4, height: MARK.h + 4, zIndex: 14, background: 'linear-gradient(#ebf9ff, #def3ff)' });
+// The capture's mark is covered with the tab's own flat color (#eef8fe), and the mark, cut from the
+// capture as a circle so no square edge shows, bounces in its place
+const MARK_DOT = rect(1463, 81, 19, 19); // the purple circle inside the aida-mark rect
+const markPatch = el(screen, 'a', { left: MARK_DOT.x - 1, top: MARK_DOT.y - 1, width: MARK_DOT.w + 2, height: MARK_DOT.h + 2, zIndex: 14, background: '#eef8fe' });
 hide(markPatch);
 tween(markPatch, 82.6, 0.01, { opacity: [0, 1] });
-const mark = el(screen, 'a', { left: MARK.x, top: MARK.y, width: MARK.w, height: MARK.h, zIndex: 15 }, '<img src="/sidebar/component/assets/ehr-logo-546-2882.png" alt="" style="width:100%;height:100%;object-fit:contain;display:block">');
-hide(mark);
+const mark = crop('call-pinned', MARK_DOT, { z: 15 });
+mark.style.borderRadius = '50%';
+mark.style.transformOrigin = '50% 50%';
 tween(mark, 82.6, 0.01, { opacity: [0, 1] });
 tween(mark, 82.6, 0.22, { scale: [1, 1.7], y: [0, -10] }, 'out');
 tween(mark, 82.82, 0.7, { scale: 1, y: 0 }, 'elastic');
