@@ -1021,22 +1021,23 @@ cue(81.85, (at) => sfx.hangUp(at));
 
 // Scene 12 (81.5–84.5): a pause, then AiDA's mark gives a little bounce
 cam(81.9, 0.8, 1387, 300, 1.8);
-// The capture's mark is covered with the tab's own flat color (#eef8fe), and the mark, cut from the
-// capture as a circle so no square edge shows, bounces in its place
+// The capture's mark is covered with the tab's own flat color (#eef8fe), and the mark is drawn live in
+// its place the way the tab draws it (ehr.css .tab-aida .tab-icon: a 14×15 purple circle holding the
+// full-size logo image), so it stays sharp when it grows instead of blurring like a cut of the screenshot
 const MARK_DOT = rect(1463, 81, 19, 19); // the purple circle inside the aida-mark rect
 const markPatch = el(screen, 'a', { left: MARK_DOT.x - 1, top: MARK_DOT.y - 1, width: MARK_DOT.w + 2, height: MARK_DOT.h + 2, zIndex: 14, background: '#eef8fe' });
 hide(markPatch);
 tween(markPatch, 82.6, 0.01, { opacity: [0, 1] });
-const mark = crop('call-pinned', MARK_DOT, { z: 15 });
-mark.style.borderRadius = '50%';
-mark.style.transformOrigin = '50% 50%';
+const mark = el(screen, 'a', { left: 1465, top: 83, width: 14, height: 15, zIndex: 16, borderRadius: '50%', overflow: 'hidden', background: '#7652a8' },
+  '<img src="/sidebar/component/assets/ehr-logo-546-2882.png" alt="" style="position:absolute;width:176.62%;height:161.67%;left:-38.31%;top:-29.85%;max-width:none">');
+hide(mark);
 tween(mark, 82.6, 0.01, { opacity: [0, 1] });
 // A calm acknowledgement rather than a hop: the mark swells a little and settles, and two soft rings
 // ripple out from it
 tween(mark, 82.6, 0.25, { scale: [1, 1.3] }, 'out');
 tween(mark, 82.85, 0.55, { scale: 1 }, 'inOut');
 [82.65, 82.9].forEach((at) => {
-  const ripple = el(screen, 'a dot-ring', { left: MARK_DOT.x + MARK_DOT.w / 2 - 11, top: MARK_DOT.y + MARK_DOT.h / 2 - 11, zIndex: 13 });
+  const ripple = el(screen, 'a dot-ring', { left: MARK_DOT.x + MARK_DOT.w / 2 - 11, top: MARK_DOT.y + MARK_DOT.h / 2 - 11, zIndex: 15 });
   hide(ripple);
   tween(ripple, at, 0.9, { opacity: [0.7, 0], scale: [1, 2.6] }, 'out');
 });
