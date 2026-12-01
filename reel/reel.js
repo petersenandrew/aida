@@ -763,7 +763,7 @@ cursorTo(24.9, [1500, 380], 0);
 cursorTo(25.0, center('launcher'), 0.6);
 clickAt(25.95);
 const SIDEBAR = rect(1287, 61, 633, 1019); // 1 px inside its edges, so the slide-in carries no slivers of the EHR beside it (see PANEL)
-const slideIn = crop('loading', SIDEBAR, { z: 8, className: 'edge' });
+const slideIn = crop('loading', SIDEBAR, { z: 8 }); // no shadow: the EHR's pane has none (ehr.css .compare-pane), so it lands as the capture has it
 tween(slideIn, 26.05, 0.05, { opacity: [0, 1] });
 tween(slideIn, 26.05, 0.55, { x: [640, 0] }, 'out');
 cue(26.05, (at) => sfx.swish(at, 0.14));
@@ -1047,6 +1047,14 @@ const STACK_TITLE_RISE = 11; // how much higher the tilted stack sets a card's t
 function foldCard(parent, [shot, r], glow, [y0, h0], [y1, h1], t, z, dur, intoStack, face) {
   const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0' });
   el(box, 'fold-glow', { background: glow }); // the card's corner glow, drawn as the component draws it (styles.css .card:before)
+  // Its edge goes from a flat card's (styles.css .card: 0 4px 16px -4px #30203f14) to a stacked card's
+  // (.stacked .card:not(.expanded): a 1px #eeeaf2 border and a heavier shadow) as it tilts, so it
+  // matches the capture it hands over to at either end instead of dropping when the capture takes over
+  hooks.push((t) => {
+    if (box.style.visibility === 'hidden') return;
+    const p = Math.min(1, Math.max(0, valueAt(tracks.get(box).get('rotateX'), t) / TILT));
+    box.style.boxShadow = `inset 0 0 0 1px rgba(238, 234, 242, ${p}), 0 4px 16px -4px rgba(48, 32, 63, ${0.078 * (1 - p)}), 0 -3px 10px rgba(48, 32, 63, ${0.047 * p}), 0 15px 18px -8px rgba(48, 32, 63, ${0.22 * p})`;
+  });
   const contents = face ? el(box, 'a', { left: 0, top: 0, width: 602, height: manifest.cards[face].h }, cardImg(face)) : crop(shot, r, { parent: box, origin: [r.x, r.y] });
   const category = crop(shot, rect(r.x + 16, r.y + 18, 200, 24), { parent: box, origin: [r.x, r.y] });
   const title = crop(shot, rect(r.x + 16, r.y + 52, 250, 36), { parent: box, origin: [r.x, r.y] });
@@ -1114,13 +1122,23 @@ blurOver(40.0, 55.6);
 // 1 px inside the sidebar's edges: at x 1286 and y 112 the 2x captures' smoothing pulls in the pull
 // tab's rim and the tab row's underlines, which show as slivers once the panel is lifted and zoomed
 const PANEL = rect(1287, 113, 633, 967);
-const panel = el(screen, 'a panel lifted', { left: PANEL.x, top: PANEL.y, width: PANEL.w, height: PANEL.h, zIndex: 8 });
+const panel = el(screen, 'a panel', { left: PANEL.x, top: PANEL.y, width: PANEL.w, height: PANEL.h, zIndex: 8 });
 hide(panel);
 const DX = 960 - (PANEL.x + PANEL.w / 2);
 const panelCrops = Object.fromEntries(['open', 'stacked', 'stack-open'].map((shot) => [shot, crop(shot, PANEL, { parent: panel, origin: [PANEL.x, PANEL.y], z: 1 })]));
 fadeIn(panel, 40.1, 0.01);
 fadeIn(panelCrops.open, 40.1, 0.01);
-tween(panel, 40.15, 0.8, { x: DX, scale: 1.04 }, 'inOut');
+tween(panel, 40.15, 0.8, { x: DX, scale: 1.04, borderRadius: [0, 16] }, 'inOut');
+// Its lift shadow grows as it steps forward, instead of appearing while it still sits flush in the EHR.
+// It is a plate behind the panel (the panel clips its own overflow), following its move and fade.
+const panelShadow = el(screen, 'a lifted-shadow', { left: PANEL.x, top: PANEL.y, width: PANEL.w, height: PANEL.h, zIndex: 7 });
+hooks.push((t) => {
+  panelShadow.style.transform = panel.style.transform;
+  panelShadow.style.borderRadius = panel.style.borderRadius;
+  panelShadow.style.visibility = panel.style.visibility;
+  const lift = Math.min(1, Math.max(0, valueAt(tracks.get(panel).get('x'), t) / DX));
+  panelShadow.style.opacity = String(Number(panel.style.opacity || 1) * lift);
+});
 cue(40.15, (at) => sfx.swish(at, 0.14));
 // Stack: the cards fold into the stack (a fold layer over the cards, inside the lifted panel), then
 // the stacked capture takes over where the fold ends
@@ -1175,6 +1193,17 @@ headline(45.3, 51.5, 'Generative UI', { at: [600, 520], sub: 'Interfaces tailore
 const [VW, VH] = cardSize('vitals');
 const HOME = [1270, 540];
 const flip = el(genui, 'a flip', { left: HOME[0] - VW / 2, top: HOME[1] - VH / 2, width: VW, height: VH, zIndex: 5 });
+// The card's drop shadow is a flat plate behind it, not on its faces: a turning face is drawn as a 3D
+// layer, shadow and all, which can come out softer and wider than the same card at rest, so the shadow
+// jumped as the turn locked flat. The plate follows the card's move and fade and narrows with the turn.
+const flipShadow = el(genui, 'a flip-shadow', { left: HOME[0] - VW / 2, top: HOME[1] - VH / 2, width: VW, height: VH, zIndex: 4 });
+hooks.push(() => {
+  const turn = /rotateY\((-?[\d.e-]+)deg\)/.exec(flip.style.transform);
+  const narrow = turn ? Math.abs(Math.cos((Number(turn[1]) * Math.PI) / 180)) : 1;
+  flipShadow.style.transform = `${flip.style.transform.replace(/perspective\([^)]*\) rotateY\([^)]*\) /, '')} scaleX(${narrow})`;
+  flipShadow.style.opacity = flip.style.opacity;
+  flipShadow.style.visibility = flip.style.visibility;
+});
 el(flip, 'face front', {}, cardImg('vitals'));
 const STEPS = [['Information', 'Patient Vitals'], ['Content Analysis', 'Quantitative information'], ['Component Selection', 'Metric Grid']];
 const SPARKLE = '<svg viewBox="0 0 24 24"><path d="M12 2c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z" fill="#7500c0"/><path d="M19.5 1.5c.25 1.6 1 2.35 2.5 2.5-1.5.25-2.25 1-2.5 2.5-.25-1.5-1-2.25-2.5-2.5 1.5-.15 2.25-.9 2.5-2.5z" fill="#7500c0"/></svg>';
@@ -1487,7 +1516,7 @@ show(83.2, 'call-pinned', 0);
 fadeOut(tasksCard, 83.2, 0);
 const PINNED = R('pinned-card');
 tween(other, 83.2, 0.6, { y: R('pinned-other').y - OTHER.y }, 'inOut');
-const moving = crop('call-pinned', PINNED, { parent: list, origin: [LIST.x, LIST.y], className: 'lifted' });
+const moving = crop('call-pinned', PINNED, { parent: list, origin: [LIST.x, LIST.y], className: 'card-shape' }); // the component's card shape and shadow the whole way, so it lands as the capture has it
 tween(moving, 83.2, 0.65, { opacity: [1, 1], y: [CALL_CARD.y - CALL_SCROLL - PINNED.y, 0] }, 'inOut');
 tween(moving, 83.2, 0.3, { scale: [1, 1.03] }, 'out');
 tween(moving, 83.5, 0.35, { scale: 1 }, 'inOut');
