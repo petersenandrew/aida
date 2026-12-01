@@ -178,6 +178,17 @@ await wait(600);
 
 // 3. Scene 11: on the call the discharge card is second, under MD Notes; Pin moves it to the top
 const discharge = 'discharge|tasks|checklist';
+// For the video only, MD Notes loses its last two notes so more of Discharge Tasks shows under it. It's
+// done before each call shot because a re-render brings the notes back, and undone after the call.
+const trimNotes = () => call(inAida(`(root) => {
+  if (!root.querySelector('style.reel-trim')) root.append(Object.assign(document.createElement('style'), { className: 'reel-trim', textContent: '[data-reel-trim] { display: none !important; }' }));
+  const notes = [...root.querySelectorAll('article.card')].find((node) => /md notes/i.test(node.querySelector('h3')?.textContent ?? ''));
+  const items = [...(notes?.querySelector('.list-items')?.children ?? [])];
+  items.slice(-2).forEach((item) => item.setAttribute('data-reel-trim', ''));
+  return items.length;
+}`));
+if ((await trimNotes()) < 4) throw new Error('MD Notes has no list to trim');
+await wait(300);
 await shot('call-0');
 await rect('call-card', cardTitled, discharge);
 await rect('call-other', card, 0);
@@ -188,12 +199,14 @@ await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: menu.x + menu.w 
 await wait(300);
 await click(trigger, discharge);
 await wait(700);
+await trimNotes();
 await shot('call-menu');
 const pin = inAida(`(root) => root.querySelector('.radial-actions button.pin')`);
 await rect('call-pin', pin);
 await click(pin);
 await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 600 });
 await wait(1200);
+await trimNotes();
 await scrollCards(0);
 await wait(600);
 await shot('call-pinned');
@@ -202,6 +215,8 @@ await rect('pinned-other', cardTitled, 'md notes');
 // Unpinned again, so the rest of the capture starts from AiDA as it opened
 await click(`(...args) => (${cardTitled})(...args).querySelector('button[aria-label^="Unpin"]')`, discharge);
 await wait(1200);
+
+await call(inAida(`(root) => { root.querySelector('style.reel-trim')?.remove(); root.querySelectorAll('[data-reel-trim]').forEach((node) => node.removeAttribute('data-reel-trim')); }`));
 
 // 4. Scenes 07–08: Stack, then open the discharge card
 await click(barControl, 'Stack');
