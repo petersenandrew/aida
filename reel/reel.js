@@ -1507,11 +1507,11 @@ cue(84.85, (at) => sfx.hangUp(at));
 
 // Scene 12 (84.5–87.5): a pause, then AiDA's mark gives a little bounce
 cam(84.9, 0.8, 1387, 300, 1.8);
-// The capture's mark is covered with the tab's own flat color (#eef8fe), and the mark is drawn live in
+// The capture's mark is covered with the selected tab's own background (ui/src/Tab.css: var(--color-canvas), #eef7fe in ui/src/tokens.css), and the mark is drawn live in
 // its place the way the tab draws it (ehr.css .tab-aida .tab-icon: a 14×15 purple circle holding the
 // full-size logo image), so it stays sharp when it grows instead of blurring like a cut of the screenshot
 const MARK_DOT = rect(1463, 81, 19, 19); // the purple circle inside the aida-mark rect
-const markPatch = el(screen, 'a', { left: MARK_DOT.x - 1, top: MARK_DOT.y - 1, width: MARK_DOT.w + 2, height: MARK_DOT.h + 2, zIndex: 14, background: '#eef8fe' });
+const markPatch = el(screen, 'a', { left: MARK_DOT.x - 1, top: MARK_DOT.y - 1, width: MARK_DOT.w + 2, height: MARK_DOT.h + 2, zIndex: 14, background: '#eef7fe' });
 hide(markPatch);
 tween(markPatch, 85.6, 0.01, { opacity: [0, 1] });
 const MARK_ICON = rect(1465, 83, 14, 15); // where the tab's icon sits in the capture
