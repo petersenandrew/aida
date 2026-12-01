@@ -779,12 +779,13 @@ fadeOut(slideIn, 26.85, 0);
 fadeOut(cursor, 26.2, 0.2);
 cam(26.6, 1.0, ...FULL.slice(0, 2), 0.9);
 blurOver(27.0, 30.6, rect(0, 112, 1286, 968));
-// The EHR's sidebar pull tab sits right on the blur's edge, where a blur hardly spreads it, so it is
-// painted out (in its strip's color) from the moment the capture with it comes in until the blur is gone
-const pullTab = el(screen, 'a', { left: 1271, top: 496, width: 15, height: 90, zIndex: 3, background: '#dcf1ff' });
-hide(pullTab);
-tween(pullTab, 26.6, 0.01, { opacity: [0, 1] });
-fadeOut(pullTab, 30.6, 0.4); // back with the rest of the sharp page as the blur clears
+// The EHR's sidebar pull tab has a dark 1 px rim on its right, exactly where the blur ends, and a blur
+// doesn't spread its own edge, so that rim would stay as a sharp line over the sidebar's edge. Only the
+// rim is painted out (in the strip's color) while the blur is up; the tab itself blurs like the page.
+const tabRim = el(screen, 'a', { left: 1284, top: 499, width: 2, height: 84, zIndex: 3, background: '#dcf1ff' });
+hide(tabRim);
+tween(tabRim, 27.0, 0.45, { opacity: [0, 1] });
+fadeOut(tabRim, 30.6, 0.4);
 headline(27.1, 30.7, 'Meet <b>AiDA</b>.', { at: [675, 560], size: 72, sub: 'An adaptive AI sidebar, inside your EHR.' });
 
 // ---------- Act 3. Adaptive AI ----------
