@@ -76,9 +76,10 @@ function render(t) {
         node.classList.toggle('flipped', resting && (v.rotateY / 180) % 2 === 1);
       }
       const turn = 'rotateY' in v && !resting ? `perspective(2400px) rotateY(${v.rotateY}deg) ` : '';
-      // A stacked card tilts back from its top edge (styles.css .stacked .card: perspective(1100px) rotateX(-20deg))
+      // A stacked card tilts back from its top edge (styles.css .stacked .card: perspective(1100px) rotateX(-20deg)),
+      // applied after the move so the card tilts in place instead of moving toward the camera
       const tilt = v.rotateX ? `perspective(1100px) rotateX(${v.rotateX}deg) ` : '';
-      node.style.transform = `${tilt}${turn}translate(${v.x ?? 0}px, ${v.y ?? 0}px) rotate(${v.rotate ?? 0}deg) scale(${v.scale ?? 1})`;
+      node.style.transform = `${turn}translate(${v.x ?? 0}px, ${v.y ?? 0}px) rotate(${v.rotate ?? 0}deg) scale(${v.scale ?? 1}) ${tilt}`;
     }
     for (const [prop, value] of Object.entries(v)) {
       if (prop === 'opacity') {
@@ -914,7 +915,7 @@ const sideLayer = (on, off) => {
 const STACK_H = 169;
 const stripRect = (r) => rect(r.x, r.y, r.w, STRIDE);
 const FOLD = 0.45; // the app's 0.38 s height and 0.35 s tilt, a touch slower so it reads on video
-const SETTLE = 0.17; // the fade into the normal stack card view at the end
+const SETTLE = 0.1; // the quick fade into the normal stack card view at the end (it hides the rings and dates)
 // The Summary cards fold into the stack (the two in view tilt and collapse from their full size; the
 // rest ride up from below, already stacked), in a layer that sits where the sidebar's cards are
 function foldSummary(parent, t) {
@@ -1072,7 +1073,8 @@ const UNFOLD = 0.6;
 tween(side, UNFOLD_AT, SETTLE, { opacity: 0 });
 const unfold = sideLayer(UNFOLD_AT, UNFOLD_AT + 0.08 + UNFOLD + 0.05);
 foldCard(unfold, ['nav', rect(1302, 295, 602, 489)], [dischargeRow('Discharge Tasks').y, STACK_H, TILT], [295, 489, 0], UNFOLD_AT + 0.08, 1, UNFOLD);
-foldCard(unfold, ['nav', rect(1302, 800, 602, 216)], [dischargeRow('Discharge plan').y, STACK_H, TILT], [800, 216, 0], UNFOLD_AT + 0.08, 2, UNFOLD);
+// the plan's bottom stays at the bottom of the sidebar as it moves down, so no empty gap opens under it
+foldCard(unfold, ['nav', rect(1302, 800, 602, 216)], [dischargeRow('Discharge plan').y, SIDE.y + SIDE.h - dischargeRow('Discharge plan').y, TILT], [800, 216, 0], UNFOLD_AT + 0.08, 2, UNFOLD);
 cue(UNFOLD_AT, (at) => sfx.swish(at, 0.1));
 show(UNFOLD_AT + 0.08 + UNFOLD, 'nav', 0);
 const strip = (shot, r) => crop(shot, rect(r.x, r.y, r.w, STRIDE), { parent: side, origin: [SIDE.x, SIDE.y] });
