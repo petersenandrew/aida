@@ -745,7 +745,8 @@ const header = el(screen, 'a', { left: 0, top: 0, width: 1920, height: 1080, zIn
 hide(header);
 tween(header, 26.05, 0.01, { opacity: [0, 1] });
 tween(header, 26.05, 0.55, { x: [640, 0] }, 'out');
-const headerFace = crop('open', HEADER, { parent: header, z: 1 });
+// down to the pill, so it brings the glow under the header with it
+const headerFace = crop('open', rect(HEADER.x, HEADER.y, HEADER.w, 232 - HEADER.y), { parent: header, z: 1 });
 tween(headerFace, 0, 0, { opacity: [1, 1] });
 // the loading view's label, lowered 6.5 px onto the line where the finished header sets the stage
 const findingStage = crop('loading', rect(1766, 135, 144, 22), { parent: header, origin: [0, -6.5], z: 2 });
