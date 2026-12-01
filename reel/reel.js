@@ -463,9 +463,9 @@ function blurOver(t, out, r = rect(0, 0, 1920, 1080)) {
 // ([time, shot, dissolve] as show() was given them), cover the overlap. They start 1 px in, since at
 // x 1286 the 2x captures' smoothing pulls in the tab's dark rim as a thin line.
 const BLUR_TO = 1310;
-function sharpSidebar(off, changes) {
+function sharpSidebar(off, changes, r = rect(1287, 60, 633, 1020)) {
   changes.forEach(([t, shot, dur = 0], i) => {
-    const node = crop(shot, rect(1287, 60, 633, 1020), { z: 5 });
+    const node = crop(shot, r, { z: 5 });
     tween(node, t, Math.max(dur, 0.01), { opacity: [0, 1] });
     const next = changes[i + 1];
     fadeOut(node, next ? next[0] + (next[2] ?? 0) : off, 0);
@@ -1211,8 +1211,10 @@ tween(genui, 55.4, 0.5, { opacity: [1, 0] });
 // TODO(spec): for the video only, the Discharge page's "Discharge checklist" card is titled
 // "Discharge Tasks" and shows its first six tasks (capture.mjs), so it reads as the same card.
 // The EHR's page softens below its tab rows, so the clicks and the sidebar read
-// (it starts right of the patient banner's pull tab, so that tab stays sharp outside it)
-blurOver(56.4, 62.0, rect(236, 192, BLUR_TO - 236, 888));
+// It starts just under the Discharge tab row's line, and runs under the patient banner on the left as
+// well as under the sidebar, so the banner's pull tab (x 220-235) softens too; a sharp copy of the
+// banner covers that overlap (it stops 1 px short of the tab, as sharpSidebar does).
+blurOver(56.4, 62.0, rect(196, 188, BLUR_TO - 196, 892));
 // Navigators, then its Discharge page
 fadeIn(cursor, 56.5, 0.2);
 cursorTo(56.5, [900, 330], 0);
@@ -1249,7 +1251,9 @@ tween(side, FOLDED - SETTLE + 0.05, SETTLE, { opacity: [0, 1] });
 const UNFOLD_AT = 60.7; // after the swap has settled
 const UNFOLD = 0.7;
 // the sidebar's sharp copies over Scene 09's blur (see sharpSidebar), following its captures
-sharpSidebar(62.45, [[56.4, 'open'], [57.15, 'nav-0', 0.12], [57.85, 'nav-stacked', 0.1], [UNFOLD_AT + 0.08 + UNFOLD, 'nav']]);
+const NAV_SHOTS = [[56.4, 'open'], [57.15, 'nav-0', 0.12], [57.85, 'nav-stacked', 0.1], [UNFOLD_AT + 0.08 + UNFOLD, 'nav']];
+sharpSidebar(62.45, NAV_SHOTS);
+sharpSidebar(62.45, NAV_SHOTS, rect(0, 188, 219, 892)); // the patient banner
 // The stack fades into tilted cards, which flatten and open: Discharge Tasks to its full size and the
 // Discharge plan under it; the rows below them are pushed down out of view as the cards open
 tween(side, UNFOLD_AT, SETTLE, { opacity: 0 });
