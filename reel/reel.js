@@ -582,8 +582,7 @@ HUNT.forEach(([tab, shot, t, lifts], i) => {
   });
 });
 fadeOut(cursor, 12.1, 0.2);
-// After the camera settles (6.8 s), so the EHR's top bar isn't sliding up through the words
-headline(6.8, 9.3, 'Discharge: <b>15+</b> tasks.');
+headline(6.4, 9.3, 'Discharge: <b>15+</b> tasks.');
 headline(11.4, 14.6, 'Scattered across <b>every tab</b>.');
 // The pile falls away as the questions begin
 pieces.forEach((piece, i) => tween(piece, 14.5 + i * 0.02, 0.45, { opacity: 0, scale: 0.3 }, 'in'));
