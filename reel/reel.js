@@ -801,7 +801,7 @@ const ITEMS = [
 ];
 ITEMS.forEach(([r, category, target], i) => {
   const { ink, glow } = CATEGORY[category];
-  const t = 35.2 + i * 0.25;
+  const t = 35.2 + i * 0.08; // all four outlined together, then all shrink into dots, before the tabs
   const lit = el(screen, 'a tab-glow', { left: r.x - 5, top: r.y - 4, width: r.w + 10, height: r.h + 8, zIndex: 14, borderColor: ink, boxShadow: `0 0 18px 4px ${glow}, inset 0 0 12px ${glow}` });
   hide(lit);
   tween(lit, t, 0.3, { opacity: [0, 1], scale: [1.15, 1] }, 'back');
