@@ -880,6 +880,8 @@ const CARD_LINES = [
 const LINE_X = 1308; // from just inside the cards' left edge, so the task checkboxes are included
 const LINE_W = 590;
 const LINE_PAD = 9; // clear of the task checkboxes' circles, so painting a line out leaves no trace of them
+// a line's band, kept inside its card (the last task sits right at the card's cut, above the footer)
+const lineSpan = (r, from, to) => [Math.max(r.y, from - LINE_PAD), Math.min(r.y + r.h - 1, to + LINE_PAD)];
 function blankCard(r, lines, z) {
   const node = el(screen, 'a', { left: r.x, top: r.y, width: r.w, height: r.h, zIndex: z });
   const canvas = document.createElement('canvas');
@@ -895,8 +897,9 @@ function blankCard(r, lines, z) {
     const d = px.data;
     const W = canvas.width;
     for (const [from, to] of lines) {
-      const y0 = (from - LINE_PAD - r.y) * 2;
-      const y1 = (to + LINE_PAD - r.y) * 2;
+      const [top, bottom] = lineSpan(r, from, to);
+      const y0 = (top - r.y) * 2;
+      const y1 = (bottom - r.y) * 2;
       for (let x = (LINE_X - r.x) * 2; x < Math.min(W, (LINE_X - r.x + LINE_W) * 2); x++) {
         for (let y = y0 + 1; y < y1; y++) {
           const f = (y - y0) / (y1 - y0);
@@ -924,7 +927,8 @@ CARD_LINES.forEach(([, r, lines], i) => {
   fadeOut(card, WRITTEN + 0.05, 0);
   cue(t, (at) => sfx.pop(at, 760 + i * 120, 0.08));
   lines.forEach(([from, to]) => {
-    const line = crop('open', rect(LINE_X, from - LINE_PAD, LINE_W, to - from + LINE_PAD * 2 + 1), { z: 11 });
+    const [top, bottom] = lineSpan(r, from, to);
+    const line = crop('open', rect(LINE_X, top, LINE_W, bottom - top + 1), { z: 11 });
     tween(line, 0, 0, { opacity: [1, 1] });
     fadeOut(line, WRITTEN + 0.05, 0);
     // the line rides with its card as the card pops in
