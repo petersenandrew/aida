@@ -875,7 +875,7 @@ cam(36.0, 1.6, ...bandAt(1100, 0.8));
 const CARD_LINES = [
   // [card, its rect, the lines (or items: a note with its date) that write in, page y from–to]
   ['card-0', R('card-0'), [[407, 415], [450, 487], [522, 559], [594, 631], [689, 697]]],
-  ['card-1', rect(R('card-1').x, R('card-1').y, R('card-1').w, 1016 - R('card-1').y), [[880, 890], [916, 930], [958, 971], [999, 1010]]],
+  ['card-1', rect(R('card-1').x, R('card-1').y, R('card-1').w, 1020 - R('card-1').y), [[880, 890], [916, 930], [958, 971], [999, 1010]]],
 ];
 const LINE_X = 1308; // from just inside the cards' left edge, so the task checkboxes are included
 const LINE_W = 590;
