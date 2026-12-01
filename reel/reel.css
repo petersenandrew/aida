@@ -28,7 +28,7 @@ body.recording { cursor: none; }
 
 /* Teaser: the sidebar on a clean backdrop under the value line */
 .teaser { left: 0; top: 0; width: 1920px; height: 1080px; background: #fbfaff; overflow: hidden; }
-.teaser-panel { background-size: 1920px 1080px; background-repeat: no-repeat; border-radius: 18px; box-shadow: 0 40px 100px -30px #2a0a4a55, 0 0 0 1px #0000000d; transform-origin: 50% 0; }
+.teaser-panel { background-size: 1920px 1080px; background-repeat: no-repeat; border-radius: 18px; box-shadow: 0 40px 100px -30px #2a0a4a55, 0 0 0 1px #0000000d; transform-origin: 50% 0; will-change: transform; }
 
 /* Scene 01: a computer desktop with the EHR on the taskbar */
 .desktop { left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(120% 90% at 20% 10%, #efe9fb, #f7f6f3 55%, #e3ecf8); }
