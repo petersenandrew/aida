@@ -890,10 +890,15 @@ const [summaryRow, dischargeRow] = [stackRow('summary'), stackRow('discharge')];
 // stack. At the end it fades into the stacked capture (the normal stack card view). Unfolding is the
 // same in reverse: from the stack it fades into tilted cards that flatten and open to full size.
 const TILT = -20;
+// The card's text fades as it tilts back into the stack (and comes back as it flattens), so it eases
+// into the stack's own text instead of switching at the end
+const FACE_IN_STACK = 0.3;
 function foldCard(parent, [shot, r], [y0, h0, tilt0], [y1, h1, tilt1], t, z, dur) {
   const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0' });
   const face = crop(shot, r, { parent: box, origin: [r.x, r.y] });
-  tween(face, 0, 0, { opacity: [1, 1] });
+  const [shown0, shown1] = [tilt0 ? FACE_IN_STACK : 1, tilt1 ? FACE_IN_STACK : 1];
+  tween(face, 0, 0, { opacity: [shown0, shown0] });
+  tween(face, t, dur, { opacity: [shown0, shown1] }, 'inOut');
   tween(box, t, dur, { y: [0, y1 - y0], height: [h0, h1] }, 'out');
   tween(box, t, dur * 0.9, { rotateX: [tilt0, tilt1] }, 'out');
   return box;
