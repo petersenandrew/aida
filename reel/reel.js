@@ -959,8 +959,7 @@ SPREAD.forEach(([name, dx, dy, s, z], i) => {
   tween(card, t, 0.7, { opacity: [0, 1], x: [0, dx], y: [0, dy], scale: [0.7, s] }, 'back');
   cue(t, (at) => sfx.pop(at, 600 + i * 80, 0.08));
 });
-// A slow drift while the music holds on the spread, then back to the EHR
-tween(genui, 52.9, 2.6, { scale: [1, 1.03] }, 'linear');
+// The spread holds still (a slow zoom makes the edges step a pixel at a time), then back to the EHR
 tween(genui, 55.4, 0.5, { opacity: [1, 0] });
 
 // Scene 09 (56–62.5): switching tasks changes what AiDA shows. First where the nurse is: the EHR's
