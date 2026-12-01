@@ -1093,7 +1093,9 @@ function foldSummary(parent, t) {
 // Scene 07 (40–45): the sidebar steps forward; its cards stack, then open
 cam(40.0, 0.8, ...BAND);
 blurOver(40.0, 55.6);
-const PANEL = rect(1286, 112, 634, 968);
+// 1 px inside the sidebar's edges: at x 1286 and y 112 the 2x captures' smoothing pulls in the pull
+// tab's rim and the tab row's underlines, which show as slivers once the panel is lifted and zoomed
+const PANEL = rect(1287, 113, 633, 967);
 const panel = el(screen, 'a panel lifted', { left: PANEL.x, top: PANEL.y, width: PANEL.w, height: PANEL.h, zIndex: 8 });
 hide(panel);
 const DX = 960 - (PANEL.x + PANEL.w / 2);
