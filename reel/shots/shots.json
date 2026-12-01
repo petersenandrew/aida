@@ -21,6 +21,7 @@
     "stack-open": "stack-open.webp",
     "nav-0": "nav-0.webp",
     "nav": "nav.webp",
+    "nav-stacked": "nav-stacked.webp",
     "source-0": "source-0.webp",
     "source": "source.webp"
   },
@@ -226,5 +227,119 @@
       "w": 602,
       "h": 385
     }
+  },
+  "stacks": {
+    "summary": [
+      [
+        "MD Notes",
+        {
+          "x": 1302,
+          "y": 295,
+          "w": 602,
+          "h": 169
+        }
+      ],
+      [
+        "Discharge Tasks",
+        {
+          "x": 1302,
+          "y": 433,
+          "w": 602,
+          "h": 169
+        }
+      ],
+      [
+        "Barriers",
+        {
+          "x": 1302,
+          "y": 571,
+          "w": 602,
+          "h": 169
+        }
+      ],
+      [
+        "Vitals",
+        {
+          "x": 1302,
+          "y": 709,
+          "w": 602,
+          "h": 169
+        }
+      ],
+      [
+        "Labs",
+        {
+          "x": 1302,
+          "y": 847,
+          "w": 602,
+          "h": 169
+        }
+      ],
+      [
+        "Safety Alerts",
+        {
+          "x": 1302,
+          "y": 985,
+          "w": 602,
+          "h": 169
+        }
+      ]
+    ],
+    "discharge": [
+      [
+        "Discharge checklist",
+        {
+          "x": 1302,
+          "y": 295,
+          "w": 602,
+          "h": 169
+        }
+      ],
+      [
+        "Discharge plan",
+        {
+          "x": 1302,
+          "y": 433,
+          "w": 602,
+          "h": 169
+        }
+      ],
+      [
+        "Barriers",
+        {
+          "x": 1302,
+          "y": 571,
+          "w": 602,
+          "h": 169
+        }
+      ],
+      [
+        "Equipment",
+        {
+          "x": 1302,
+          "y": 709,
+          "w": 602,
+          "h": 169
+        }
+      ],
+      [
+        "Follow-up",
+        {
+          "x": 1302,
+          "y": 847,
+          "w": 602,
+          "h": 169
+        }
+      ],
+      [
+        "Treatment progress",
+        {
+          "x": 1302,
+          "y": 985,
+          "w": 602,
+          "h": 169
+        }
+      ]
+    ]
   }
 }

@@ -107,6 +107,8 @@ async function rect(name, find, ...args) {
   if (!box) throw new Error(`No element for ${name}`);
   manifest.rects[name] = box;
 }
+// The cards in stack view as [title, page rect], top to bottom, for the rows Scene 09 moves
+const stackRows = () => call(inAida(`(root) => [...root.querySelectorAll('article.card')].map((card) => { const r = card.getBoundingClientRect(); return [card.querySelector('h3')?.textContent.trim() ?? '', { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }]; }).filter(([, r]) => r.h > 0 && r.y < 1080)`));
 async function click(find, ...args) {
   await call(`(...args) => { const node = (${find})(...args); if (!node) throw new Error('Nothing to click'); node.click(); }`, ...args);
 }
@@ -227,6 +229,7 @@ await wait(1200);
 await click(barControl, 'Stack');
 await wait(1200);
 await shot('stacked');
+manifest.stacks = { summary: await stackRows() };
 await rect('stacked-discharge', cardTitled, discharge);
 await click(`(...args) => (${cardTitled})(...args).querySelector('h3')`, discharge);
 await wait(1000);
@@ -248,6 +251,14 @@ await scrollCards(0);
 await wait(400);
 await shot('nav');
 await cardShot('plan', 'discharge plan');
+// The same stack view on the Discharge page, so Scene 09 can show the set of cards changing
+await scrollCards(0);
+await click(barControl, 'Stack');
+await wait(1200);
+await shot('nav-stacked');
+manifest.stacks.discharge = await stackRows();
+await click(barControl, 'Unstack');
+await wait(1200);
 
 // 6. Scene 10: a source link opens the record it came from
 const link = inAida(`(root) => { const links = [...root.querySelectorAll('button.source-link')]; return links.find((node) => /Notes/.test(node.textContent)) ?? links.find((node) => !/Navigators › Discharge/.test(node.textContent)) ?? links[0]; }`);
