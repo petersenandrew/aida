@@ -21,7 +21,7 @@ detail is the demo's fictional data.
 | 08 Generative UI | 45–56 s | After the designer's boards (`docs/genui`): *Generative UI* · *Interfaces tailored to the information.* on the left; the Vitals card turns to show Information (Patient Vitals) → Content Analysis (Quantitative information) → Component Selection (Metric Grid), turns back, and four more components open from behind into a V | AiDA |
 | 09 Contextual adaptation | 56–62.5 s | The nurse switches from Summary to Navigators › Discharge, and the sidebar does what the app does on a new tab: it folds into its stack view, swaps the cards, and opens flat again on the Discharge cards: MD Notes, Vitals, Labs and Safety Alerts slide out, Discharge Tasks moves to the top, Barriers stays, and Discharge plan, Equipment, Follow-up and Treatment progress slide in. For the video only, the Discharge page's "Discharge checklist" is titled *Discharge Tasks* and shows its first six tasks. *Adapts as you switch tasks.* | — |
 | 10 Source linking | 62.5–68.5 s | A source link opens the note; magnifiers on the link and the record. *Every card links to its source.* | AiDA |
-| 11 Phone call | 68.5–84.5 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The Discharge Tasks card is second in AiDA, under MD Notes; the nurse names its three open tasks as each lights up, and asked to keep an eye on those, pins the card and it moves to the top. *Pin what matters.* | Nurse |
+| 11 Phone call | 68.5–84.5 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The Discharge Tasks card is second in AiDA, under MD Notes; as Jamie asks, the nurse scrolls down to it. Of its six open tasks, the nurse names the three that matter most as each gets circled, and asked to keep an eye on those, pins the card and it pops to the top. *Pin what matters.* | Nurse |
 | 12 Thanks, AiDA | 84.5–87.5 s | The AiDA mark bounces. Caption *Thanks, AiDA!* | Nurse |
 | 13 Logo reveal | 87.5–94.5 s | The designer's end logo animation (`docs/logo animation`): the purple A wipes in, the i pops, one sweep reveals the D and turns the i purple, a highlight crosses the A, then the wordmark and the tagline in two beats, held about 2 s. | AiDA, Nurse |
 
@@ -62,7 +62,7 @@ lines live in `VOICEOVER` in `reel.js`.
 | 1:10.5 | `vo_s11_nurse_1.wav` | Nurse | Hello? |
 | 1:14.0 | `vo_s11_nurse_2.wav` | Nurse | An update on discharge readiness? |
 | 1:16.0 | `vo_s11_nurse_3.wav` | Nurse | Yep, I've got it right here. |
-| 1:19.1 | `vo_s11_nurse_4.wav` | Nurse | Still waiting on her stairs trial, morning labs, and pain control. |
+| 1:19.1 | `vo_s11_nurse_4.wav` | Nurse | Still a few open, mainly her stairs trial, morning labs, and pain control. |
 | 1:23.8 | `vo_s11_nurse_5.wav` | Nurse | Okay, got it! |
 | 1:25.2 | `vo_s12_nurse.wav` | Nurse | Thanks, AiDA! |
 | 1:31.4 | `vo_s13_aida.wav` | AiDA | Adaptive by design, |
