@@ -1234,7 +1234,8 @@ const SPREAD = [
   ['notes', 600, 100, 0.7, 1, 5],
 ];
 // They fan out from behind the Vitals card: already at their size, they slide and tilt into the V
-// (no zoom, so their edges never step), each on its own GPU layer (.gen-card) so the moves are smooth
+// (no zoom, so their edges never step). They are drawn straight to the frame, not as GPU layers: a
+// layer is drawn once and then rotated as a bitmap, which softened their text
 SPREAD.forEach(([name, dx, dy, s, z, tilt], i) => {
   const [w, h] = cardSize(name);
   const card = el(genui, 'a gen-card', { left: 960 - w / 2, top: 540 - h / 2, width: w, height: h, zIndex: z }, cardImg(name));
