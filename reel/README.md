@@ -21,7 +21,7 @@ detail is the demo's fictional data.
 | 08 Generative UI | 45–56 s | After the designer's boards (`docs/genui`): *Generative UI* · *Interfaces tailored to the information.* on the left; the Vitals card turns to show Information (Patient Vitals) → Content Analysis (Quantitative information) → Component Selection (Metric Grid), turns back, and four more components open from behind into a V | AiDA |
 | 09 Contextual adaptation | 56–62.5 s | The EHR's Summary › Overview tabs and the sidebar's *Summary · Overview* pill light up, joined by a line (*You're on Summary*). The nurse switches to Navigators › Discharge, the sidebar's cards change, and the callout moves to the new tabs and the *Navigators · Discharge* pill (*Now on Navigators › Discharge*). *Adapts as you switch tasks.* | — |
 | 10 Source linking | 62.5–68.5 s | A source link opens the note; magnifiers on the link and the record. *Every card links to its source.* | AiDA |
-| 11 Phone call | 68.5–81.5 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The Discharge Tasks card is second in AiDA, under MD Notes; asked to keep an eye on it, the nurse pins it and it moves to the top. *Pin what matters.* | Nurse |
+| 11 Phone call | 68.5–81.5 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The Discharge Tasks card is second in AiDA, under MD Notes; the nurse names its three open tasks as each lights up, and asked to keep an eye on those, pins the card and it moves to the top. *Pin what matters.* | Nurse |
 | 12 Thanks, AiDA | 81.5–84.5 s | The AiDA mark bounces. Caption *Thanks, AiDA!* | Nurse |
 | 13 Logo reveal | 84.5–91.5 s | The designer's end logo animation (`docs/logo animation`): the purple A wipes in, the i pops, one sweep reveals the D and turns the i purple, a highlight crosses the A, then the wordmark and the tagline in two beats, held about 2 s. | AiDA, Nurse |
 
@@ -62,7 +62,7 @@ lines live in `VOICEOVER` in `reel.js`.
 | 1:10.5 | `vo_s11_nurse_1.wav` | Nurse | Hello? |
 | 1:13.2 | `vo_s11_nurse_2.wav` | Nurse | An update on discharge readiness? |
 | 1:15.2 | `vo_s11_nurse_3.wav` | Nurse | Yep, I've got it right here. |
-| 1:17.1 | `vo_s11_nurse_4.wav` | Nurse | Orders are reviewed. Patient education is still pending. |
+| 1:17.1 | `vo_s11_nurse_4.wav` | Nurse | Still open: the stairs trial, AM Hgb, and pain control. |
 | 1:20.8 | `vo_s11_nurse_5.wav` | Nurse | Okay, got it! |
 | 1:22.2 | `vo_s12_nurse.wav` | Nurse | Thanks, AiDA! |
 | 1:28.4 | `vo_s13_aida.wav` | AiDA | Adaptive by design, |

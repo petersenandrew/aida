@@ -115,7 +115,7 @@ const VOICEOVER = [
   [70.5, 'vo_s11_nurse_1.wav', 'Nurse', 'Hello?'],
   [73.2, 'vo_s11_nurse_2.wav', 'Nurse', 'An update on discharge readiness?'],
   [75.2, 'vo_s11_nurse_3.wav', 'Nurse', 'Yep, I’ve got it right here.'],
-  [77.1, 'vo_s11_nurse_4.wav', 'Nurse', 'Orders are reviewed. Patient education is still pending.'],
+  [77.1, 'vo_s11_nurse_4.wav', 'Nurse', 'Still open: the stairs trial, AM Hgb, and pain control.'],
   [80.8, 'vo_s11_nurse_5.wav', 'Nurse', 'Okay, got it!'],
   [82.2, 'vo_s12_nurse.wav', 'Nurse', 'Thanks, AiDA!'],
   // The tagline is said as it is revealed: its first half by AiDA, its second by the nurse
@@ -940,7 +940,8 @@ headline(62.75, 68.25, 'Every card links to its <b>source</b>.');
 // that the call was hard to follow, the caller's lines are transcribed too (their audio stays
 // muffled). The caller's wording is a draft.
 // TODO(spec): the patient details in these lines need checking against the final prototype (open
-// item). In the demo chart at Ready, the after-visit summary teach-back is still open.
+// item). The three open tasks the nurse names are the three the Discharge Tasks card shows on the call,
+// so it's clear why the whole card is pinned.
 cue(68.7, (at) => sfx.ring(at));
 cue(69.5, (at) => sfx.ring(at));
 show(68.4, 'call-0', 0.4);
@@ -953,8 +954,8 @@ const CALL = [
   [73.2, 'nurse', 'An update on discharge readiness?'],
   [74.25, 'caller', 'Yes, her daughter’s picking her up at 1.'],
   [75.2, 'nurse', 'Yep, I’ve got it right here.'],
-  [77.1, 'nurse', 'Orders are reviewed. Patient education is still pending.'],
-  [79.1, 'caller', 'Can you keep an eye on that for me?'],
+  [77.1, 'nurse', 'Still open: the stairs trial, AM Hgb, and pain control.'],
+  [79.1, 'caller', 'Can you keep an eye on those for me?'],
   [80.8, 'nurse', 'Okay, got it!'],
 ];
 const call = el(overlay, 'a call', {}, `<div class="call-head"><span class="call-icon"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" fill="#fff"/></svg></span><div class="call-who"><strong>Jamie Ortiz · Case management</strong><span></span></div></div><div class="call-body"><div class="call-list"></div></div>`);
@@ -991,9 +992,11 @@ hooks.push((t) => {
 const CALL_CARD = R('call-card');
 fadeIn(cursor, 75.3, 0.2);
 cursorTo(75.3, [1500, 760], 0);
-cursorTo(75.4, [1650, 950], 0.4);
+cursorTo(75.4, [1810, 900], 0.4);
 highlight(75.5, 76.9, rect(CALL_CARD.x, CALL_CARD.y, CALL_CARD.w, 1016 - CALL_CARD.y), 4);
-// Asked to keep an eye on it, the nurse pins the card: its menu, then Pin
+// As the nurse names what's still open, each of those tasks lights up on the card
+[[1322, 908, 362], [1322, 949, 276], [1322, 990, 324]].forEach(([x, y, w], i) => highlight(77.35 + i * 0.45, 79.45, rect(x, y, w, 30), 4));
+// Asked to keep an eye on them, the nurse pins the card: its menu, then Pin
 cursorTo(79.2, center('call-menu'), 0.45);
 clickAt(79.7);
 show(79.75, 'call-menu', 0.15);
