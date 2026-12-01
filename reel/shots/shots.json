@@ -10,21 +10,20 @@
     "hunt-chart-review": "hunt-chart-review.webp",
     "hunt-intake-output": "hunt-intake-output.webp",
     "hunt-navigators": "hunt-navigators.webp",
+    "hunt-flowsheets": "hunt-flowsheets.webp",
     "hunt-summary": "hunt-summary.webp",
+    "loading": "loading.webp",
     "open": "open.webp",
-    "notice": "notice.webp",
-    "regen-1": "regen-1.webp",
-    "updated": "updated.webp",
-    "tasks-0": "tasks-0.webp",
-    "tasks-1": "tasks-1.webp",
-    "tasks-2": "tasks-2.webp",
+    "stacked": "stacked.webp",
+    "stack-open": "stack-open.webp",
+    "nav-0": "nav-0.webp",
+    "nav": "nav.webp",
+    "source-0": "source-0.webp",
     "source": "source.webp",
-    "add-open": "add-open.webp",
-    "add-picked": "add-picked.webp",
-    "add-writing": "add-writing.webp",
-    "add-done": "add-done.webp",
-    "freeze-hover": "freeze-hover.webp",
-    "freeze": "freeze.webp"
+    "call-0": "call-0.webp",
+    "call-1": "call-1.webp",
+    "call-menu": "call-menu.webp",
+    "call-pinned": "call-pinned.webp"
   },
   "rects": {
     "tab:Summary": {
@@ -69,59 +68,125 @@
       "w": 112,
       "h": 45
     },
+    "tab:Flowsheets": {
+      "x": 1223,
+      "y": 67,
+      "w": 113,
+      "h": 45
+    },
     "launcher": {
       "x": 1314,
       "y": 34,
       "w": 26,
       "h": 21
     },
-    "regenerate": {
-      "x": 1411,
-      "y": 312,
-      "w": 82,
+    "stage-chip": {
+      "x": 1772,
+      "y": 136,
+      "w": 136,
+      "h": 17
+    },
+    "aida-header": {
+      "x": 1286,
+      "y": 112,
+      "w": 634,
+      "h": 102
+    },
+    "stage-dots": {
+      "x": 1864,
+      "y": 178,
+      "w": 44,
+      "h": 8
+    },
+    "tab-label": {
+      "x": 1302,
+      "y": 238,
+      "w": 602,
+      "h": 41
+    },
+    "card-0": {
+      "x": 1302,
+      "y": 295,
+      "w": 602,
+      "h": 576
+    },
+    "card-1": {
+      "x": 1302,
+      "y": 887,
+      "w": 602,
+      "h": 489
+    },
+    "aida-mark": {
+      "x": 1459,
+      "y": 79,
+      "w": 25,
+      "h": 24
+    },
+    "open-tab:Summary": {
+      "x": 295,
+      "y": 67,
+      "w": 104,
+      "h": 46
+    },
+    "open-tab:Navigators": {
+      "x": 931,
+      "y": 67,
+      "w": 112,
+      "h": 45
+    },
+    "stacked-discharge": {
+      "x": 1302,
+      "y": 433,
+      "w": 602,
+      "h": 169
+    },
+    "discharge-card": {
+      "x": 1302,
+      "y": 449,
+      "w": 602,
+      "h": 491
+    },
+    "subtab:Discharge": {
+      "x": 377,
+      "y": 158,
+      "w": 74,
       "h": 28
     },
-    "task-0": {
-      "x": 1326,
-      "y": 438,
-      "w": 554,
-      "h": 25
-    },
-    "task-1": {
-      "x": 1326,
-      "y": 463,
-      "w": 554,
-      "h": 25
-    },
-    "source": {
+    "source-link": {
       "x": 1377,
-      "y": 555,
-      "w": 138,
+      "y": 762,
+      "w": 101,
       "h": 20
     },
-    "add-card": {
-      "x": 1864,
-      "y": 1035,
+    "source-record": {
+      "x": 617,
+      "y": 315,
+      "w": 616,
+      "h": 67
+    },
+    "call-card": {
+      "x": 1302,
+      "y": 230,
+      "w": 602,
+      "h": 407
+    },
+    "call-menu": {
+      "x": 1841,
+      "y": 262,
       "w": 32,
       "h": 32
     },
-    "add-choice": {
-      "x": 1326,
-      "y": 616,
-      "w": 554,
-      "h": 40
+    "call-pin": {
+      "x": 1794,
+      "y": 259,
+      "w": 30,
+      "h": 30
     },
-    "add-submit": {
-      "x": 1811,
-      "y": 829,
-      "w": 69,
-      "h": 35
-    },
-    "freeze": {
-      "x": 1824,
-      "y": 1035,
-      "w": 32,
-      "h": 32
+    "pinned-card": {
+      "x": 1302,
+      "y": 931,
+      "w": 602,
+      "h": 407
     }
   }
 }

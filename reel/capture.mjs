@@ -3,11 +3,12 @@
 //
 //   node reel/capture.mjs
 //
-// It drives a headless Chrome through Anne Brooks's chart: the EHR tabs, opening AiDA, the stage
-// change and Regenerate, ticking tasks, a source link, Add Card and Freeze. Each state is saved as a
-// 2x WebP in reel/shots/, and shots.json records where the clicked elements are (in 1920×1080 page
-// pixels), so the reel's cursor lands on them. It resets the demo before and after, so the database
-// ends as it started. Set CHROME to use another Chrome or Edge binary.
+// It drives a headless Chrome through Anne Brooks's chart: the EHR tabs, AiDA opening and finding the
+// care stage, Stack, a tab change, a source link, the stage moving to Ready, and Pin on the discharge
+// card. Each state is saved as a 2x WebP in reel/shots/, and shots.json records where the elements the
+// reel points at are (in 1920×1080 page pixels), so its cursor, crops and magnifiers land on them. It
+// resets the demo before and after, so the database ends as it started. Set CHROME to use another
+// Chrome or Edge binary.
 
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -33,6 +34,7 @@ await new Promise((resolve) => socket.addEventListener('open', resolve));
 let nextId = 0;
 const pending = new Map();
 const pageErrors = [];
+const held = []; // compose requests paused by the Fetch domain, so the loading state stays on screen
 socket.addEventListener('message', ({ data }) => {
   const message = JSON.parse(data);
   if (message.id && pending.has(message.id)) {
@@ -40,6 +42,7 @@ socket.addEventListener('message', ({ data }) => {
     pending.delete(message.id);
   }
   if (message.method === 'Runtime.exceptionThrown') pageErrors.push(message.params.exceptionDetails.exception?.description);
+  if (message.method === 'Fetch.requestPaused') held.push(message.params.requestId);
 });
 const send = (method, params = {}) => new Promise((resolve) => {
   const id = ++nextId;
@@ -85,9 +88,7 @@ const inAida = (body) => `(...args) => { const root = (${aida})(); return (${bod
 const centerTab = `(label) => [...document.querySelectorAll('.patient-content .activity-tabs .tab, .patient-content [role="tab"]')].find((node) => node.textContent.trim() === label)`;
 const launcher = `() => [...document.querySelectorAll('.aida-launcher *')].find((node) => node.shadowRoot)?.shadowRoot.querySelector('button')`;
 const resetButton = `() => [...document.querySelectorAll('.global-toolbar button')].find((node) => node.textContent.trim() === 'Reset')`;
-const task = inAida(`(root, text) => [...root.querySelectorAll('button.task')].find((node) => node.textContent.includes(text))`);
 const checklistCard = inAida(`(root) => root.querySelector('article.checklist-card')`);
-const sourceLink = inAida(`(root, text) => [...root.querySelectorAll('article.checklist-card button.source-link')].find((node) => node.textContent.includes(text))`);
 const barControl = inAida(`(root, label) => root.querySelector('button.bar-control[aria-label="' + label + '"]')`);
 function setStage(index) {
   return call((i) => {
@@ -96,6 +97,11 @@ function setStage(index) {
     select.dispatchEvent(new Event('change', { bubbles: true }));
   }, index);
 }
+const card = inAida(`(root, i) => root.querySelectorAll('article.card')[i]`);
+const cardTitled = inAida(`(root, pattern) => [...root.querySelectorAll('article.card')].find((node) => new RegExp(pattern, 'i').test(node.querySelector('h3')?.textContent ?? ''))`);
+const subTab = `(label) => [...document.querySelectorAll('.patient-content *')].find((node) => node.children.length === 0 && node.textContent.trim() === label && node.closest('button, [role="tab"], a, li'))?.closest('button, [role="tab"], a, li')`;
+const settled = `() => { const root = (${aida})(); return !!root?.querySelector('article.card') && !root.querySelector('.is-regenerating, .card-scroll.is-loading'); }`;
+const scrollToCard = (find, ...args) => call(`(...args) => { const target = (${find})(...args); const scroller = (${aida})().querySelector('.card-scroll'); scroller.style.scrollBehavior = 'auto'; scroller.scrollTop += target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16; }`, ...args);
 const scrollCards = (top) => call(`(top) => { const root = (${aida})(); const scroller = root.querySelector('.card-scroll'); scroller.style.scrollBehavior = 'auto'; scroller.scrollTop = top; }`, top);
 
 // ---------- The capture ----------
@@ -120,8 +126,8 @@ await call(() => {
 await setStage(2);
 await wait(2500);
 
-// 1. The hunt: the EHR tabs a nurse clicks through
-const TABS = ['Summary', 'Orders', 'Notes', 'Results', 'Chart Review', 'Intake/Output', 'Navigators'];
+// 1. Scenes 01–03: the EHR tabs a nurse clicks through, before AiDA is open
+const TABS = ['Summary', 'Orders', 'Notes', 'Results', 'Chart Review', 'Intake/Output', 'Navigators', 'Flowsheets'];
 for (const label of TABS) await rect(`tab:${label}`, centerTab, label);
 for (const label of [...TABS.slice(1), 'Summary']) {
   await click(centerTab, label);
@@ -130,74 +136,103 @@ for (const label of [...TABS.slice(1), 'Summary']) {
 }
 await rect('launcher', launcher);
 
-// 2. AiDA opens on Anne's chart
+// 2. Scenes 04–06: AiDA opens and works out the care stage, then the cards arrive
+// The first compose is held back for a moment, so the loading state can be captured
+await send('Fetch.enable', { patterns: [{ urlPattern: '*/compose*' }] });
 await click(launcher);
-await until(`() => !!(${aida})()?.querySelector('article.card')`, 'the first cards');
+await until(`() => !!(${aida})()?.querySelector('.care-stage.identifying')`, 'the loading state', 10000);
+await wait(1500);
+await shot('loading');
+await rect('stage-chip', inAida(`(root) => root.querySelector('.care-stage')`));
+await send('Fetch.disable');
+for (const requestId of held.splice(0)) await send('Fetch.continueRequest', { requestId });
+await until(settled, 'the first cards');
 await wait(2500);
 await shot('open');
+await rect('aida-header', inAida(`(root) => root.querySelector('header.patient-header')`));
+await rect('stage-dots', inAida(`(root) => root.querySelector('.stage-dots')`));
+await rect('tab-label', inAida(`(root) => root.querySelector('.card-scroll > :first-child')`));
+for (const i of [0, 1]) await rect(`card-${i}`, card, i);
+await rect('aida-mark', () => [...document.querySelectorAll('.compare-tabs [role="tab"], .compare-tabs button')].find((node) => node.textContent.trim() === 'AiDA')?.querySelector('img, svg'));
+for (const label of ['Summary', 'Navigators']) await rect(`open-tab:${label}`, centerTab, label);
 
-// 3. The chart changes: the discharge order is signed, and AiDA notices
+// 3. Scenes 07–08: Stack, then open the discharge card
+await click(barControl, 'Stack');
+await wait(1200);
+await shot('stacked');
+const discharge = 'discharge|tasks|checklist';
+await rect('stacked-discharge', cardTitled, discharge);
+await click(`(...args) => (${cardTitled})(...args).querySelector('h3')`, discharge);
+await wait(1000);
+await shot('stack-open');
+await rect('discharge-card', cardTitled, discharge);
+await click(barControl, 'Unstack');
+await wait(1200);
+
+// 4. Scene 09: switching to Navigators › Discharge changes what AiDA shows
+await click(centerTab, 'Navigators');
+await wait(900);
+await shot('nav-0');
+await rect('subtab:Discharge', subTab, 'Discharge');
+await click(subTab, 'Discharge');
+await wait(400);
+await until(settled, 'the Discharge cards');
+await wait(2000);
+await scrollCards(0);
+await wait(400);
+await shot('nav');
+
+// 5. Scene 10: a source link opens the record it came from
+const link = inAida(`(root) => { const links = [...root.querySelectorAll('button.source-link')]; return links.find((node) => /Notes/.test(node.textContent)) ?? links.find((node) => !/Navigators › Discharge/.test(node.textContent)) ?? links[0]; }`);
+await scrollToCard(`(...args) => (${link})(...args).closest('article')`);
+await wait(600);
+await shot('source-0');
+await rect('source-link', link);
+await click(link);
+await wait(1600);
+await shot('source');
+await rect('source-record', `() => document.querySelector('.note-document .note-header') ?? document.querySelector('.note-selected') ?? document.querySelector('.patient-content h2, .patient-content h1')`);
+
+// 6. Scene 11: back on Summary, the chart moves to Ready; on the call, the nurse finds the discharge
+// card and pins it (on Summary it isn't the first card, so Pin visibly moves it up)
+await click(centerTab, 'Summary');
+await wait(400);
+await until(settled, 'the Summary cards');
+await wait(1500);
 await setStage(3);
 await until(`() => /New care stage/.test((${aida})()?.querySelector('.notice-wrapper')?.textContent ?? '')`, 'the stage notice');
 await wait(700);
-await shot('notice');
-await rect('regenerate', inAida(`(root) => [...root.querySelectorAll('.notice-wrapper button')].find((node) => node.textContent.trim() === 'Regenerate')`));
 await click(inAida(`(root) => [...root.querySelectorAll('.notice-wrapper button')].find((node) => node.textContent.trim() === 'Regenerate')`));
-await wait(250);
-await shot('regen-1');
-// Updated marks fade after a few seconds on screen, so this is taken as soon as they appear
-await until(`() => !!(${aida})()?.querySelector('.is-updated, .field-updated')`, 'the updated marks');
-await wait(1200);
-await shot('updated');
-
-// 4. What's left: ticking tasks writes to the EHR checklist
-await wait(4000);
-await call(`() => { const card = (${checklistCard})(); const scroller = (${aida})().querySelector('.card-scroll'); scroller.style.scrollBehavior = 'auto'; scroller.scrollTop += card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16; }`);
-await wait(800);
-await shot('tasks-0');
-const TICKS = ['After-visit summary', 'Belongings'];
-for (const [i, text] of TICKS.entries()) {
-  await rect(`task-${i}`, task, text);
-  await click(task, text);
-  await wait(1400);
-  await shot(`tasks-${i + 1}`);
-}
-
-// 5. One click to the source
-await rect('source', sourceLink, 'Navigators');
-await click(sourceLink, 'Navigators');
-await wait(1600);
-await shot('source');
-
-// 6. Add Card, then Freeze
-await scrollCards(0);
 await wait(600);
-await rect('add-card', barControl, 'Add Card');
-await click(barControl, 'Add Card');
-await wait(900);
-await shot('add-open');
-const choice = inAida(`(root, text) => [...root.querySelectorAll('.add-choice')].find((node) => node.textContent.includes(text))`);
-await rect('add-choice', choice, 'Follow-up appointments');
-await click(choice, 'Follow-up appointments');
-await wait(500);
-await shot('add-picked');
-await rect('add-submit', inAida(`(root) => root.querySelector('.add-submit')`));
-await click(inAida(`(root) => root.querySelector('.add-submit')`));
+await until(settled, 'the Ready cards', 30000);
+// Updated marks fade once a card has been on screen for a few seconds; the call happens after they have
+await scrollToCard(checklistCard);
+await wait(4000);
+await scrollCards(0);
+await wait(4000);
+await wait(600);
+await shot('call-0');
+await scrollToCard(checklistCard);
+await wait(800);
+await shot('call-1');
+await rect('call-card', checklistCard);
+const trigger = `(...args) => (${checklistCard})(...args).querySelector('button[aria-label^="Actions for"]')`;
+await rect('call-menu', trigger);
+const menu = manifest.rects['call-menu'];
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: menu.x + menu.w / 2, y: menu.y + menu.h / 2 });
 await wait(300);
-await shot('add-writing');
-await until(`() => [...(${aida})().querySelectorAll('article.card h3')].some((node) => /follow-up/i.test(node.textContent))`, 'the added card', 30000);
-await wait(1500);
-await call(`() => { const root = (${aida})(); const card = [...root.querySelectorAll('article.card')].find((node) => /follow-up/i.test(node.querySelector('h3')?.textContent ?? '')); const scroller = root.querySelector('.card-scroll'); scroller.style.scrollBehavior = 'auto'; scroller.scrollTop += card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16; }`);
-await wait(900);
-await shot('add-done');
-await rect('freeze', barControl, 'Freeze');
-const freeze = manifest.rects.freeze;
-await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: freeze.x + freeze.w / 2, y: freeze.y + freeze.h / 2 });
+await click(trigger);
 await wait(700);
-await shot('freeze-hover');
-await click(barControl, 'Freeze');
+await shot('call-menu');
+const pin = inAida(`(root) => root.querySelector('.radial-actions button.pin')`);
+await rect('call-pin', pin);
+await click(pin);
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 600 });
 await wait(900);
-await shot('freeze');
+await scrollCards(0);
+await wait(900);
+await shot('call-pinned');
+await rect('pinned-card', checklistCard);
 
 // Put the demo back as it was
 await call(`() => { const button = (${resetButton})(); button.style.display = ''; button.click(); }`);
