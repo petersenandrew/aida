@@ -12,3 +12,4 @@ reel is timed to its on-screen text and works without them. The lines and times 
 - `vo_s10_aida.wav`
 - `vo_s11_nurse_1.wav` … `vo_s11_nurse_5.wav`
 - `vo_s12_nurse.wav`
+- `vo_s13_aida.wav`, `vo_s13_nurse.wav` (the tagline, in two halves)

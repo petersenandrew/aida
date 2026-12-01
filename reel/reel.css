@@ -52,6 +52,7 @@ body.recording { cursor: none; }
 .shadow { inset: 0; border-radius: 12px; box-shadow: 0 30px 70px -18px #2a0a4a66, 0 0 0 1px #0000000d; }
 .lift-origin { transform-origin: 100% 50%; }
 .lift-left { transform-origin: 0 50%; }
+.pane { border-radius: 12px; background-color: #fff; }
 .piece { border-radius: 10px; background-color: #fff; box-shadow: 0 22px 46px -14px #0007, 0 0 0 1px #0000001f; }
 .piece-tag { position: absolute; left: 0; top: 0; transform: translateY(-70%); padding: 0.15em 0.55em; border-radius: 0.4em; color: #fff; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 10px #0003; }
 .ring-hl { border: 3px solid var(--brand); border-radius: 14px; box-shadow: 0 0 26px #7500c066; }
@@ -137,15 +138,12 @@ body.recording { cursor: none; }
 .msg.nurse { align-self: flex-end; align-items: flex-end; }
 .msg.nurse p { background: var(--brand); color: #fff; border-bottom-right-radius: 6px; }
 
-/* Scene 13: the logo on white */
-.end-mark { left: 0; top: 300px; width: 1920px; height: 240px; display: flex; align-items: center; justify-content: center; gap: 40px; font-family: Rajdhani; font-weight: 700; font-size: 210px; line-height: 1; overflow: hidden; }
-.mascot-sm { width: 210px; height: 210px; border-radius: 50%; background: #fff; border: 6px solid var(--ink); display: grid; place-items: center; }
-.mascot-sm img { width: 70%; height: 70%; object-fit: contain; }
-.wordmark { transition: color 0.4s; }
-.shine { position: absolute; left: 50%; top: -40px; width: 160px; height: 320px; transform: skewX(-20deg); background: linear-gradient(90deg, #fff0, #ffffffd0, #fff0); pointer-events: none; }
-.wipe { left: 0; top: 300px; width: 1920px; height: 240px; background: var(--brand); }
-.end-credit { left: 0; top: 820px; width: 1920px; text-align: center; font-size: 26px; color: var(--muted); line-height: 1.6; }
-.end-credit small { font-size: 22px; }
+/* Scene 13: the designer's logo layers */
+.layer-box { overflow: visible; }
+.layer-box img, .logo-layer img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.logo-layer { position: absolute; inset: 0; }
+.mark-shine { overflow: hidden; -webkit-mask: url(./logo/purple-base-a.svg) 0 0 / 100% 100%; mask: url(./logo/purple-base-a.svg) 0 0 / 100% 100%; }
+.mark-shine span { position: absolute; left: 0; top: 0; width: 90px; height: 100%; background: linear-gradient(105deg, #fff0 35%, #ffffffd9 50%, #fff0 65%); opacity: 0; }
 
 /* Voiceover captions, off by default (C toggles them) */
 .captions { left: 210px; top: 970px; width: 1500px; text-align: center; z-index: 120; }

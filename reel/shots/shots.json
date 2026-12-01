@@ -21,7 +21,6 @@
     "source-0": "source-0.webp",
     "source": "source.webp",
     "call-0": "call-0.webp",
-    "call-1": "call-1.webp",
     "call-menu": "call-menu.webp",
     "call-pinned": "call-pinned.webp"
   },
@@ -166,27 +165,21 @@
     },
     "call-card": {
       "x": 1302,
-      "y": 230,
+      "y": 295,
       "w": 602,
       "h": 407
     },
     "call-menu": {
       "x": 1841,
-      "y": 262,
+      "y": 327,
       "w": 32,
       "h": 32
     },
     "call-pin": {
       "x": 1794,
-      "y": 259,
+      "y": 324,
       "w": 30,
       "h": 30
-    },
-    "pinned-card": {
-      "x": 1302,
-      "y": 931,
-      "w": 602,
-      "h": 407
     }
   }
 }

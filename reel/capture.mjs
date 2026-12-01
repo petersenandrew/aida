@@ -193,8 +193,8 @@ await wait(1600);
 await shot('source');
 await rect('source-record', `() => document.querySelector('.note-document .note-header') ?? document.querySelector('.note-selected') ?? document.querySelector('.patient-content h2, .patient-content h1')`);
 
-// 6. Scene 11: back on Summary, the chart moves to Ready; on the call, the nurse finds the discharge
-// card and pins it (on Summary it isn't the first card, so Pin visibly moves it up)
+// 6. Scene 11: on Summary, the chart moves to Ready. On the call the discharge card is already at the
+// top, and the nurse pins it
 await click(centerTab, 'Summary');
 await wait(400);
 await until(settled, 'the Summary cards');
@@ -205,16 +205,20 @@ await wait(700);
 await click(inAida(`(root) => [...root.querySelectorAll('.notice-wrapper button')].find((node) => node.textContent.trim() === 'Regenerate')`));
 await wait(600);
 await until(settled, 'the Ready cards', 30000);
+// By the time of the call the nurse has read the updates: following each Updates Summary link reads
+// it, and the summary card goes once none is left. With nothing new, it isn't above the pinned card.
+const readUpdates = async () => {
+  for (let i = 0; i < 12; i++) {
+    const found = await call(`() => { const button = (${aida})().querySelector('button[data-action="jump-card"]'); if (!button) return false; button.click(); return true; }`);
+    if (!found) break;
+    await wait(900);
+  }
+};
+await readUpdates();
 // Updated marks fade once a card has been on screen for a few seconds; the call happens after they have
-await scrollToCard(checklistCard);
-await wait(4000);
 await scrollCards(0);
 await wait(4000);
-await wait(600);
 await shot('call-0');
-await scrollToCard(checklistCard);
-await wait(800);
-await shot('call-1');
 await rect('call-card', checklistCard);
 const trigger = `(...args) => (${checklistCard})(...args).querySelector('button[aria-label^="Actions for"]')`;
 await rect('call-menu', trigger);
@@ -229,10 +233,8 @@ await rect('call-pin', pin);
 await click(pin);
 await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 600 });
 await wait(900);
-await scrollCards(0);
 await wait(900);
 await shot('call-pinned');
-await rect('pinned-card', checklistCard);
 
 // Put the demo back as it was
 await call(`() => { const button = (${resetButton})(); button.style.display = ''; button.click(); }`);

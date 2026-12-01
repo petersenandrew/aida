@@ -11,7 +11,7 @@
 
 // ---------- Timeline ----------
 
-const DURATION = 86;
+const DURATION = 87;
 // Where each scene starts (spec timing table), for ← and →
 const SCENES = [0, 6, 15, 24, 31, 35, 40, 45, 53, 58, 64, 77, 80];
 
@@ -88,7 +88,6 @@ function el(parent, className, style = {}, html = '') {
   return node;
 }
 const layer = (parent = stage, z = 0) => el(parent, 'layer', { zIndex: z });
-const LOGO = '/sidebar/component/assets/ehr-logo-546-2882.png';
 const CURSOR = '<svg viewBox="0 0 28 28"><path d="M4 2l19 11-8.5 1.8L10.6 23z" fill="#141414" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 // The sidebar's category colors (aida-sidebar.js), for the glows in Scene 06
 const CATEGORY = {
@@ -114,6 +113,9 @@ const VOICEOVER = [
   [72.6, 'vo_s11_nurse_4.wav', 'Nurse', 'Orders are reviewed. Patient education is still pending.'],
   [76.3, 'vo_s11_nurse_5.wav', 'Nurse', 'Okay, got it!'],
   [77.7, 'vo_s12_nurse.wav', 'Nurse', 'Thanks, AiDA!'],
+  // The tagline is said as it is revealed: its first half by AiDA, its second by the nurse
+  [83.9, 'vo_s13_aida.wav', 'AiDA', 'Adaptive by design,'],
+  [84.6, 'vo_s13_nurse.wav', 'Nurse', 'nurse-led by choice.'],
 ];
 
 // ---------- Audio ----------
@@ -535,8 +537,6 @@ const HUNT = [
   ['Navigators', 'hunt-navigators', 11.45, []],
   ['Intake/Output', 'hunt-intake-output', 11.8, []],
 ];
-// Each tab's icon color, for the tag on the pieces that came from it
-const TAB_COLOR = { Summary: '#138a72', Orders: '#c23b3b', 'Chart Review': '#2a6fbd', Flowsheets: '#56606c', Results: '#7a4fc0', Notes: '#c4467a' };
 // Where the pieces land: a growing, messy pile in the lower half, under the tab bar they came from
 const PILE = [[600, 700, -7], [1160, 660, 5], [880, 820, 3], [1350, 800, -4], [560, 900, 6], [1040, 720, -3], [1240, 930, 8], [760, 640, -9]];
 let pile = 0;
@@ -547,17 +547,11 @@ HUNT.forEach(([tab, shot, t, lifts], i) => {
     clickAt(t);
     show(t + 0.04, shot, 0);
   }
-  // The tab lights up while its page gives up a piece
-  if (lifts.length) highlight(t + 0.05, t + 0.85, R(`tab:${tab}`), 2);
   lifts.forEach((r, k) => {
     const lift = t + 0.25 + k * 0.22;
     const [px, py, turn] = PILE[pile++];
     const piece = crop(shot, r, { z: 9 + pile, className: 'piece' });
     const s = Math.min(0.62, 520 / r.w);
-    // Tagged with the tab it came from, sized to read once the piece has shrunk into the pile
-    const tag = el(piece, 'piece-tag', { fontSize: `${Math.round(17 / (s * BAND[2]))}px`, background: TAB_COLOR[tab] }, tab);
-    hide(tag);
-    fadeIn(tag, lift + 0.45, 0.2);
     fadeIn(piece, lift, 0.08);
     tween(piece, lift, 0.18, { scale: [1, 1.05] });
     tween(piece, lift + 0.18, 0.5, { x: px - (r.x + r.w / 2), y: py - (r.y + Math.min(r.h, 1080 - r.y) / 2), scale: s, rotate: turn }, 'back');
@@ -646,27 +640,37 @@ fadeOut(stageRing, 33.7, 0.3);
 tween(header, 33.9, 0.5, { scale: 1, y: 0 }, 'inOut');
 headline(31.3, 34.75, 'Understands the <b>care stage</b>.');
 
-// Scene 06 (35–40): relevant facts glow in their category colors and travel into cards
-const GLOWS = [
-  ['clinical', rect(8, 518, 205, 62), 'card-0'],
-  ['care', rect(232, 425, 1026, 110), 'card-0'],
-  ['discharge', rect(926, 543, 333, 400), 'card-1'],
-  ['background', rect(8, 700, 205, 215), 'card-0'],
+// Scene 06 (35–40): AiDA reaches into different parts of the EHR. A view from each tab floats up,
+// tagged with its tab, the relevant part glowing in its category color, and a dot carries it to a card.
+// Each tab's icon color, for the tags
+const TAB_COLOR = { Summary: '#138a72', Orders: '#c23b3b', Results: '#7a4fc0', Notes: '#c4467a' };
+const SOURCES = [
+  // [tab, shot, part of its page, category, where it floats (page center), scale, card it feeds]
+  ['Orders', 'hunt-orders', rect(1282, 318, 620, 215), 'care', [360, 360], 0.72, 'card-1'],
+  ['Notes', 'hunt-notes', rect(1250, 300, 640, 260), 'clinical', [930, 400], 0.7, 'card-0'],
+  ['Results', 'hunt-results', rect(222, 348, 640, 230), 'clinical', [380, 720], 0.72, 'card-0'],
+  ['Summary', 'hunt-summary', rect(906, 545, 328, 330), 'discharge', [930, 790], 0.85, 'card-1'],
 ];
-GLOWS.forEach(([category, r, target], i) => {
+blurOver(35.0, 37.9, rect(0, 112, 1286, 968));
+SOURCES.forEach(([tab, shot, r, category, [cx, cy], s, target], i) => {
   const { ink, glow } = CATEGORY[category];
-  const t = 35.25 + i * 0.22;
-  const box = el(screen, 'a glow', { left: r.x - 6, top: r.y - 6, width: r.w + 12, height: r.h + 12, zIndex: 5, boxShadow: `0 0 0 3px ${ink}, 0 0 36px 6px ${glow}`, background: `${glow}66` });
-  tween(box, t, 0.35, { opacity: [0, 1], scale: [1.06, 1] }, 'back');
+  const t = 35.2 + i * 0.25;
+  const h = Math.min(r.h, 1080 - r.y);
+  const pane = crop(shot, r, { z: 13, className: 'pane' });
+  pane.style.boxShadow = `0 0 0 ${Math.round(3 / s)}px ${ink}, 0 0 ${Math.round(40 / s)}px ${Math.round(8 / s)}px ${glow}, 0 30px 60px -20px #0005`;
+  el(pane, 'piece-tag', { fontSize: `${Math.round(16 / (s * 0.8))}px`, background: TAB_COLOR[tab] }, tab);
+  const dx = cx - (r.x + r.w / 2);
+  const dy = cy - (r.y + h / 2);
+  tween(pane, t, 0.45, { opacity: [0, 1], x: [dx, dx], y: [dy + 30, dy], scale: [s * 0.85, s] }, 'back');
   cue(t, (at) => sfx.pop(at, 600 + i * 90, 0.08));
-  fadeOut(box, 37.0 + i * 0.1, 0.4);
+  tween(pane, 37.25 + i * 0.08, 0.35, { opacity: 0, scale: s * 0.9 }, 'in');
   // A dot of the same color carries the fact to its card
-  const dot = el(screen, 'a dot', { left: r.x + r.w / 2, top: r.y + r.h / 2, zIndex: 14, background: ink, boxShadow: `0 0 18px 6px ${glow}` });
+  const dot = el(screen, 'a dot', { left: cx, top: cy, zIndex: 14, background: ink, boxShadow: `0 0 18px 6px ${glow}` });
   hide(dot);
   const [tx, ty] = target === 'card-1' ? [1603, 940] : center(target);
   const go = 36.2 + i * 0.16;
   tween(dot, go, 0.1, { opacity: [0, 1] });
-  tween(dot, go, 0.75, { x: tx - (r.x + r.w / 2), y: ty - (r.y + r.h / 2) }, 'inOut');
+  tween(dot, go, 0.75, { x: tx - cx, y: ty - cy }, 'inOut');
   tween(dot, go + 0.7, 0.2, { opacity: 0, scale: 2.4 });
 });
 cam(36.0, 1.6, ...bandAt(1100, 0.8));
@@ -880,37 +884,34 @@ hooks.push((t) => {
   callList.style.transform = `translateY(${(1 - p) * (newest.node.offsetHeight + 14)}px)`;
   newest.node.style.opacity = p;
 });
-// The nurse scrolls AiDA down to the discharge card
-const AREA = rect(1286, 214, 634, 806);
-const clip = el(screen, 'a clip', { left: AREA.x, top: AREA.y, width: AREA.w, height: AREA.h, zIndex: 9 });
-const fromList = crop('call-0', AREA, { parent: clip, origin: [AREA.x, AREA.y] });
-const toList = crop('call-1', AREA, { parent: clip, origin: [AREA.x, AREA.y] });
+// The discharge card is right there at the top of AiDA
 fadeIn(cursor, 70.8, 0.2);
-cursorTo(70.8, [1500, 700], 0);
-cursorTo(70.9, [1600, 640], 0.3);
-tween(fromList, 71.2, 0, { opacity: [1, 1] });
-tween(fromList, 71.2, 0.7, { y: -420, opacity: 0 }, 'in');
-tween(toList, 71.45, 0.6, { opacity: [0, 1], y: [380, 0] }, 'out');
-cue(71.2, (at) => [0, 0.08, 0.16, 0.24, 0.32].forEach((d) => sfx.key(at + d)));
-show(72.05, 'call-1', 0);
-fadeOut(clip, 72.1, 0);
+cursorTo(70.8, [1500, 760], 0);
+cursorTo(70.9, [1650, 470], 0.4);
+highlight(71.0, 72.4, R('call-card'), 4);
 // Asked to keep an eye on it, the nurse pins the card: its menu, then Pin
 cursorTo(74.7, center('call-menu'), 0.45);
 clickAt(75.2);
 show(75.25, 'call-menu', 0.15);
 cursorTo(75.35, center('call-pin'), 0.25);
 clickAt(75.65);
-const pinned = el(screen, 'a clip', { left: AREA.x, top: AREA.y, width: AREA.w, height: AREA.h, zIndex: 9 });
-const rising = crop('call-menu', R('call-card'), { parent: pinned, origin: [AREA.x, AREA.y], className: 'lifted' });
-tween(rising, 75.7, 0, { opacity: [1, 1] });
-tween(rising, 75.7, 0.2, { scale: 1.03 }, 'out');
-tween(rising, 75.9, 0.45, { y: -700 }, 'in');
-cue(75.7, (at) => sfx.swish(at, 0.12));
-show(76.0, 'call-pinned', 0.3);
-fadeOut(pinned, 76.35, 0);
-fadeOut(cursor, 75.85, 0.2);
-highlight(76.3, 77.4, rect(1302, R('pinned-card').y, 602, 1016 - R('pinned-card').y), 2);
-cue(76.3, (at) => sfx.pop(at, 820, 0.1));
+show(75.75, 'call-pinned', 0.15);
+fadeOut(cursor, 75.9, 0.2);
+// The card lifts and settles, and its new pin badge bounces so the change can't be missed
+const CALL_CARD = R('call-card');
+const pinCard = crop('call-pinned', CALL_CARD, { z: 9, className: 'lifted' });
+tween(pinCard, 75.8, 0.01, { opacity: [0, 1] });
+tween(pinCard, 75.8, 0.25, { scale: [1, 1.04], y: [0, -8] }, 'out');
+tween(pinCard, 76.05, 0.5, { scale: 1, y: 0 }, 'elastic');
+fadeOut(pinCard, 76.7, 0.2);
+const BADGE = R('call-menu');
+const badge = crop('call-pinned', rect(BADGE.x - 4, BADGE.y - 4, BADGE.w + 8, BADGE.h + 8), { z: 16 });
+tween(badge, 75.9, 0.01, { opacity: [0, 1] });
+tween(badge, 75.9, 0.25, { scale: [1, 2.4] }, 'out');
+tween(badge, 76.15, 0.6, { scale: 1 }, 'elastic');
+fadeOut(badge, 77.3, 0.2);
+highlight(76.1, 77.4, CALL_CARD, 4);
+cue(75.9, (at) => sfx.pop(at, 820, 0.12));
 headline(75.95, 78.15, '<b>Pin</b> what matters.');
 cue(77.35, (at) => sfx.hangUp(at));
 
@@ -928,34 +929,51 @@ caption(77.7, 79.6, 'Thanks, AiDA!');
 
 // ---------- Act 6. Brand ending ----------
 
-// Scene 13 (80–86): the AiDA logo on clean white
-const end = el(stage, 'a backdrop', { background: '#fff', zIndex: 35 }); // under the headlines (40)
+// Scene 13 (80–87): the designer's end logo animation (docs/logo animation), from their SVG layers.
+// The layers sit where whole logo.svg has them, so the last frame is exactly that lockup.
+const end = el(stage, 'a backdrop', { background: '#fff', zIndex: 35 });
 tween(end, 80.0, 0, { opacity: [0, 1] });
-const row = el(end, 'a end-mark', {}, '<span class="mascot-sm"><img src="' + LOGO + '" alt=""></span><span class="wordmark">AiDA</span><span class="shine"></span>');
-const disc = row.querySelector('.mascot-sm');
-const word = row.querySelector('.wordmark');
-const shine = row.querySelector('.shine');
-// A purple band wipes across diagonally and leaves the logo behind it
-const wipe = el(end, 'a wipe');
+// whole logo.svg is 17803 × 5993; each layer's offset and size in its units
+const K = 1400 / 17803;
+const lockup = el(end, 'a lockup', { left: (1920 - 1400) / 2, top: (1080 - 5993 * K) / 2, width: 1400, height: 5993 * K });
+const place = (x, y, w, h, html = '') => el(lockup, 'a layer-box', { left: x * K, top: y * K, width: w * K, height: h * K }, html);
+const img = (file) => `<img src="./logo/${file}" alt="">`;
+const markBox = place(582, 70, 3790, 3862);
+const [base, whiteD, whiteI, purpleI] = ['purple-base-a.svg', 'white-d.svg', 'white-i.svg', 'purple-i.svg'].map((file) => el(markBox, 'logo-layer', {}, img(file)));
+const markShine = el(markBox, 'logo-layer mark-shine', {}, '<span></span>');
+const wordmark = place(5578.46, 0, 10438, 3515, img('wordmark.svg'));
+const SPLIT = 49; // percent across the tagline, between "design," and "nurse-led"
+const tagline = [0, 1].map(() => place(26.13, 5037.59, 17717, 929, img('slogan.svg')));
+const ease = (t, t0, dur) => EASE.inOut(Math.min(1, Math.max(0, (t - t0) / dur)));
+// The region x + y ≤ e (in percent of the box): a diagonal edge moving from upper left to lower right
+const diagonal = (p) => `polygon(0 0, ${p * 200}% 0, 0 ${p * 200}%)`;
 hooks.push((t) => {
-  const p = EASE.inOut(Math.min(1, Math.max(0, (t - 80.15) / 0.75)));
-  const edge = -30 + p * 160; // percent across, with a 30% diagonal lean
-  row.style.clipPath = `polygon(0 0, ${edge}% 0, ${edge - 30}% 100%, 0 100%)`;
-  wipe.style.clipPath = `polygon(${edge}% 0, ${edge + 18}% 0, ${edge - 12}% 100%, ${edge - 30}% 100%)`;
-  wipe.style.display = p > 0 && p < 1 ? '' : 'none';
+  // 01: a diagonal mask reveals the purple base
+  base.style.clipPath = diagonal(ease(t, 80.25, 0.75));
+  // 03: one shared diagonal mask reveals the white D and turns the i purple where it passes
+  const sweep = diagonal(ease(t, 81.8, 0.8));
+  whiteD.style.clipPath = sweep;
+  purpleI.style.clipPath = sweep;
+  // 05: the wordmark from left to right, then the tagline top to bottom in two beats
+  wordmark.style.clipPath = `inset(0 ${(1 - ease(t, 83.2, 0.7)) * 100}% 0 0)`;
+  tagline[0].style.clipPath = `inset(0 ${100 - SPLIT}% ${(1 - ease(t, 83.9, 0.45)) * 100}% 0)`;
+  tagline[1].style.clipPath = `inset(0 0 ${(1 - ease(t, 84.6, 0.45)) * 100}% ${SPLIT}%)`;
 });
-cue(80.15, (at) => sfx.swish(at, 0.16));
-tween(disc, 80.3, 0.9, { scale: [0.5, 1], rotate: [-20, 0] }, 'elastic');
-tween(word, 80.9, 0.6, { opacity: [0, 1], x: [-30, 0] }, 'out');
-// The wordmark's color settles from purple to ink as the mark lands
-hooks.push((t) => { word.style.color = t < 81.3 ? 'var(--brand)' : ''; });
-tween(shine, 81.7, 0.7, { x: [-900, 1100] }, 'inOut');
-cue(81.7, (at) => sfx.shimmer(at));
-headline(82.1, 87, 'Adaptive by design, <b>nurse-led</b> by choice.', { at: [960, 690], size: 56 });
-// TODO(spec): the spec's end card is the logo and slogan only. The draft's team credit is kept, small
-// and late, because it is a capstone reel; drop it if the designer wants the slogan alone.
-const credit = el(end, 'a end-credit', {}, 'Andrew Petersen · Lilian Mathis · Christine Ko · Tereese Bangayan · Ian Phan<br><small>UCSC HCI MS · Accenture Capstone 2026</small>');
-tween(credit, 83.2, 0.6, { opacity: [0, 1], y: [16, 0] });
+cue(80.25, (at) => sfx.swish(at, 0.14));
+// 02: the white i pops in at its place, elastic, and settles; its sparkle stays
+whiteI.style.transformOrigin = '52% 82%';
+tween(whiteI, 81.0, 0.8, { scale: [0, 1] }, 'elastic');
+tween(whiteI, 81.0, 0.05, { opacity: [0, 1] });
+cue(81.0, (at) => sfx.pop(at, 900, 0.12));
+cue(81.8, (at) => sfx.swish(at, 0.12));
+// 04: a thin highlight passes across the A, flashes and fades, inside its silhouette
+const glint = markShine.firstChild;
+tween(glint, 82.75, 0.55, { x: [-120, 520] }, 'inOut');
+tween(glint, 82.75, 0.2, { opacity: [0, 1] });
+tween(glint, 83.1, 0.2, { opacity: 0 });
+cue(82.75, (at) => sfx.shimmer(at));
+cue(83.2, (at) => sfx.swish(at, 0.08));
+// 06: the lockup holds, still, for about two seconds, and the reel ends in silence
 
 ambience();
 music();
