@@ -115,7 +115,7 @@ const VOICEOVER = [
   [70.5, 'vo_s11_nurse_1.wav', 'Nurse', 'Hello?'],
   [73.2, 'vo_s11_nurse_2.wav', 'Nurse', 'An update on discharge readiness?'],
   [75.2, 'vo_s11_nurse_3.wav', 'Nurse', 'Yep, I’ve got it right here.'],
-  [77.1, 'vo_s11_nurse_4.wav', 'Nurse', 'Still open: the stairs trial, AM Hgb, and pain control.'],
+  [77.1, 'vo_s11_nurse_4.wav', 'Nurse', 'Still waiting on her stairs trial, morning labs, and pain control.'],
   [80.8, 'vo_s11_nurse_5.wav', 'Nurse', 'Okay, got it!'],
   [82.2, 'vo_s12_nurse.wav', 'Nurse', 'Thanks, AiDA!'],
   // The tagline is said as it is revealed: its first half by AiDA, its second by the nurse
@@ -954,7 +954,7 @@ const CALL = [
   [73.2, 'nurse', 'An update on discharge readiness?'],
   [74.25, 'caller', 'Yes, her daughter’s picking her up at 1.'],
   [75.2, 'nurse', 'Yep, I’ve got it right here.'],
-  [77.1, 'nurse', 'Still open: the stairs trial, AM Hgb, and pain control.'],
+  [77.1, 'nurse', 'Still waiting on her stairs trial, morning labs, and pain control.'],
   [79.1, 'caller', 'Can you keep an eye on those for me?'],
   [80.8, 'nurse', 'Okay, got it!'],
 ];

@@ -62,7 +62,7 @@ lines live in `VOICEOVER` in `reel.js`.
 | 1:10.5 | `vo_s11_nurse_1.wav` | Nurse | Hello? |
 | 1:13.2 | `vo_s11_nurse_2.wav` | Nurse | An update on discharge readiness? |
 | 1:15.2 | `vo_s11_nurse_3.wav` | Nurse | Yep, I've got it right here. |
-| 1:17.1 | `vo_s11_nurse_4.wav` | Nurse | Still open: the stairs trial, AM Hgb, and pain control. |
+| 1:17.1 | `vo_s11_nurse_4.wav` | Nurse | Still waiting on her stairs trial, morning labs, and pain control. |
 | 1:20.8 | `vo_s11_nurse_5.wav` | Nurse | Okay, got it! |
 | 1:22.2 | `vo_s12_nurse.wav` | Nurse | Thanks, AiDA! |
 | 1:28.4 | `vo_s13_aida.wav` | AiDA | Adaptive by design, |
