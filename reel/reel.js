@@ -457,6 +457,20 @@ function blurOver(t, out, r = rect(0, 0, 1920, 1080)) {
   fadeOut(pane, out, 0.4);
   return pane;
 }
+// A blur that stops at the sidebar's edge (x 1286) leaves the EHR's sidebar pull tab, right on that
+// edge, bunched up and peeking out, since a blur can't spread past its own edge. So such a blur runs on
+// 24 px under the sidebar (BLUR_TO), and sharp copies of the sidebar, from whichever capture is showing
+// ([time, shot, dissolve] as show() was given them), cover the overlap. They start 1 px in, since at
+// x 1286 the 2x captures' smoothing pulls in the tab's dark rim as a thin line.
+const BLUR_TO = 1310;
+function sharpSidebar(off, changes) {
+  changes.forEach(([t, shot, dur = 0], i) => {
+    const node = crop(shot, rect(1287, 60, 633, 1020), { z: 5 });
+    tween(node, t, Math.max(dur, 0.01), { opacity: [0, 1] });
+    const next = changes[i + 1];
+    fadeOut(node, next ? next[0] + (next[2] ?? 0) : off, 0);
+  });
+}
 
 // The cursor lives on the screen, so it zooms with the product; its size is kept steady on camera
 const cursor = el(screen, 'a cursor');
@@ -778,14 +792,8 @@ tween(findingStage, 0, 0, { opacity: [1, 1] });
 fadeOut(slideIn, 26.85, 0);
 fadeOut(cursor, 26.2, 0.2);
 cam(26.6, 1.0, ...FULL.slice(0, 2), 0.9);
-// The blur runs a little past the EHR's edge, under the sidebar, so the sidebar pull tab (right on that
-// edge) sits inside it and softens like the rest of the page instead of bunching up at the blur's edge.
-// A sharp copy of the sidebar from the same capture covers the overlap. It starts 1 px in, since at
-// x 1286 the 2x capture's smoothing pulls in the tab's dark rim as a thin line.
-blurOver(27.0, 30.6, rect(0, 112, 1310, 968));
-const sharpSidebar = crop('loading', rect(SIDEBAR.x + 1, SIDEBAR.y, SIDEBAR.w - 1, SIDEBAR.h), { z: 5 });
-tween(sharpSidebar, 26.9, 0.01, { opacity: [0, 1] });
-fadeOut(sharpSidebar, 31.05, 0);
+blurOver(27.0, 30.6, rect(0, 112, BLUR_TO, 968));
+sharpSidebar(31.05, [[26.9, 'loading']]);
 headline(27.1, 30.7, 'Meet <b>AiDA</b>.', { at: [675, 560], size: 72, sub: 'An adaptive AI sidebar, inside your EHR.' });
 
 // ---------- Act 3. Adaptive AI ----------
@@ -1201,7 +1209,8 @@ tween(genui, 55.4, 0.5, { opacity: [1, 0] });
 // TODO(spec): for the video only, the Discharge page's "Discharge checklist" card is titled
 // "Discharge Tasks" and shows its first six tasks (capture.mjs), so it reads as the same card.
 // The EHR's page softens below its tab rows, so the clicks and the sidebar read
-blurOver(56.4, 62.0, rect(222, 192, 1064, 888));
+// (it starts right of the patient banner's pull tab, so that tab stays sharp outside it)
+blurOver(56.4, 62.0, rect(236, 192, BLUR_TO - 236, 888));
 // Navigators, then its Discharge page
 fadeIn(cursor, 56.5, 0.2);
 cursorTo(56.5, [900, 330], 0);
@@ -1237,6 +1246,8 @@ tween(side, FOLDED - SETTLE + 0.05, SETTLE, { opacity: [0, 1] });
 // plan opens under it, and the rest ride down out of view
 const UNFOLD_AT = 60.7; // after the swap has settled
 const UNFOLD = 0.7;
+// the sidebar's sharp copies over Scene 09's blur (see sharpSidebar), following its captures
+sharpSidebar(62.45, [[56.4, 'open'], [57.15, 'nav-0', 0.12], [57.85, 'nav-stacked', 0.1], [UNFOLD_AT + 0.08 + UNFOLD, 'nav']]);
 // The stack fades into tilted cards, which flatten and open: Discharge Tasks to its full size and the
 // Discharge plan under it; the rows below them are pushed down out of view as the cards open
 tween(side, UNFOLD_AT, SETTLE, { opacity: 0 });
@@ -1346,7 +1357,8 @@ cue(68.7, (at) => sfx.ring(at));
 cue(69.5, (at) => sfx.ring(at));
 show(68.4, 'call-0', 0.4);
 cam(68.5, 1.0, ...BAND);
-blurOver(68.7, 85.0, rect(0, 112, 1286, 968));
+blurOver(68.7, 85.0, rect(0, 112, BLUR_TO, 968));
+sharpSidebar(85.45, [[68.8, 'call-0'], [83.2, 'call-pinned', 0.18]]);
 const CALL = [
   // [time, who, line]; the nurse's lines are the voiceover's
   [70.4, 'nurse', 'Hello?'],
