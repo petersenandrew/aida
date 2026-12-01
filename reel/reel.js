@@ -1455,6 +1455,8 @@ tween(badge, 84.15, 0.5, { scale: 1 }, 'out');
 fadeOut(badge, 85.0, 0.2);
 highlight(83.95, 85.1, PINNED, 4);
 cue(83.9, (at) => sfx.pop(at, 820, 0.12));
+// The point of the call: the answer is already in AiDA. It comes up as the nurse scrolls to the card.
+headline(74.5, 83.2, 'Find what you need in <b>seconds</b>.');
 headline(83.45, 85.65, '<b>Pin</b> what matters.');
 cue(84.85, (at) => sfx.hangUp(at));
 
