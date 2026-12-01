@@ -640,12 +640,12 @@ cursorTo(6.4, [760, 420], 0);
 const HUNT = [
   // [tab, shot, time of the click, pieces of that tab's page that lift out of it]
   ['Summary', 'hunt-summary', 6.6, [rect(653, 227, 413, 88), rect(653, 489, 413, 266)]],
-  ['Orders', 'hunt-orders', 7.55, [rect(1282, 318, 620, 215), rect(232, 640, 1030, 150)]],
+  ['Orders', 'hunt-orders', 7.55, [rect(1282, 318, 620, 215), rect(232, 662, 1032, 128)]],
   ['Chart Review', 'hunt-chart-review', 8.5, [rect(222, 318, 980, 75)]],
-  ['Flowsheets', 'hunt-flowsheets', 9.4, [rect(232, 300, 900, 185)]],
-  ['Results', 'hunt-results', 10.2, [rect(222, 348, 1160, 115)]],
-  ['Notes', 'hunt-notes', 10.9, [rect(1250, 300, 640, 260)]],
-  ['Navigators', 'hunt-navigators', 11.45, [rect(380, 270, 1000, 250)]],
+  ['Flowsheets', 'hunt-flowsheets', 9.4, [rect(402, 305, 744, 187)]],
+  ['Results', 'hunt-results', 10.2, [rect(1036, 338, 582, 108)]],
+  ['Notes', 'hunt-notes', 10.9, [rect(828, 320, 1060, 260)]],
+  ['Navigators', 'hunt-navigators', 11.45, [rect(384, 268, 1100, 238)]],
   ['Intake/Output', 'hunt-intake-output', 11.8, [rect(230, 400, 1300, 260)]],
 ];
 // Where the pieces land: a growing, messy pile in the lower half, under the tab bar they came from
