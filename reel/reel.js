@@ -805,11 +805,10 @@ ITEMS.forEach(([r, category, target], i) => {
   const lit = el(screen, 'a tab-glow', { left: r.x - 5, top: r.y - 4, width: r.w + 10, height: r.h + 8, zIndex: 14, borderColor: ink, boxShadow: `0 0 18px 4px ${glow}, inset 0 0 12px ${glow}` });
   hide(lit);
   tween(lit, t, 0.3, { opacity: [0, 1], scale: [1.15, 1] }, 'back');
-  // The item lifts off the page and shrinks into its center, where its dot appears
+  // The item shrinks into its center, where its dot appears (no lift: growing would show the cut's edge)
   const piece = crop('loading', r, { z: 13 });
   tween(piece, t + 0.35, 0.01, { opacity: [0, 1] });
-  tween(piece, t + 0.35, 0.15, { scale: [1, 1.08] }, 'out');
-  tween(piece, t + 0.5, 0.3, { scale: 0.05, opacity: 0 }, 'in');
+  tween(piece, t + 0.5, 0.3, { scale: [1, 0.05], opacity: 0 }, 'in');
   tween(lit, t + 0.5, 0.3, { scale: 0.05, opacity: 0 }, 'in');
   cue(t, (at) => sfx.pop(at, 640 + i * 90, 0.07));
   sendDot(t + 0.72, [r.x + r.w / 2, r.y + r.h / 2], target, { ink, glow }, i % 2);
