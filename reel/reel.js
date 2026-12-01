@@ -970,11 +970,10 @@ tween(genui, 55.4, 0.5, { opacity: [1, 0] });
 
 // Scene 09 (56–62.5): switching tasks changes what AiDA shows. The nurse stacks the sidebar (its real
 // Stack view, every card a row), then goes from Summary to Navigators › Discharge, and the set of cards
-// regenerates around the new task: MD Notes, Vitals, Labs and Safety Alerts slide out, Discharge Tasks
-// moves up to the top, Barriers stays, and Discharge plan, Equipment, Follow-up and Treatment progress
-// slide in. The rows come from the two stack-view captures (manifest.stacks).
-// TODO(spec): in the app the Discharge page's first card is the 16-item "Discharge checklist"; for the
-// video the Summary view's "Discharge Tasks" row moves up in its place, so it reads as the same card.
+// regenerates around the new task, as the app does: MD Notes, Discharge Tasks, Vitals, Labs and Safety
+// Alerts slide out, Barriers (in both) stays, and Discharge checklist, Discharge plan, Equipment,
+// Follow-up and Treatment progress slide in. The rows come from the two stack-view captures
+// (manifest.stacks), with the app's own titles.
 const SIDE = rect(1286, 285, 634, 731); // the sidebar's cards, between its pill and its footer
 const STRIDE = 138; // in stack view each card shows this much before the next one covers it
 const stackRow = (view) => (title) => manifest.stacks[view].find(([name]) => name === title)[1];
@@ -1007,18 +1006,15 @@ fadeOut(side, 62.25, 0.3);
 const strip = (shot, r) => crop(shot, rect(r.x, r.y, r.w, STRIDE), { parent: side, origin: [SIDE.x, SIDE.y] });
 const show1 = (node, t) => tween(node, t, 0.01, { opacity: [0, 1] });
 // Out: the Summary rows that don't belong to discharge
-['MD Notes', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
+['MD Notes', 'Discharge Tasks', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
   const row = strip('stacked', summaryRow(title));
   show1(row, 58.4);
   tween(row, 58.45 + k * 0.07, 0.4, { x: 700, opacity: 0 }, 'in');
 });
-// Kept: Barriers stays where it is, and Discharge Tasks moves up to the top
+// Kept: Barriers, in both, stays where it is
 show1(strip('stacked', summaryRow('Barriers')), 58.4);
-const tasksRow = strip('stacked', summaryRow('Discharge Tasks'));
-show1(tasksRow, 58.4);
-tween(tasksRow, 58.75, 0.45, { y: [0, dischargeRow('Discharge checklist').y - summaryRow('Discharge Tasks').y] }, 'inOut');
 // In: the discharge rows
-['Discharge plan', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
+['Discharge checklist', 'Discharge plan', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
   const row = strip('nav-stacked', dischargeRow(title));
   hide(row);
   tween(row, 59.0 + k * 0.1, 0.45, { opacity: [0, 1], x: [700, 0] }, 'out');
