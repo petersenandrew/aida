@@ -21,13 +21,13 @@ detail is the demo's fictional data.
 | 08 Generative UI | 45–56 s | After the designer's boards (`docs/genui`): *Generative UI* · *Interfaces tailored to the information.* on the left; the Vitals card turns to show Information (Patient Vitals) → Content Analysis (Quantitative information) → Component Selection (Metric Grid), turns back, and four more components open from behind into a V | AiDA |
 | 09 Contextual adaptation | 56–62.5 s | The EHR's Summary › Overview tabs and the sidebar's *Summary · Overview* pill light up, joined by a line (*You're on Summary*). The nurse switches to Navigators › Discharge, the sidebar's cards change, and the callout moves to the new tabs and the *Navigators · Discharge* pill (*Now on Navigators › Discharge*). *Adapts as you switch tasks.* | — |
 | 10 Source linking | 62.5–68.5 s | A source link opens the note; magnifiers on the link and the record. *Every card links to its source.* | AiDA |
-| 11 Phone call | 68.5–81.5 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The Discharge Tasks card is second in AiDA, under MD Notes; the nurse names its three open tasks as each lights up, and asked to keep an eye on those, pins the card and it moves to the top. *Pin what matters.* | Nurse |
-| 12 Thanks, AiDA | 81.5–84.5 s | The AiDA mark bounces. Caption *Thanks, AiDA!* | Nurse |
-| 13 Logo reveal | 84.5–91.5 s | The designer's end logo animation (`docs/logo animation`): the purple A wipes in, the i pops, one sweep reveals the D and turns the i purple, a highlight crosses the A, then the wordmark and the tagline in two beats, held about 2 s. | AiDA, Nurse |
+| 11 Phone call | 68.5–84.5 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The Discharge Tasks card is second in AiDA, under MD Notes; the nurse names its three open tasks as each lights up, and asked to keep an eye on those, pins the card and it moves to the top. *Pin what matters.* | Nurse |
+| 12 Thanks, AiDA | 84.5–87.5 s | The AiDA mark bounces. Caption *Thanks, AiDA!* | Nurse |
+| 13 Logo reveal | 87.5–94.5 s | The designer's end logo animation (`docs/logo animation`): the purple A wipes in, the i pops, one sweep reveals the D and turns the i purple, a highlight crosses the A, then the wordmark and the tagline in two beats, held about 2 s. | AiDA, Nurse |
 
 The AiDA beat is written on its own stretch of the timeline (−5 to 0 s in `reel.js`) and playback
 splices it in after Scene 01, so every scene keeps the time listed here, and `?t=` uses these times.
-The recording runs 5 s longer than the last scene's end: 96.5 s.
+The recording runs 5 s longer than the last scene's end: 99.5 s.
 
 Scenes 05–07 share one headline position and animation. Every headline holds at least 1.5 s, or 0.3 s
 a word; `headline()` warns in the console if one doesn't.
@@ -43,7 +43,7 @@ Both are marked `TODO(spec):` in `reel.js`, as is Scene 11's transcript, which s
 lines too (the spec left the caller uncaptioned; the team found the call hard to follow). The caller's
 lines are a draft. Two scenes follow the designer's later direction and run longer than the spec's timing: Scene 08
 (11 s instead of 8, titled "Generative UI") and Scene 13 (7 s instead of 6, with the tagline
-spoken), and Scene 09 holds its before and after 1.5 s longer, so the last scene ends at 91.5 s.
+spoken), Scene 09 runs 1.5 s longer, and the phone call is paced 3 s slower, so the last scene ends at 94.5 s.
 
 ## Voiceover
 
@@ -60,13 +60,13 @@ lines live in `VOICEOVER` in `reel.js`.
 | 0:48.0 | `vo_s08_aida.wav` | AiDA | The right info, in the right format. |
 | 1:03.1 | `vo_s10_aida.wav` | AiDA | Curious? Just click. |
 | 1:10.5 | `vo_s11_nurse_1.wav` | Nurse | Hello? |
-| 1:13.2 | `vo_s11_nurse_2.wav` | Nurse | An update on discharge readiness? |
-| 1:15.2 | `vo_s11_nurse_3.wav` | Nurse | Yep, I've got it right here. |
-| 1:17.1 | `vo_s11_nurse_4.wav` | Nurse | Still waiting on her stairs trial, morning labs, and pain control. |
-| 1:20.8 | `vo_s11_nurse_5.wav` | Nurse | Okay, got it! |
-| 1:22.2 | `vo_s12_nurse.wav` | Nurse | Thanks, AiDA! |
-| 1:28.4 | `vo_s13_aida.wav` | AiDA | Adaptive by design, |
-| 1:29.1 | `vo_s13_nurse.wav` | Nurse | nurse-led by choice. |
+| 1:14.0 | `vo_s11_nurse_2.wav` | Nurse | An update on discharge readiness? |
+| 1:16.0 | `vo_s11_nurse_3.wav` | Nurse | Yep, I've got it right here. |
+| 1:19.1 | `vo_s11_nurse_4.wav` | Nurse | Still waiting on her stairs trial, morning labs, and pain control. |
+| 1:23.8 | `vo_s11_nurse_5.wav` | Nurse | Okay, got it! |
+| 1:25.2 | `vo_s12_nurse.wav` | Nurse | Thanks, AiDA! |
+| 1:31.4 | `vo_s13_aida.wav` | AiDA | Adaptive by design, |
+| 1:32.1 | `vo_s13_nurse.wav` | Nurse | nurse-led by choice. |
 
 Nurse: a warm, natural male voice. AiDA: a friendly, confident female voice. The caller in Scene 11
 is synthesized, muffled, and transcribed on screen. Press **C** while playing to see the lines before
