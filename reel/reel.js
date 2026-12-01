@@ -1037,45 +1037,50 @@ hide(side);
 // the real stack blends in over the end of the fold (it hides the cards' rings and dates), and out over
 // the start of the unfold
 tween(side, 58.22, 0.12, { opacity: [0, 1] });
-fadeOut(side, 60.05, 0);
+fadeOut(side, 60.85, 0);
 // Out of the stack, onto the Discharge cards: Discharge Tasks opens to its full size, the Discharge
 // plan opens under it, and the rest ride down out of view
-const UNFOLD_AT = 59.9;
-const unfold = sideLayer(UNFOLD_AT, 60.33, 0.12);
+const UNFOLD_AT = 60.7; // after the swap has settled
+const unfold = sideLayer(UNFOLD_AT, 61.13, 0.12);
 foldCard(unfold, ['nav', rect(1302, 295, 602, 489)], [dischargeRow('Discharge Tasks').y, STACK_H, TILT], [295, 489, 0], UNFOLD_AT, 1);
 foldCard(unfold, ['nav', rect(1302, 800, 602, 216)], [dischargeRow('Discharge plan').y, STACK_H, TILT], [800, 216, 0], UNFOLD_AT, 2);
 ['Barriers', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
   foldCard(unfold, ['nav-stacked', stripRect(dischargeRow(title))], [dischargeRow(title).y, STACK_H, 0], [1040 + k * 240, STACK_H, 0], UNFOLD_AT, 3 + k);
 });
 cue(UNFOLD_AT, (at) => sfx.swish(at, 0.1));
-show(60.3, 'nav', 0);
+show(61.1, 'nav', 0);
 const strip = (shot, r) => crop(shot, rect(r.x, r.y, r.w, STRIDE), { parent: side, origin: [SIDE.x, SIDE.y] });
 const show1 = (node, t) => tween(node, t, 0.01, { opacity: [0, 1] });
 // Out: the Summary rows that aren't on the Discharge page
 ['MD Notes', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
   const row = strip('stacked', summaryRow(title));
   show1(row, 58.22);
-  tween(row, 58.35 + k * 0.07, 0.4, { x: 700, opacity: 0 }, 'in');
+  tween(row, 59.2 + k * 0.07, 0.4, { x: 700, opacity: 0 }, 'in');
 });
 // Kept: Barriers stays where it is, and Discharge Tasks moves up to the top
 show1(strip('stacked', summaryRow('Barriers')), 58.22);
 const tasksRow = strip('stacked', summaryRow('Discharge Tasks'));
 show1(tasksRow, 58.22);
-tween(tasksRow, 58.6, 0.45, { y: [0, dischargeRow('Discharge Tasks').y - summaryRow('Discharge Tasks').y] }, 'inOut');
+tween(tasksRow, 59.45, 0.45, { y: [0, dischargeRow('Discharge Tasks').y - summaryRow('Discharge Tasks').y] }, 'inOut');
 // In: the discharge rows
 ['Discharge plan', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
   const row = strip('nav-stacked', dischargeRow(title));
   hide(row);
-  tween(row, 58.9 + k * 0.1, 0.45, { opacity: [0, 1], x: [700, 0] }, 'out');
+  tween(row, 59.75 + k * 0.1, 0.45, { opacity: [0, 1], x: [700, 0] }, 'out');
 });
-cue(58.35, (at) => sfx.swish(at, 0.12));
-cue(58.9, (at) => sfx.swish(at, 0.12));
+cue(59.2, (at) => sfx.swish(at, 0.12));
+cue(59.75, (at) => sfx.swish(at, 0.12));
 // The pill at the top of the sidebar turns to Navigators · Discharge with the tab
 const label = crop('nav-stacked', rect(1294, 228, 300, 52), { z: 12, className: 'lift-left' });
-tween(label, 58.25, 0.01, { opacity: [0, 1] });
-tween(label, 58.25, 0.25, { scale: [1, 1.08] }, 'out');
-tween(label, 58.5, 0.4, { scale: 1 }, 'out');
-fadeOut(label, 58.95, 0);
+// The stack holds a beat on the Summary pill first, then the pill updates before the cards change
+const pillSummary = crop('stacked', rect(1286, 225, 634, 60), { z: 12 });
+tween(pillSummary, 58.3, 0.01, { opacity: [0, 1] });
+fadeOut(pillSummary, 58.92, 0);
+tween(label, 58.9, 0.01, { opacity: [0, 1] });
+tween(label, 58.9, 0.25, { scale: [1, 1.08] }, 'out');
+tween(label, 59.15, 0.4, { scale: 1 }, 'out');
+fadeOut(label, 59.6, 0);
+cue(58.9, (at) => sfx.pop(at, 820, 0.08));
 headline(56.3, 62.25, 'Adapts as you <b>switch tasks</b>.');
 
 // Scene 10 (62.5–68.5): a source link opens the record it came from
