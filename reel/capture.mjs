@@ -142,6 +142,11 @@ for (const label of TABS) await rect(`tab:${label}`, centerTab, label);
 for (const label of [...TABS.slice(1), 'Summary']) {
   await click(centerTab, label);
   await wait(900);
+  // Summary is shown on its Overview report, which has more to see than the Index of links
+  if (label === 'Summary') {
+    await click(subTab, 'Overview');
+    await wait(900);
+  }
   await shot(`hunt-${label.toLowerCase().replace(/[^a-z]+/g, '-')}`);
 }
 await rect('launcher', launcher);

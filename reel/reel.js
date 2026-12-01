@@ -550,7 +550,7 @@ fadeIn(cursor, 6.4, 0.2);
 cursorTo(6.4, [760, 420], 0);
 const HUNT = [
   // [tab, shot, time of the click, pieces of that tab's page that lift out of it]
-  ['Summary', 'hunt-summary', 6.6, [rect(232, 425, 1026, 110), rect(906, 545, 328, 330)]],
+  ['Summary', 'hunt-summary', 6.6, [rect(653, 227, 413, 88), rect(653, 489, 413, 266)]],
   ['Orders', 'hunt-orders', 7.55, [rect(1282, 318, 620, 215), rect(232, 640, 1030, 150)]],
   ['Chart Review', 'hunt-chart-review', 8.5, [rect(222, 318, 980, 75)]],
   ['Flowsheets', 'hunt-flowsheets', 9.4, [rect(232, 300, 900, 185)]],
