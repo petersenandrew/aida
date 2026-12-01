@@ -722,9 +722,6 @@ cam(23.9, 0.9, 1120, 450, 1.2);
 const launcher = el(screen, 'a launcher', { left: R('launcher').x, top: R('launcher').y, width: R('launcher').w, height: R('launcher').h, zIndex: 12 },
   '<span class="launcher-inner"><img src="/sidebar/component/assets/ehr-logo-546-2882.png" alt=""></span>');
 hide(launcher);
-// The camera is normally its own GPU layer, drawn once and scaled, which softens it zoomed in. While
-// the button is up close, it is drawn at its real zoom instead.
-hooks.push((t) => { camera.style.willChange = t >= 24.4 && t < 26.6 ? 'auto' : ''; });
 tween(launcher, 24.6, 0.05, { opacity: [0, 1] });
 tween(launcher, 24.6, 0.7, { scale: [0.3, 1.6] }, 'elastic');
 tween(launcher, 25.4, 0.35, { scale: 1 }, 'inOut');
@@ -783,11 +780,11 @@ fadeOut(cursor, 26.2, 0.2);
 cam(26.6, 1.0, ...FULL.slice(0, 2), 0.9);
 blurOver(27.0, 30.6, rect(0, 112, 1286, 968));
 // The EHR's sidebar pull tab sits right on the blur's edge, where a blur hardly spreads it, so it is
-// painted out under the blur (in its strip's color) while the blur is up
-const pullTab = el(screen, 'a', { left: 1271, top: 498, width: 15, height: 86, zIndex: 3, background: '#dcf1ff' });
+// painted out (in its strip's color) from the moment the capture with it comes in until the blur is gone
+const pullTab = el(screen, 'a', { left: 1271, top: 496, width: 15, height: 90, zIndex: 3, background: '#dcf1ff' });
 hide(pullTab);
-tween(pullTab, 27.0, 0.45, { opacity: [0, 1] });
-fadeOut(pullTab, 30.6, 0.4);
+tween(pullTab, 26.6, 0.01, { opacity: [0, 1] });
+fadeOut(pullTab, 30.6, 0.4); // back with the rest of the sharp page as the blur clears
 headline(27.1, 30.7, 'Meet <b>AiDA</b>.', { at: [675, 560], size: 72, sub: 'An adaptive AI sidebar, inside your EHR.' });
 
 // ---------- Act 3. Adaptive AI ----------
