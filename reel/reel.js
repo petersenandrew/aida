@@ -68,7 +68,14 @@ function render(t) {
     const v = {};
     for (const [prop, list] of byProp) v[prop] = valueAt(list, t);
     if (TRANSFORM.some((prop) => prop in v)) {
-      const turn = 'rotateY' in v ? `perspective(2400px) rotateY(${v.rotateY}deg) ` : '';
+      // A flip is 3D only while it turns: at rest (a multiple of 180°) it is drawn flat, front or back
+      // up, so the browser draws it sharp at its real size instead of keeping a 3D layer's blurry copy
+      const resting = 'rotateY' in v && v.rotateY % 180 === 0;
+      if ('rotateY' in v) {
+        node.classList.toggle('flat', resting);
+        node.classList.toggle('flipped', resting && (v.rotateY / 180) % 2 === 1);
+      }
+      const turn = 'rotateY' in v && !resting ? `perspective(2400px) rotateY(${v.rotateY}deg) ` : '';
       node.style.transform = `${turn}translate(${v.x ?? 0}px, ${v.y ?? 0}px) rotate(${v.rotate ?? 0}deg) scale(${v.scale ?? 1})`;
     }
     for (const [prop, value] of Object.entries(v)) {

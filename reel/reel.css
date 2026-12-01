@@ -87,6 +87,11 @@ body.recording { cursor: none; }
 
 /* Scene 08: Generative UI. The card turns to show how it was chosen, then opens into a V */
 .flip { transform-style: preserve-3d; }
+.flip.flat { transform-style: flat; }
+.flip.flat .face { backface-visibility: visible; }
+.flip.flat .gen-back { display: none; transform: none; }
+.flip.flat.flipped .gen-back { display: flex; }
+.flip.flat.flipped .front { display: none; }
 .face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; backface-visibility: hidden; box-shadow: 0 40px 90px -24px #2a0a4a55, 0 0 0 1px #0000000d; background: #fff; }
 .face img, .gen-card img { display: block; width: 100%; height: 100%; }
 .gen-back { transform: rotateY(180deg); display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 0 34px; background: linear-gradient(#fdfbff, #f6f1fd); }
