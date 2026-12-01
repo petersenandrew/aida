@@ -223,9 +223,9 @@ const sfx = {
     osc.start(at);
     osc.stop(at + 0.35);
   },
-  pad(at, notes, seconds, level = 0.018) {
+  pad(at, notes, seconds, level = 0.018, fade = 0.5) {
     const filter = filtered('lowpass', 1300);
-    filter.connect(held(at, level, seconds + 0.3, 0.5));
+    filter.connect(held(at, level, seconds + 0.3, fade));
     for (const note of notes) {
       for (const detune of [-8, 8]) {
         const osc = ctx.createOscillator();
@@ -293,27 +293,13 @@ const sfx = {
     tone(at, 'sine', mtof(79), mtof(79), 0.01, 0.025, 0.9);
     tone(at + 0.45, 'sine', mtof(75), mtof(75), 0.01, 0.025, 1.1);
   },
-  // A phone ringing in the room: two tones, trembling at 20 Hz
+  // A phone ringing in the room: a soft two-note chime, like a smartphone's, not a landline buzz
   ring(at) {
-    const gain = held(at, 0.05, 1.1, 0.02);
-    const tremolo = ctx.createGain();
-    tremolo.gain.value = 0.5;
-    const lfo = ctx.createOscillator();
-    lfo.type = 'square';
-    lfo.frequency.value = 20;
-    const depth = ctx.createGain();
-    depth.gain.value = 0.5;
-    lfo.connect(depth).connect(tremolo.gain);
-    tremolo.connect(filtered('lowpass', 2500)).connect(gain);
-    for (const frequency of [440, 480]) {
-      const osc = ctx.createOscillator();
-      osc.frequency.value = frequency;
-      osc.connect(tremolo);
-      osc.start(at);
-      osc.stop(at + 1.15);
-    }
-    lfo.start(at);
-    lfo.stop(at + 1.15);
+    [88, 83, 88, 83].forEach((note, i) => {
+      const t = at + i * 0.15;
+      tone(t, 'sine', mtof(note), mtof(note), 0.01, 0.04, 0.35);
+      tone(t, 'triangle', mtof(note + 12), mtof(note + 12), 0.01, 0.006, 0.2);
+    });
   },
   // The caller, muffled through the handset: a buzzy voice-like tone in syllables, no words
   caller(at, seconds) {
@@ -340,11 +326,15 @@ const sfx = {
 const CHORDS = [[53, 57, 60, 64], [48, 55, 60, 64], [45, 57, 60, 64], [43, 55, 59, 62]];
 function music() {
   const chord = (t) => CHORDS[Math.floor((t - 26) / 4) % 4];
-  for (let t = 26; t < 67; t += 4) cue(t, (at) => sfx.pad(at, chord(t), Math.min(4.1, 67 - t)));
+  for (let t = 26; t < 62; t += 4) cue(t, (at) => sfx.pad(at, chord(t), 4.1));
+  // Into the call, the last chord rings out over a slow fade instead of stopping
+  cue(62, (at) => sfx.pad(at, chord(62), 5.8, 0.018, 2.4));
   for (let t = 26; t < 66.9; t += 0.5) {
     const groove = t >= 31 && t < 61;
     if (groove || (t < 31 && t % 1 === 0)) cue(t, (at) => sfx.kick(at, groove ? 0.45 : 0.3));
-    if (t >= 27) cue(t + 0.25, (at) => sfx.hat(at, t >= 61 ? 0.03 : 0.045));
+    // After the groove the hi-hats thin out, then fade away by the time the phone rings
+    const hat = t >= 61 ? 0.03 * Math.min(1, Math.max(0, (66.8 - t) / 2.3)) : 0.045;
+    if (t >= 27 && hat > 0.003) cue(t + 0.25, (at) => sfx.hat(at, hat));
     if (groove && t % 1 === 0.5) cue(t, (at) => sfx.clap(at));
     if (groove) cue(t + 0.25, (at) => sfx.bass(at, chord(t)[0] - 12));
   }
