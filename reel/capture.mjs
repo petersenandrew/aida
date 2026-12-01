@@ -65,7 +65,25 @@ async function until(fn, what, ms = 20000, ...args) {
 }
 
 const manifest = { size: [1920, 1080], shots: {}, rects: {}, cards: {} };
+// For the video only, MD Notes keeps its first three notes so more of the cards under it shows. It runs
+// before every shot and rect, because a re-render of the card brings the other notes back.
+async function trimNotes() {
+  const hid = await call(`() => {
+    const root = (${aida})();
+    if (!root) return 0;
+    if (!root.querySelector('style.reel-trim')) root.append(Object.assign(document.createElement('style'), { className: 'reel-trim', textContent: '[data-reel-trim] { display: none !important; }' }));
+    let hid = 0;
+    for (const notes of [...root.querySelectorAll('article.card')].filter((node) => /md notes/i.test(node.querySelector('h3')?.textContent ?? ''))) {
+      for (const item of [...(notes.querySelector('.list-items')?.children ?? [])].slice(3)) {
+        if (!item.hasAttribute('data-reel-trim')) { item.setAttribute('data-reel-trim', ''); hid++; }
+      }
+    }
+    return hid;
+  }`);
+  if (hid) await wait(200);
+}
 async function shot(name) {
+  await trimNotes();
   const { result } = await send('Page.captureScreenshot', { format: 'webp', quality: 92 });
   writeFileSync(new URL(`${name}.webp`, OUT), Buffer.from(result.data, 'base64'));
   manifest.shots[name] = `${name}.webp`;
@@ -73,6 +91,7 @@ async function shot(name) {
 }
 // Saves one AiDA card on its own (Scene 08's five-card spread), scrolled into view and cut to its edges
 async function cardShot(name, pattern) {
+  await trimNotes();
   await scrollToCard(cardTitled, pattern);
   await wait(800);
   const r = await call(`(...args) => { const card = (${cardTitled})(...args); const view = (${aida})().querySelector('.card-scroll').getBoundingClientRect(); const box = card.getBoundingClientRect(); return { x: box.x, y: box.y, w: box.width, h: Math.min(box.height, view.bottom - box.y) }; }`, pattern);
@@ -83,6 +102,7 @@ async function cardShot(name, pattern) {
 }
 // Records the page rect of an element found by `find` (run in the page) under `name`
 async function rect(name, find, ...args) {
+  await trimNotes();
   const box = await call(`(...args) => { const node = (${find})(...args); if (!node) return null; const r = node.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }`, ...args);
   if (!box) throw new Error(`No element for ${name}`);
   manifest.rects[name] = box;
@@ -178,17 +198,6 @@ await wait(600);
 
 // 3. Scene 11: on the call the discharge card is second, under MD Notes; Pin moves it to the top
 const discharge = 'discharge|tasks|checklist';
-// For the video only, MD Notes loses its last two notes so more of Discharge Tasks shows under it. It's
-// done before each call shot because a re-render brings the notes back, and undone after the call.
-const trimNotes = () => call(inAida(`(root) => {
-  if (!root.querySelector('style.reel-trim')) root.append(Object.assign(document.createElement('style'), { className: 'reel-trim', textContent: '[data-reel-trim] { display: none !important; }' }));
-  const notes = [...root.querySelectorAll('article.card')].find((node) => /md notes/i.test(node.querySelector('h3')?.textContent ?? ''));
-  const items = [...(notes?.querySelector('.list-items')?.children ?? [])];
-  items.slice(-2).forEach((item) => item.setAttribute('data-reel-trim', ''));
-  return items.length;
-}`));
-if ((await trimNotes()) < 4) throw new Error('MD Notes has no list to trim');
-await wait(300);
 await shot('call-0');
 await rect('call-card', cardTitled, discharge);
 await rect('call-other', card, 0);
@@ -199,14 +208,12 @@ await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: menu.x + menu.w 
 await wait(300);
 await click(trigger, discharge);
 await wait(700);
-await trimNotes();
 await shot('call-menu');
 const pin = inAida(`(root) => root.querySelector('.radial-actions button.pin')`);
 await rect('call-pin', pin);
 await click(pin);
 await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 600 });
 await wait(1200);
-await trimNotes();
 await scrollCards(0);
 await wait(600);
 await shot('call-pinned');
@@ -215,8 +222,6 @@ await rect('pinned-other', cardTitled, 'md notes');
 // Unpinned again, so the rest of the capture starts from AiDA as it opened
 await click(`(...args) => (${cardTitled})(...args).querySelector('button[aria-label^="Unpin"]')`, discharge);
 await wait(1200);
-
-await call(inAida(`(root) => { root.querySelector('style.reel-trim')?.remove(); root.querySelectorAll('[data-reel-trim]').forEach((node) => node.removeAttribute('data-reel-trim')); }`));
 
 // 4. Scenes 07–08: Stack, then open the discharge card
 await click(barControl, 'Stack');
