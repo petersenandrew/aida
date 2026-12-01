@@ -1120,8 +1120,9 @@ caption(82.2, 84.1, 'Thanks, AiDA!');
 const end = el(stage, 'a backdrop', { background: '#fff', zIndex: 35 });
 tween(end, 84.5, 0, { opacity: [0, 1] });
 // whole logo.svg is 17803 × 5993; each layer's offset and size in its units
-const K = 1400 / 17803;
-const lockup = el(end, 'a lockup', { left: (1920 - 1400) / 2, top: (1080 - 5993 * K) / 2, width: 1400, height: 5993 * K });
+const LOCKUP_W = 980; // about half the frame
+const K = LOCKUP_W / 17803;
+const lockup = el(end, 'a lockup', { left: (1920 - LOCKUP_W) / 2, top: (1080 - 5993 * K) / 2, width: LOCKUP_W, height: 5993 * K });
 const place = (x, y, w, h, html = '') => el(lockup, 'a layer-box', { left: x * K, top: y * K, width: w * K, height: h * K }, html);
 const img = (file) => `<img src="./logo/${file}" alt="">`;
 const markBox = place(582, 70, 3790, 3862);
@@ -1154,7 +1155,7 @@ cue(85.5, (at) => sfx.pop(at, 900, 0.12));
 cue(86.3, (at) => sfx.swish(at, 0.12));
 // 04: a thin highlight passes across the A, flashes and fades, inside its silhouette
 const glint = markShine.firstChild;
-tween(glint, 87.25, 0.55, { x: [-120, 520] }, 'inOut');
+tween(glint, 87.25, 0.55, { x: [-120 * LOCKUP_W / 1400, 520 * LOCKUP_W / 1400] }, 'inOut');
 tween(glint, 87.25, 0.2, { opacity: [0, 1] });
 tween(glint, 87.6, 0.2, { opacity: 0 });
 cue(87.25, (at) => sfx.shimmer(at));
