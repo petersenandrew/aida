@@ -584,7 +584,7 @@ const tiny = 0.02;
 camState = { x: EHR_ICON[0] - 960 * tiny, y: EHR_ICON[1] - 540 * tiny, s: tiny };
 hide(camera);
 fadeIn(camera, 2.45, 0.15);
-camTo(2.45, 0.7, { x: 0, y: 0, s: 1 }, 'out');
+camTo(2.45, 0.8, { x: 0, y: 0, s: 1 }, 'inOut');
 cue(2.45, (at) => sfx.swish(at, 0.18));
 show(2.45, 'hunt-summary', 0);
 blurOver(3.3, 5.6);
