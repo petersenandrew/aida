@@ -81,7 +81,7 @@ body.recording { cursor: none; }
 .shimmer { overflow: hidden; }
 .shimmer i { position: absolute; top: 0; width: 90px; height: 100%; background: linear-gradient(90deg, #f5f5f500, #f5f5f5e6, #f5f5f500); }
 .stage-dot { width: 8px; height: 8px; border-radius: 50%; background: #d9d9d9; }
-.stage-link { height: 2px; background: #d7d7d7; }
+.stage-link { height: 1px; background: #D9D9D9; } /* the stage images' links (sidebar component assets) */
 .dot-ring { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--brand); }
 
 /* Scene 06: facts glowing in their category colors */

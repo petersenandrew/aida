@@ -846,14 +846,16 @@ hooks.push((t) => {
 fadeOut(findingStage, 32.55, 0.25);
 cue(32.55, (at) => sfx.pop(at, 880, 0.12));
 cam(32.65, 0.7, 1684, 174, 2.6);
-const DOT_FILL = '#7101bb';
-const LINK_FILL = '#5f168a';
+// Drawn as the component's stage images draw them (assets for 258-2966 imgProperty1Stage1-4: 8 px dots
+// 12 px apart, joined edge to edge by 4x1 px links; #7500C0 filled, #D9D9D9 not). Each link fills
+// with the dot it leads to, so no gray gap shows between two filled dots.
+const DOT_FILL = '#7500C0';
 [0, 1, 2].forEach((i) => {
-  el(stageDots, 'a stage-link', { left: DOT_X(i) + 3, top: DOTS_Y - 1, width: 6 });
+  el(stageDots, 'a stage-link', { left: DOT_X(i) + 4, top: DOTS_Y - 0.5, width: 4 });
   if (i > 1) return;
-  const fill = el(stageDots, 'a stage-link', { left: DOT_X(i) + 3, top: DOTS_Y - 1, width: 6, background: LINK_FILL });
+  const fill = el(stageDots, 'a stage-link', { left: DOT_X(i) + 4, top: DOTS_Y - 0.5, width: 4, background: DOT_FILL });
   hide(fill);
-  fadeIn(fill, 33.1 + i * 0.25, 0.15);
+  tween(fill, 32.95 + (i + 1) * 0.25, 0.08, { opacity: [0, 1] });
 });
 [0, 1, 2, 3].forEach((i) => {
   el(stageDots, 'a stage-dot', { left: DOT_X(i) - 4, top: DOTS_Y - 4 });
