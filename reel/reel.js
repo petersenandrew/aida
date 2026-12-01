@@ -716,9 +716,15 @@ PHRASES.forEach((_, i) => {
 
 // Scene 04 (24–31): the AiDA icon pops, the nurse opens it, and the sidebar slides in
 cam(23.9, 0.9, 1120, 450, 1.2);
-// just the button, rounded as the component draws it (chrome.css .aida-ehr-launcher), so none of the blue header zooms with it
-const launcher = crop('hunt-summary', R('launcher'), { z: 12 });
-launcher.style.borderRadius = '8px';
+// The button, rebuilt from the component's own markup and logo (chrome.css .aida-ehr-launcher), so it
+// stays sharp zoomed in: the capture has it only a few dozen pixels across. None of the blue header
+// zooms with it.
+const launcher = el(screen, 'a launcher', { left: R('launcher').x, top: R('launcher').y, width: R('launcher').w, height: R('launcher').h, zIndex: 12 },
+  '<span class="launcher-inner"><img src="/sidebar/component/assets/ehr-logo-546-2882.png" alt=""></span>');
+hide(launcher);
+// The camera is normally its own GPU layer, drawn once and scaled, which softens it zoomed in. While
+// the button is up close, it is drawn at its real zoom instead.
+hooks.push((t) => { camera.style.willChange = t >= 24.4 && t < 26.6 ? 'auto' : ''; });
 tween(launcher, 24.6, 0.05, { opacity: [0, 1] });
 tween(launcher, 24.6, 0.7, { scale: [0.3, 1.6] }, 'elastic');
 tween(launcher, 25.4, 0.35, { scale: 1 }, 'inOut');
@@ -776,6 +782,12 @@ fadeOut(slideIn, 26.85, 0);
 fadeOut(cursor, 26.2, 0.2);
 cam(26.6, 1.0, ...FULL.slice(0, 2), 0.9);
 blurOver(27.0, 30.6, rect(0, 112, 1286, 968));
+// The EHR's sidebar pull tab sits right on the blur's edge, where a blur hardly spreads it, so it is
+// painted out under the blur (in its strip's color) while the blur is up
+const pullTab = el(screen, 'a', { left: 1271, top: 498, width: 15, height: 86, zIndex: 3, background: '#dcf1ff' });
+hide(pullTab);
+tween(pullTab, 27.0, 0.45, { opacity: [0, 1] });
+fadeOut(pullTab, 30.6, 0.4);
 headline(27.1, 30.7, 'Meet <b>AiDA</b>.', { at: [675, 560], size: 72, sub: 'An adaptive AI sidebar, inside your EHR.' });
 
 // ---------- Act 3. Adaptive AI ----------

@@ -181,3 +181,7 @@ body.recording { cursor: none; }
   background: #000c; color: #fff; font: 500 15px/1.3 Barlow, sans-serif; white-space: nowrap; z-index: 100; transition: opacity .3s;
 }
 #hint.hidden { opacity: 0; }
+/* Scene 04's launcher, as the component draws it (sidebar/component/chrome.css .aida-ehr-launcher) */
+.launcher { display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0 6px; background: #fff; border-radius: 8px; }
+.launcher-inner { position: relative; display: block; width: 14px; height: 15.123px; overflow: hidden; flex: none; transform: rotate(1deg); }
+.launcher-inner img { position: absolute; width: 176.62%; height: 161.67%; left: -38.31%; top: -29.85%; }
