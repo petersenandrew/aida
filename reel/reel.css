@@ -113,7 +113,7 @@ body.recording { cursor: none; }
 
 /* The headline component: one line, dark gray with the key phrase in purple, and a subline */
 .hl-wrap { height: 0; display: flex; align-items: center; justify-content: center; }
-.headline { text-align: center; white-space: nowrap; }
+.headline { text-align: center; white-space: nowrap; will-change: transform; }
 .headline .hl { font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; color: var(--gray); }
 .headline b { color: var(--brand); font-weight: 700; }
 .headline .sub { margin-top: 18px; font-size: 32px; font-weight: 500; line-height: 1.3; color: var(--muted); }
