@@ -870,7 +870,8 @@ cam(36.0, 1.6, ...bandAt(1100, 0.8));
 // The cards land on the empty loading view; the full capture takes over once they have
 show(37.85, 'open', 0.3);
 fadeOut(header, 38.15, 0);
-[rect(1302, 232, 602, 52), rect(1302, 290, 602, 586), rect(1302, 882, 602, 138)].forEach((r, i) => {
+// the pill, then each card whole, cut where the capture has them (the last one runs to the footer)
+[rect(1302, 232, 602, 52), R('card-0'), rect(R('card-1').x, R('card-1').y, R('card-1').w, 1016 - R('card-1').y)].forEach((r, i) => {
   const card = crop('open', r, { z: 10 });
   tween(card, 36.95 + i * 0.18, 0.45, { opacity: [0, 1], scale: [0.92, 1], y: [24, 0] }, 'back');
   cue(36.95 + i * 0.18, (at) => sfx.pop(at, 760 + i * 120, 0.08));
