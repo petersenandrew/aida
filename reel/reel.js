@@ -631,9 +631,9 @@ fadeOut(cursor, 12.1, 0.2);
 // "15+ tasks" is the scene's number, so it lands huge in the middle of the frame, over the pile as
 // it grows (the designer's storyboard, docs/designer feedback). It punches in and holds while the tabs
 // keep giving up pieces under it.
-// The page under it softens (the tab rows stay sharp for the clicks, the pieces stay crisp on top)
-blurOver(6.4, 9.3, rect(0, 200, 1920, 880));
-const stat = el(el(overlay, 'a hl-wrap', { left: 60, top: 560, width: 1800 }), 'big-stat', {}, '<div class="kicker">Discharge:</div><div class="num">15+ tasks</div>');
+// The whole EHR screen under it softens; the pieces stay crisp on top
+blurOver(6.4, 9.3);
+const stat = el(el(overlay, 'a hl-wrap', { left: 60, top: 560, width: 1800 }), 'big-stat', {}, '<div class="kicker">Discharge:</div><div class="num"><b>15+</b> tasks</div>');
 tween(stat, 6.4, 0.45, { opacity: [0, 1], scale: [1.25, 1] }, 'back');
 tween(stat, 9.05, 0.25, { opacity: 0, scale: 0.96 });
 cue(6.4, (at) => sfx.tick(at));
