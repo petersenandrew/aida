@@ -49,8 +49,6 @@ body.recording { cursor: none; }
 .blur-pane { backdrop-filter: blur(8px); background: #ffffff59; }
 .edge { box-shadow: -24px 0 60px -20px #2a0a4a44; }
 .lifted { border-radius: 16px; box-shadow: 0 40px 90px -24px #2a0a4a66, 0 0 0 1px #0000000d; }
-.shadow { inset: 0; border-radius: 12px; box-shadow: 0 30px 70px -18px #2a0a4a66, 0 0 0 1px #0000000d; }
-.lift-origin { transform-origin: 100% 50%; }
 .lift-left { transform-origin: 0 50%; }
 .pane { border-radius: 12px; background-color: #fff; }
 .piece { border-radius: 10px; background-color: #fff; box-shadow: 0 22px 46px -14px #0007, 0 0 0 1px #0000001f; }
@@ -59,9 +57,14 @@ body.recording { cursor: none; }
 .clip { overflow: hidden; }
 .panel { overflow: hidden; background: #fff; }
 
-/* Scene 05: AiDA thinking */
-.thinking { display: flex; gap: 6px; }
-.thinking i { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); }
+/* Scene 05: the care stage, close up */
+.focus { overflow: hidden; background: #fff; }
+.scan-dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 6px #7500c099; z-index: 3; }
+.blob-patch { position: absolute; background: #f5f5f5; z-index: 2; }
+.orb { position: absolute; left: 0; top: 0; border-radius: 50%; background: radial-gradient(circle, #b98af7, #c9a6fb66 45%, #c9a6fb00 70%); z-index: 3; }
+.shimmer { position: absolute; overflow: hidden; z-index: 3; }
+.shimmer i { position: absolute; top: 0; width: 90px; height: 100%; background: linear-gradient(90deg, #f5f5f500, #f5f5f5e6, #f5f5f500); }
+.dot-ring { position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--brand); z-index: 7; }
 
 /* Scene 06: facts glowing in their category colors */
 .glow { border-radius: 12px; mix-blend-mode: multiply; }

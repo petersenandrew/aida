@@ -626,32 +626,67 @@ headline(27.1, 30.7, 'Meet <b>AiDA</b>.', { at: [675, 560], size: 72, sub: 'An a
 
 // Scene 05 (31–35): AiDA works out the care stage
 cam(30.6, 0.8, ...BAND);
-const thinking = el(screen, 'a thinking', { left: R('stage-chip').x - 52, top: R('stage-chip').y - 2, zIndex: 12 }, '<i></i><i></i><i></i>');
-fadeIn(thinking, 31.2, 0.2);
-[...thinking.children].forEach((dot, i) => {
-  for (let k = 0; k < 3; k++) {
-    const t = 31.25 + k * 0.36 + i * 0.09;
-    tween(dot, t, 0.16, { y: [0, -9] }, 'out');
-    tween(dot, t + 0.16, 0.2, { y: 0 }, 'elastic');
-  }
+blurOver(31.1, 34.6);
+// The top of the sidebar lifts forward. It turns about one point, the active stage dot, so the camera
+// can push in on the four dots later: scaling keeps that dot in place and translating moves it.
+const FOCUS = rect(1480, 112, 440, 400); // the stage label and dots, and the processing view below
+const DOTS = R('stage-dots');
+const DOT_X = (i) => DOTS.x + 4 + i * 12; // the four dots' centers, 12 px apart
+const PIVOT = [DOT_X(2), DOTS.y + 4]; // the third dot: Planning
+const focus = el(screen, 'a focus lifted', { left: FOCUS.x, top: FOCUS.y, width: FOCUS.w, height: FOCUS.h, zIndex: 12, transformOrigin: `${PIVOT[0] - FOCUS.x}px ${PIVOT[1] - FOCUS.y}px` });
+hide(focus);
+const local = (x, y) => [x - FOCUS.x, y - FOCUS.y];
+fadeIn(crop('loading', FOCUS, { parent: focus, origin: [FOCUS.x, FOCUS.y], z: 1 }), 31.1, 0.01);
+const at = (t, S, [tx, ty], dur, ease = 'inOut') => tween(focus, t, dur, { scale: S, x: tx - PIVOT[0], y: ty - PIVOT[1] }, ease);
+tween(focus, 31.1, 0.01, { opacity: [0, 1], scale: [1, 1], x: [0, 0], y: [0, 0] });
+at(31.15, 2.0, [1332, 170], 0.6);
+cue(31.15, (at) => sfx.swish(at, 0.1));
+// While AiDA works it out, the gray dots scan in turn...
+const LOADING_DOTS_Y = 168;
+const scan = [0, 1, 2, 3].map((i) => {
+  const [x, y] = local(DOT_X(i), LOADING_DOTS_Y);
+  return el(focus, 'scan-dot', { left: x - 4, top: y - 4 });
 });
-fadeOut(thinking, 32.35, 0.15);
-// The header with the stage arrives, lifts forward with a shadow, and settles back
+// ...and, below, the processing glow orbits and the "Retrieving patient records" line shimmers
+const [bx, by] = local(1480, 250);
+el(focus, 'blob-patch', { left: bx, top: by, width: 260, height: 180 });
+const orbs = [[24, 0.9], [42, 1]].map(([r]) => el(focus, 'orb', { width: r * 2, height: r * 2 }));
+const [ox, oy] = local(1552, 330);
+const [sx, sy] = local(1500, 455);
+const shimmer = el(focus, 'shimmer', { left: sx, top: sy, width: 230, height: 36 }, '<i></i>');
+hooks.push((t) => {
+  const on = t >= 31.1 && t < 32.7;
+  scan.forEach((dot, i) => { dot.style.opacity = on && Math.floor((t - 31.1) / 0.18) % 4 === i ? 1 : 0; });
+  orbs.forEach((orb, i) => {
+    const angle = (t - 31.1) * 3.2 + i * Math.PI;
+    const r = i ? 22 : 34;
+    const size = parseFloat(orb.style.width);
+    const breathe = 1 + 0.12 * Math.sin((t - 31.1) * 5 + i * 2);
+    orb.style.transform = `translate(${ox + Math.cos(angle) * r - size / 2}px, ${oy + Math.sin(angle) * r * 0.6 - size / 2}px) scale(${breathe})`;
+    orb.style.opacity = on ? 1 : 0;
+  });
+  shimmer.firstChild.style.transform = `translateX(${(((t - 31.1) / 0.9) % 1) * 360 - 120}px)`;
+  shimmer.style.opacity = on ? 1 : 0;
+});
+// The stage is found: the header turns to Planning, and the camera pushes in on the four dots
+const found = crop('open', R('aida-header'), { parent: focus, origin: [FOCUS.x, FOCUS.y], z: 5 });
+fadeIn(found, 32.55, 0.25);
+cue(32.55, (at) => sfx.pop(at, 880, 0.12));
+at(32.65, 3.6, [1000, 420], 0.7);
+const [rx, ry] = local(...PIVOT);
+const ring = el(focus, 'dot-ring', { left: rx - 9, top: ry - 9 });
+hide(ring);
+for (const t of [33.2, 33.65]) {
+  tween(ring, t, 0.45, { opacity: [1, 0], scale: [0.8, 2.2] }, 'out');
+}
+cue(33.2, (at) => sfx.pop(at, 1180, 0.08));
+// Back into the sidebar
+at(34.0, 1, PIVOT, 0.6);
+fadeOut(focus, 34.62, 0);
+// The found header stays over the loading view until Scene 06's cards land
 const HEADER = R('aida-header');
-const header = el(screen, 'a lift-origin', { left: HEADER.x, top: HEADER.y, width: HEADER.w, height: HEADER.h, zIndex: 12 });
-const headerShadow = el(header, 'a shadow');
-hide(headerShadow);
-fadeIn(crop('open', HEADER, { parent: header, origin: [HEADER.x, HEADER.y] }), 32.4, 0.2);
-cue(32.4, (at) => sfx.pop(at, 880, 0.1));
-tween(header, 32.65, 0.5, { scale: 1.22, y: 14 }, 'back');
-fadeIn(headerShadow, 32.65, 0.3);
-fadeOut(headerShadow, 33.9, 0.5);
-// The active stage lights up, inside the header so it lifts with it
-const stageRing = el(header, 'a ring-hl', { left: R('stage-chip').x - HEADER.x - 10, top: R('stage-chip').y - HEADER.y - 10, width: HEADER.x + HEADER.w - R('stage-chip').x + 4, height: R('stage-dots').y + 18 - R('stage-chip').y });
-hide(stageRing);
-tween(stageRing, 33.0, 0.35, { opacity: [0, 1], scale: [1.1, 1] }, 'back');
-fadeOut(stageRing, 33.7, 0.3);
-tween(header, 33.9, 0.5, { scale: 1, y: 0 }, 'inOut');
+const header = crop('open', HEADER, { z: 12 });
+fadeIn(header, 34.6, 0.01);
 headline(31.3, 34.75, 'Understands the <b>care stage</b>.');
 
 // Scene 06 (35–40): AiDA reaches into different parts of the EHR. A view from each tab floats up,

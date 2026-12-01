@@ -14,7 +14,7 @@ detail is the demo's fictional data.
 | 02 Information overload | 6–15 s | Tab after tab, pieces of the chart pile up. *Discharge: 15+ tasks.* · *Scattered across every tab.* | Nurse |
 | 03 What if? | 15–24 s | On white with soft glows in the cards' colors (blue, pink, then purple, fading with each question), "What if" stays and three questions swap in | — |
 | 04 Meet AiDA | 24–31 s | The launcher pops, the nurse clicks it, the sidebar slides in. *Meet AiDA.* *An adaptive AI sidebar, inside your EHR.* | Nurse, AiDA |
-| 05 Care stage | 31–35 s | AiDA thinks; the header with the care stage lifts and its stage lights up. *Understands the care stage.* | — |
+| 05 Care stage | 31–35 s | The top of the sidebar lifts forward: while it reads "Identifying care stage" the four dots scan and the processing glow below orbits. Then it turns to Planning and the camera pushes in on the four dots, the active one pulsing. *Understands the care stage.* | — |
 | 06 Gathering info | 35–40 s | Views from different tabs (Orders, Notes, Results, Summary) float up, tagged and glowing in their category colors, and their facts travel into AiDA's cards. *Gathers what's relevant.* | — |
 | 07 Sidebar hero | 40–45 s | The sidebar steps forward; Stack, then a card opens. *All in one place.* | — |
 | 08 Generative UI | 45–56 s | After the designer's boards (`docs/genui`): *Generative UI* · *Interfaces tailored to the information.* on the left; the Vitals card turns to show Information (Patient Vitals) → Content Analysis (Quantitative information) → Component Selection (Metric Grid), turns back, and four more components open from behind into a V | AiDA |
