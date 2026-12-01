@@ -883,7 +883,14 @@ const LINE_PAD = 9; // clear of the task checkboxes' circles, so painting a line
 // a line's band, kept inside its card (the last task sits right at the card's cut, above the footer)
 const lineSpan = (r, from, to) => [Math.max(r.y, from - LINE_PAD), Math.min(r.y + r.h - 1, to + LINE_PAD)];
 function blankCard(r, lines, z) {
-  const node = el(screen, 'a', { left: r.x, top: r.y, width: r.w, height: r.h, zIndex: z });
+  // the component's card (styles.css .card): rounded, with its soft shadow. A card the footer cuts off
+  // (it reaches the footer's border at 1020) keeps square bottom corners and no shadow under that edge.
+  const cut = r.y + r.h >= 1020;
+  const node = el(screen, 'a', {
+    left: r.x, top: r.y, width: r.w, height: r.h, zIndex: z, overflow: 'hidden',
+    borderRadius: cut ? '24px 24px 0 0' : '24px', boxShadow: '0 4px 16px -4px #30203f14',
+    clipPath: cut ? 'inset(-30px -30px 0 -30px)' : 'none',
+  });
   const canvas = document.createElement('canvas');
   canvas.width = r.w * 2;
   canvas.height = r.h * 2;
