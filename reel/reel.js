@@ -356,7 +356,7 @@ function music() {
   cue(63.5, (at) => sfx.pad(at, chord(62), 5.8, 0.018, 2.4));
   for (let t = 26; t < 68.4; t += 0.5) {
     const groove = t >= 31 && t < 62.5;
-    if (groove || (t < 31 && t % 1 === 0)) cue(t, (at) => sfx.kick(at, groove ? 0.45 : 0.3));
+    if (groove || (t < 31 && t % 1 === 0)) cue(t, (at) => sfx.kick(at, groove ? 0.32 : 0.21));
     // After the groove the hi-hats thin out, then fade away by the time the phone rings
     const hat = t >= 62.5 ? 0.03 * Math.min(1, Math.max(0, (68.3 - t) / 2.3)) : 0.045;
     if (t >= 27 && hat > 0.003) cue(t + 0.25, (at) => sfx.hat(at, hat));
@@ -364,7 +364,7 @@ function music() {
     if (groove) cue(t + 0.25, (at) => sfx.bass(at, chord(t)[0] - 12));
   }
   cue(30.2, (at) => sfx.riser(at, 0.8));
-  cue(31.0, (at) => { sfx.kick(at, 0.6); sfx.crash(at); });
+  cue(31.0, (at) => { sfx.kick(at, 0.42); sfx.crash(at); });
   // The outro: after the call hangs up, the G chord comes back quietly under "Thanks, AiDA!" and
   // resolves to C as the logo draws, with a bell note climbing the C chord on each of the logo's
   // beats; it all rings out under the final hold
