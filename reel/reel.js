@@ -1618,12 +1618,16 @@ cue(90.7, (at) => sfx.swish(at, 0.08));
 
 ambience();
 music();
-for (const [t, file] of VOICEOVER) {
+// Each voice's level: AiDA's recordings came out louder than the nurse's, so they play about 4 dB down
+const VOICE_GAIN = { Nurse: 1, AiDA: 0.63 };
+for (const [t, file, who] of VOICEOVER) {
   cue(t, (at) => {
     if (!voice[file]) return;
     const source = ctx.createBufferSource();
     source.buffer = voice[file];
-    source.connect(bus);
+    const level = ctx.createGain();
+    level.gain.value = VOICE_GAIN[who] ?? 1;
+    source.connect(level).connect(bus);
     source.start(at);
   });
 }
