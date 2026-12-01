@@ -1037,7 +1037,22 @@ fadeOut(label, 58.95, 0);
 headline(56.3, 62.25, 'Adapts as you <b>switch tasks</b>.');
 
 // Scene 10 (62.5–68.5): a source link opens the record it came from
-show(62.25, 'source-0', 0.3);
+// The sidebar scrolls down from the top of the Discharge cards to the Discharge plan: the two captures
+// are the same page with the sidebar 570 px apart, so the one slides up and the other follows it in,
+// and the source-0 capture takes over where they meet (no crossfade)
+const SCROLL = rect(1286, 214, 634, 806); // the sidebar's scrolling part, between its header and footer
+const SCROLLED = 570; // how far down the Discharge plan is in source-0 (matched pixel for pixel)
+const scroller = el(screen, 'a clip', { left: SCROLL.x, top: SCROLL.y, width: SCROLL.w, height: SCROLL.h, zIndex: 9 });
+hide(scroller);
+tween(scroller, 61.85, 0.01, { opacity: [0, 1] });
+fadeOut(scroller, 62.66, 0);
+const scrollFrom = crop('nav', SCROLL, { parent: scroller, origin: [SCROLL.x, SCROLL.y] });
+const scrollTo = crop('source-0', SCROLL, { parent: scroller, origin: [SCROLL.x, SCROLL.y - SCROLLED] });
+[scrollFrom, scrollTo].forEach((node) => {
+  tween(node, 61.85, 0.01, { opacity: [0, 1] });
+  tween(node, 61.9, 0.7, { y: [0, -SCROLLED] }, 'inOut');
+});
+show(62.62, 'source-0', 0);
 cam(62.4, 1.0, ...bandAt(1150, 0.8));
 fadeIn(cursor, 62.8, 0.2);
 cursorTo(62.8, [1560, 900], 0);
