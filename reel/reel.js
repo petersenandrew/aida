@@ -725,16 +725,18 @@ const ORBIT_R = 82.3; // from the small orb's place on its track
 const spinner = el(screen, 'a', { left: 0, top: 0, width: 1920, height: 1080, zIndex: 9 });
 tween(spinner, 26.05, 0.55, { x: [640, 0] }, 'out');
 el(spinner, 'a', { left: ORB_CENTER[0] - 126, top: 226, width: 252, height: 230, background: '#f6f6f6' });
-el(spinner, 'a orb-img', { left: ORB_CENTER[0] - 62.2, top: ORB_CENTER[1] - 62.2, width: 124.4, height: 124.4 }, `<img src="${ORBITS}6e5bb048-68d1-40b1-a004-858d60cade3c.svg" alt="">`);
-const smallOrb = el(spinner, 'a orb-img', { left: 0, top: 0, width: 76.8, height: 76.8 }, `<img src="${ORBITS}e6144c30-3a00-409f-9946-b7c60fd3c269.svg" alt="">`);
+// the patch covers the capture's frozen glow until the finished sidebar takes over; only the orbs fade
+const orbs = el(spinner, 'a', { left: 0, top: 0 });
+el(orbs, 'a orb-img', { left: ORB_CENTER[0] - 62.2, top: ORB_CENTER[1] - 62.2, width: 124.4, height: 124.4 }, `<img src="${ORBITS}6e5bb048-68d1-40b1-a004-858d60cade3c.svg" alt="">`);
+const smallOrb = el(orbs, 'a orb-img', { left: 0, top: 0, width: 76.8, height: 76.8 }, `<img src="${ORBITS}e6144c30-3a00-409f-9946-b7c60fd3c269.svg" alt="">`);
 hooks.push((t) => {
-  const on = t >= 26.05 && t < 36.4;
+  const on = t >= 26.05 && t < WRITTEN + 0.05;
   spinner.style.visibility = on ? '' : 'hidden';
   if (!on) return;
   const angle = ((45 + ((t - 26.05) / 3.8) * 360) * Math.PI) / 180;
   smallOrb.style.transform = `translate(${ORB_CENTER[0] + Math.cos(angle) * ORBIT_R - 38.4}px, ${ORB_CENTER[1] + Math.sin(angle) * ORBIT_R - 38.4}px)`;
 });
-tween(spinner, 36.1, 0.25, { opacity: [1, 0] });
+tween(orbs, 36.1, 0.25, { opacity: [1, 0] });
 // The header has its finished layout from the start: the patient's name, the MRN, and the four stage
 // dots where they end up. Only the stage reads "Identifying care stage" (the loading view's words)
 // until AiDA finds it in Scene 05. It rides the sliding sidebar in with the spinner.
