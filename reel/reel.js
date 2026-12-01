@@ -783,7 +783,7 @@ const SOURCES = [
 SOURCES.forEach(([tab, category, target], i) => {
   const { ink, glow } = CATEGORY[category];
   const r = R(`tab:${tab}`);
-  const t = 36.1 + i * 0.12; // after the items on the page
+  const t = 35.8 + i * 0.12; // right after the items on the page, at the same pace
   const lit = el(screen, 'a tab-glow', { left: r.x - 3, top: r.y - 3, width: r.w + 6, height: r.h + 6, zIndex: 14, borderColor: ink, boxShadow: `0 0 18px 4px ${glow}, inset 0 0 12px ${glow}` });
   tween(lit, t, 0.3, { opacity: [0, 1], scale: [1.15, 1] }, 'back');
   fadeOut(lit, t + 1.1, 0.4);
@@ -801,7 +801,7 @@ const ITEMS = [
 ];
 ITEMS.forEach(([r, category, target], i) => {
   const { ink, glow } = CATEGORY[category];
-  const t = 35.2 + i * 0.08; // all four outlined together, then all shrink into dots, before the tabs
+  const t = 35.2 + i * 0.15; // one after another, flowing straight on into the tabs
   const lit = el(screen, 'a tab-glow', { left: r.x - 5, top: r.y - 4, width: r.w + 10, height: r.h + 8, zIndex: 14, borderColor: ink, boxShadow: `0 0 18px 4px ${glow}, inset 0 0 12px ${glow}` });
   hide(lit);
   tween(lit, t, 0.3, { opacity: [0, 1], scale: [1.15, 1] }, 'back');
