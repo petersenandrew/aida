@@ -124,6 +124,7 @@ body.recording { cursor: none; }
 .headline .hl { font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; color: var(--gray); }
 .headline b { color: var(--brand); font-weight: 700; }
 .big-stat { text-align: center; white-space: nowrap; }
+.stat-blur { -webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent 100%); mask-image: radial-gradient(closest-side, #000 50%, transparent 100%); }
 .big-stat .kicker { font: 700 68px/1 Barlow, sans-serif; color: var(--gray); text-shadow: 0 0 30px #fff, 0 0 60px #fff; }
 .big-stat .num { margin-top: 6px; font: 700 280px/0.9 Barlow, sans-serif; letter-spacing: -0.045em; color: #1d1b26; text-shadow: 0 0 40px #fff, 0 0 90px #ffffffd9, 0 0 160px #ffffffb3; }
 .big-stat .num b { color: var(--brand); font-weight: 700; }

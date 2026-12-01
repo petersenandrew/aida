@@ -631,8 +631,11 @@ fadeOut(cursor, 12.1, 0.2);
 // "15+ tasks" is the scene's number, so it lands huge in the middle of the frame, over the pile as
 // it grows (the designer's storyboard, docs/designer feedback). It punches in and holds while the tabs
 // keep giving up pieces under it.
-// The whole EHR screen under it softens; the pieces stay crisp on top
-blurOver(6.4, 9.3);
+// The page softens right behind the words and fades back to sharp toward the edges, so the tab bar
+// and the clicks stay clear with no hard edge; the pieces stay crisp on top
+const statBlur = el(screen, 'a blur-pane stat-blur', { left: -40, top: 110, width: 2000, height: 660, zIndex: 4 });
+tween(statBlur, 6.4, 0.45, { opacity: [0, 1] });
+fadeOut(statBlur, 9.3, 0.4);
 const stat = el(el(overlay, 'a hl-wrap', { left: 60, top: 560, width: 1800 }), 'big-stat', {}, '<div class="kicker">Discharge:</div><div class="num"><b>15+</b> tasks</div>');
 tween(stat, 6.4, 0.45, { opacity: [0, 1], scale: [1.25, 1] }, 'back');
 tween(stat, 9.05, 0.25, { opacity: 0, scale: 0.96 });
