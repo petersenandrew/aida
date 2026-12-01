@@ -579,12 +579,14 @@ tween(deskCursor.firstChild, 2.35, 0.07, { scale: [1, 0.8] });
 tween(deskCursor.firstChild, 2.42, 0.14, { scale: 1 });
 cue(2.35, (at) => sfx.click(at));
 fadeOut(deskCursor, 2.6, 0.2);
-// The EHR window grows out of its icon to fill the screen
-const tiny = 0.02;
-camState = { x: EHR_ICON[0] - 960 * tiny, y: EHR_ICON[1] - 540 * tiny, s: tiny };
+// The EHR window opens the way a minimized window restores: from half size just above the taskbar,
+// leaning toward its icon, it fades in and grows quickly to fill the screen
+const RESTORE_S = 0.5;
+const restoreAt = [960 + (EHR_ICON[0] - 960) * 0.5, TASKBAR_Y - 540 * RESTORE_S - 8]; // the small window's center
+camState = { x: restoreAt[0] - 960 * RESTORE_S, y: restoreAt[1] - 540 * RESTORE_S, s: RESTORE_S };
 hide(camera);
-fadeIn(camera, 2.45, 0.15);
-camTo(2.45, 0.8, { x: 0, y: 0, s: 1 }, 'inOut');
+fadeIn(camera, 2.45, 0.14);
+camTo(2.45, 0.4, { x: 0, y: 0, s: 1 }, 'out');
 cue(2.45, (at) => sfx.swish(at, 0.18));
 show(2.45, 'hunt-summary', 0);
 blurOver(3.3, 5.6);
