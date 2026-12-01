@@ -988,10 +988,11 @@ const TILT = -20;
 // left, the title moving up to where the stack sets it. That is the stack card, and the stack capture
 // takes over unchanged. Unfolding is the same card run backwards.
 const STACK_TITLE_RISE = 11; // how much higher the tilted stack sets a card's title than the flat card does (measured on the tilted card)
-function foldCard(parent, [shot, r], glow, [y0, h0], [y1, h1], t, z, dur, intoStack) {
+// `face` names a whole-card capture (manifest.cards) to show as its contents, for a card that runs
+// past the bottom of the page capture
+function foldCard(parent, [shot, r], glow, [y0, h0], [y1, h1], t, z, dur, intoStack, face) {
   const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0', background: `radial-gradient(58% 120% at 84% 32%, ${glow}a8, #ffffff00 72%), #ffffff` });
-  if (!intoStack && y1 + h1 >= 1020) h1 += 24; // opens onto a card the footer cuts off: it stays a rounded card and grows past the footer's edge, where the sidebar clips it
-  const contents = crop(shot, r, { parent: box, origin: [r.x, r.y] });
+  const contents = face ? el(box, 'a', { left: 0, top: 0, width: 602, height: manifest.cards[face].h }, cardImg(face)) : crop(shot, r, { parent: box, origin: [r.x, r.y] });
   const category = crop(shot, rect(r.x + 16, r.y + 18, 200, 24), { parent: box, origin: [r.x, r.y] });
   const title = crop(shot, rect(r.x + 16, r.y + 52, 250, 36), { parent: box, origin: [r.x, r.y] });
   const at = (p) => t + dur * (intoStack ? p : 1 - p); // the same steps, forwards or backwards
@@ -1212,7 +1213,8 @@ const UNFOLD = 0.7;
 tween(side, UNFOLD_AT, SETTLE, { opacity: 0 });
 const unfold = sideLayer(UNFOLD_AT, UNFOLD_AT + 0.08 + UNFOLD + 0.05);
 foldCard(unfold, ['nav', rect(1302, 295, 602, 489)], CATEGORY.discharge.glow, [dischargeRow('Discharge Tasks').y, STACK_H], [295, 489], UNFOLD_AT + 0.08, 1, UNFOLD, false);
-foldCard(unfold, ['nav', rect(1302, 800, 602, 220)], CATEGORY.discharge.glow, [dischargeRow('Discharge plan').y, STACK_H], [800, 220], UNFOLD_AT + 0.08, 2, UNFOLD, false);
+// the Discharge plan opens to its whole card and slides down past the sidebar's bottom edge, which cuts it off
+foldCard(unfold, ['nav', rect(1302, 800, 602, manifest.cards.plan.h)], CATEGORY.discharge.glow, [dischargeRow('Discharge plan').y, STACK_H], [800, manifest.cards.plan.h], UNFOLD_AT + 0.08, 2, UNFOLD, false, 'plan');
 ['Barriers', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
   const r = dischargeRow(title);
   rideUp(unfold, ['nav-stacked', stripRect(r)], r.y, r.y + 460, UNFOLD_AT + 0.08, 3 + k, UNFOLD, 'inOut');
