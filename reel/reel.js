@@ -997,14 +997,14 @@ fadeOut(cursor, 58.1, 0.2);
 // flat again on the Discharge cards.
 const SIDEBAR_BODY = rect(1286, 225, 634, 791);
 const summaryFlat = crop('open', SIDEBAR_BODY, { z: 9 });
-tween(summaryFlat, 57.15, 0.01, { opacity: [0, 1] });
+tween(summaryFlat, 57.1, 0.01, { opacity: [0, 1] }); // fully up before the page under it changes
 fadeOut(summaryFlat, 58.25, 0);
 const summaryStack = crop('stacked', SIDEBAR_BODY, { z: 10 });
 tween(summaryStack, 57.9, 0.3, { opacity: [0, 1] });
 fadeOut(summaryStack, 58.25, 0);
 const side = el(screen, 'a clip', { left: SIDE.x, top: SIDE.y, width: SIDE.w, height: SIDE.h, zIndex: 11, background: '#f5f5f5' });
 hide(side);
-tween(side, 58.25, 0.01, { opacity: [0, 1] });
+tween(side, 58.2, 0.01, { opacity: [0, 1] }); // the rows are up before the stack picture goes, so nothing shows through
 fadeOut(side, 59.9, 0.35);
 show(59.9, 'nav', 0.35);
 const strip = (shot, r) => crop(shot, rect(r.x, r.y, r.w, STRIDE), { parent: side, origin: [SIDE.x, SIDE.y] });
@@ -1012,13 +1012,13 @@ const show1 = (node, t) => tween(node, t, 0.01, { opacity: [0, 1] });
 // Out: the Summary rows that aren't on the Discharge page
 ['MD Notes', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
   const row = strip('stacked', summaryRow(title));
-  show1(row, 58.25);
+  show1(row, 58.2);
   tween(row, 58.35 + k * 0.07, 0.4, { x: 700, opacity: 0 }, 'in');
 });
 // Kept: Barriers stays where it is, and Discharge Tasks moves up to the top
-show1(strip('stacked', summaryRow('Barriers')), 58.25);
+show1(strip('stacked', summaryRow('Barriers')), 58.2);
 const tasksRow = strip('stacked', summaryRow('Discharge Tasks'));
-show1(tasksRow, 58.25);
+show1(tasksRow, 58.2);
 tween(tasksRow, 58.6, 0.45, { y: [0, dischargeRow('Discharge Tasks').y - summaryRow('Discharge Tasks').y] }, 'inOut');
 // In: the discharge rows
 ['Discharge plan', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
