@@ -968,76 +968,51 @@ SPREAD.forEach(([name, dx, dy, s, z, tilt], i) => {
 // The spread holds still (a slow zoom makes the edges step a pixel at a time), then back to the EHR
 tween(genui, 55.4, 0.5, { opacity: [1, 0] });
 
-// Scene 09 (56–62.5): switching tasks changes what AiDA shows. First where the nurse is: the EHR's
-// Summary › Overview tabs and the sidebar's "Summary · Overview" pill light up, joined by a line. Then
-// the switch to Navigators › Discharge, the sidebar's cards change, and the same callout shows the
-// new tab and the new pill. Everything stays in place on the real screen, so nothing reads as a new window.
-const CARDS = rect(1286, 225, 634, 795);
-const PILL_OVERVIEW = rect(1302, 237, 212, 40); // "Summary · Overview" in the sidebar
-const PILL_DISCHARGE = rect(1302, 237, 229, 40); // "Navigators · Discharge"
-const SUB_OVERVIEW = rect(285, 158, 72, 30);
-// A centered label chip in page coordinates; `align` puts its center, or its right end, at x
-function chip(t, out, [x, y], text, { now = false, align = 'center' } = {}) {
-  const wrap = el(screen, 'a chip-wrap', { left: align === 'right' ? x - 800 : x - 400, top: y, width: 800, zIndex: 16, justifyContent: align === 'right' ? 'flex-end' : 'center' });
-  const node = el(wrap, `ctx-chip ${now ? 'now' : ''}`, {}, text);
-  tween(node, t, 0.4, { opacity: [0, 1], y: [12, 0] }, 'back');
-  fadeOut(node, out, 0.3);
-  cue(t, (at) => sfx.tick(at));
-}
-// A soft curve drawn from the EHR tab the nurse is on to the sidebar's pill, a dot at each end
-function tabLink(t, out, sub, pill) {
-  const x = sub.x + sub.w / 2;
-  const y0 = sub.y + sub.h + 8;
-  const y = pill.y + pill.h / 2;
-  const end = pill.x - 12;
-  const link = el(screen, 'a tab-link', { left: 0, top: 0, zIndex: 16 }, `<svg width="1920" height="1080"><path d="M${x} ${y0} C ${x} ${y + 10}, ${end - 260} ${y}, ${end} ${y}" pathLength="100"/><circle class="start" cx="${x}" cy="${y0}" r="6"/><circle class="end" cx="${end}" cy="${y}" r="7"/></svg>`);
-  const [start, stop] = [link.querySelector('.start'), link.querySelector('.end')];
-  hide(start);
-  hide(stop);
-  tween(start, t, 0.2, { opacity: [0, 1] });
-  tween(link.querySelector('path'), t + 0.1, 0.55, { strokeDashoffset: [100, 0] }, 'inOut');
-  tween(stop, t + 0.6, 0.25, { opacity: [0, 1], scale: [0.2, 1] }, 'back');
-  fadeOut(link, out - 0.3, 0.3);
-  return (x + end) / 2;
-}
-// The EHR's page softens below its tab rows, so the tabs, the line and the sidebar read
+// Scene 09 (56–62.5): switching tasks changes what AiDA shows. The nurse goes from Summary to
+// Navigators › Discharge, and the sidebar's cards re-sort around the new task: MD Notes slides away, the
+// same Discharge Tasks card moves up to the top, and the Discharge plan rises in under it. The cards are
+// the focus, so there are no lines or labels; the sidebar's own pill changes with the tab.
+// TODO(spec): in the app, Navigators › Discharge shows the full 16-item Discharge checklist. For the
+// video the Summary view's 6-task Discharge Tasks card stays, so it reads as the same card moving up.
+const SIDE = rect(1286, 285, 634, 731); // the sidebar's cards, between its pill and its footer
+const sideCard = (name, x, y) => el(side, 'a side-card', { left: x, top: y, width: manifest.cards[name].w, height: manifest.cards[name].h }, cardImg(name));
+// The EHR's page softens below its tab rows, so the clicks and the sidebar read
 blurOver(56.4, 62.0, rect(222, 192, 1064, 888));
-// Where the nurse is, and the sidebar pill that matches it
-highlight(56.5, 58.05, R('open-tab:Summary'), 4);
-highlight(56.5, 58.05, SUB_OVERVIEW, 4);
-highlight(56.6, 58.05, PILL_OVERVIEW, 4);
-const beforeMid = tabLink(56.75, 58.05, SUB_OVERVIEW, PILL_OVERVIEW);
-chip(56.95, 57.8, [beforeMid, 280], 'You’re on Summary');
 // The switch: Navigators, then its Discharge page
-fadeIn(cursor, 57.7, 0.2);
-cursorTo(57.7, [900, 330], 0);
-cursorTo(57.8, center('open-tab:Navigators'), 0.45);
-clickAt(58.35);
-show(58.4, 'nav-0', 0.12);
-cursorTo(58.55, center('subtab:Discharge'), 0.4);
-clickAt(59.05);
-show(59.1, 'nav', 0.1);
-fadeOut(cursor, 59.4, 0.2);
-// The sidebar changes: the old cards slide away and the new ones rise in
-const oldCards = crop('nav-0', CARDS, { z: 9 });
-tween(oldCards, 59.1, 0, { opacity: [1, 1] });
-tween(oldCards, 59.15, 0.35, { opacity: 0, y: 50 }, 'in');
-const newCards = crop('nav', CARDS, { z: 10 });
-tween(newCards, 59.3, 0.5, { opacity: [0, 1], y: [60, 0] }, 'back');
-cue(59.3, (at) => sfx.swish(at, 0.12));
-fadeOut(newCards, 60.0, 0);
+fadeIn(cursor, 56.9, 0.2);
+cursorTo(56.9, [900, 330], 0);
+cursorTo(57.0, center('open-tab:Navigators'), 0.45);
+clickAt(57.5);
+show(57.55, 'nav-0', 0.12);
+cursorTo(57.7, center('subtab:Discharge'), 0.4);
+clickAt(58.2);
+show(58.25, 'nav', 0.1);
+fadeOut(cursor, 58.5, 0.2);
+// The sidebar, drawn from its cards: until the Discharge page opens it still shows the Summary view
+// (covering the capture's half-regenerated sidebar on the Navigators page), then it re-sorts
+const pillBefore = crop('open', rect(1286, 225, 634, 60), { z: 10 });
+tween(pillBefore, 57.55, 0.01, { opacity: [0, 1] });
+fadeOut(pillBefore, 58.25, 0);
+const side = el(screen, 'a clip', { left: SIDE.x, top: SIDE.y, width: SIDE.w, height: SIDE.h, zIndex: 10, background: '#f5f5f5' });
+hide(side);
+tween(side, 57.55, 0.01, { opacity: [0, 1] });
+fadeOut(side, 62.25, 0.3);
+const notesCard = sideCard('notes', 16, 10);
+const tasksCard = sideCard('tasks', 16, R('card-1').y - SIDE.y);
+const planCard = sideCard('plan', 16, 10 + manifest.cards.tasks.h + 16);
+hide(planCard);
+tween(notesCard, 58.35, 0.45, { x: -680, opacity: 0 }, 'in');
+tween(tasksCard, 58.55, 0.6, { y: 10 - (R('card-1').y - SIDE.y) }, 'inOut');
+tween(planCard, 59.05, 0.55, { opacity: [0, 1], y: [70, 0] }, 'back');
+cue(58.35, (at) => sfx.swish(at, 0.1));
+cue(58.55, (at) => sfx.swish(at, 0.12));
+cue(59.05, (at) => sfx.pop(at, 760, 0.08));
+// The pill at the top of the sidebar turns to Navigators · Discharge with the tab
 const label = crop('nav', rect(1294, 228, 300, 52), { z: 11, className: 'lift-left' });
-tween(label, 59.85, 0.01, { opacity: [0, 1] });
-tween(label, 59.85, 0.25, { scale: [1, 1.12] }, 'out');
-tween(label, 60.1, 0.4, { scale: 1 }, 'elastic');
-cue(59.85, (at) => sfx.pop(at, 900, 0.08));
-fadeOut(label, 60.6, 0);
-// Where the nurse is now, and what the sidebar shows for it
-highlight(60.0, 62.0, R('open-tab:Navigators'), 4);
-highlight(60.0, 62.0, R('subtab:Discharge'), 4);
-highlight(60.1, 62.0, PILL_DISCHARGE, 4);
-const afterMid = tabLink(60.25, 62.0, R('subtab:Discharge'), PILL_DISCHARGE);
-chip(60.5, 62.0, [afterMid, 280], 'Now on Navigators › Discharge', { now: true });
+tween(label, 58.3, 0.01, { opacity: [0, 1] });
+tween(label, 58.3, 0.25, { scale: [1, 1.08] }, 'out');
+tween(label, 58.55, 0.4, { scale: 1 }, 'out');
+fadeOut(label, 59.0, 0);
 headline(56.3, 62.25, 'Adapts as you <b>switch tasks</b>.');
 
 // Scene 10 (62.5–68.5): a source link opens the record it came from
