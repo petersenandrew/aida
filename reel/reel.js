@@ -543,7 +543,7 @@ const beatPage = el(beat, 'a beat-page', { backgroundImage: `url(./shots/${manif
 const beatBlur = el(beatPage, 'a blur-pane', { left: 0, top: 0, width: 1920, height: 1080 });
 tween(beatBlur, BEAT_START + 0.1, 0.45, { opacity: [0, 1] });
 tween(beatBlur, -0.5, 0.45, { opacity: 0 });
-const BEAT_PANEL = rect(1286, 112, 634, 968);
+const BEAT_PANEL = rect(1287, 113, 633, 967); // 1 px inside the sidebar's edges, as PANEL is (Scene 07)
 const beatPanel = el(beatPage, 'a teaser-panel', {
   left: BEAT_PANEL.x, top: BEAT_PANEL.y, width: BEAT_PANEL.w, height: BEAT_PANEL.h, borderRadius: 0,
   backgroundImage: `url(./shots/${manifest.shots.open})`, backgroundPosition: `${-BEAT_PANEL.x}px ${-BEAT_PANEL.y}px`,
@@ -746,7 +746,7 @@ fadeIn(cursor, 24.9, 0.2);
 cursorTo(24.9, [1500, 380], 0);
 cursorTo(25.0, center('launcher'), 0.6);
 clickAt(25.95);
-const SIDEBAR = rect(1286, 60, 634, 1020);
+const SIDEBAR = rect(1287, 61, 633, 1019); // 1 px inside its edges, so the slide-in carries no slivers of the EHR beside it (see PANEL)
 const slideIn = crop('loading', SIDEBAR, { z: 8, className: 'edge' });
 tween(slideIn, 26.05, 0.05, { opacity: [0, 1] });
 tween(slideIn, 26.05, 0.55, { x: [640, 0] }, 'out');
