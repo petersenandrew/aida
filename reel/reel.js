@@ -757,7 +757,19 @@ cam(34.0, 0.7, ...BAND);
 headline(31.3, 34.75, 'Understands the <b>care stage</b>.');
 
 // Scene 06 (35–40): AiDA reaches across the EHR. Tab after tab along the top lights up in a category
-// color and sends dots of that color down into AiDA's cards.
+// color and sends dots of that color down into AiDA's cards. Items on the page in view light up too and
+// shrink into dots of their own, so it's clear the dots are pieces of the chart.
+// A dot of a category's color flies from a point on the page, curving down into an AiDA card
+function sendDot(go, [fx, fy], target, { ink, glow }, k) {
+  const [tx, ty] = target === 'card-1' ? [1603, 940] : center(target);
+  const dot = el(screen, 'a dot', { left: fx, top: fy, zIndex: 14, background: ink, boxShadow: `0 0 16px 5px ${glow}` });
+  hide(dot);
+  const [ex, ey] = [tx - fx + (k ? 60 : -60), ty - fy + (k ? 30 : -30)];
+  tween(dot, go, 0.1, { opacity: [0, 1] });
+  tween(dot, go, 0.9, { x: [0, ex] }, 'inOut');
+  tween(dot, go, 0.9, { y: [0, ey] }, 'in');
+  tween(dot, go + 0.85, 0.2, { opacity: 0, scale: 2.4 });
+}
 const SOURCES = [
   // [tab, category, card it feeds]
   ['Summary', 'discharge', 'card-1'],
@@ -777,18 +789,30 @@ SOURCES.forEach(([tab, category, target], i) => {
   fadeOut(lit, t + 1.1, 0.4);
   cue(t, (at) => sfx.pop(at, 560 + i * 70, 0.07));
   // Two dots from each tab, curving down into the card
-  const [tx, ty] = target === 'card-1' ? [1603, 940] : center(target);
-  for (const k of [0, 1]) {
-    const go = t + 0.15 + k * 0.22;
-    const [fx, fy] = [r.x + r.w / 2, r.y + r.h];
-    const dot = el(screen, 'a dot', { left: fx, top: fy, zIndex: 14, background: ink, boxShadow: `0 0 16px 5px ${glow}` });
-    hide(dot);
-    const [ex, ey] = [tx - fx + (k ? 60 : -60), ty - fy + (k ? 30 : -30)];
-    tween(dot, go, 0.1, { opacity: [0, 1] });
-    tween(dot, go, 0.9, { x: [0, ex] }, 'inOut');
-    tween(dot, go, 0.9, { y: [0, ey] }, 'in');
-    tween(dot, go + 0.85, 0.2, { opacity: 0, scale: 2.4 });
-  }
+  for (const k of [0, 1]) sendDot(t + 0.15 + k * 0.22, [r.x + r.w / 2, r.y + r.h], target, CATEGORY[category], k);
+});
+// Items on Summary › Overview, the page in view: each lights up, shrinks into a dot, and the dot flies in
+const ITEMS = [
+  // [the item on the page, category, card it feeds]
+  [rect(240, 388, 318, 60), 'background', 'card-0'], // principal problem: the hip fracture
+  [rect(932, 300, 142, 20), 'clinical', 'card-0'], // Hemoglobin 9.6 g/dL L
+  [rect(588, 584, 176, 20), 'care', 'card-1'], // Enoxaparin 40 mg SC daily
+  [rect(932, 683, 112, 20), 'discharge', 'card-1'], // Riley Chen, PT, DPT
+];
+ITEMS.forEach(([r, category, target], i) => {
+  const { ink, glow } = CATEGORY[category];
+  const t = 35.45 + i * 0.3;
+  const lit = el(screen, 'a tab-glow', { left: r.x - 5, top: r.y - 4, width: r.w + 10, height: r.h + 8, zIndex: 14, borderColor: ink, boxShadow: `0 0 18px 4px ${glow}, inset 0 0 12px ${glow}` });
+  hide(lit);
+  tween(lit, t, 0.3, { opacity: [0, 1], scale: [1.15, 1] }, 'back');
+  // The item lifts off the page and shrinks into its center, where its dot appears
+  const piece = crop('loading', r, { z: 13 });
+  tween(piece, t + 0.35, 0.01, { opacity: [0, 1] });
+  tween(piece, t + 0.35, 0.15, { scale: [1, 1.08] }, 'out');
+  tween(piece, t + 0.5, 0.3, { scale: 0.05, opacity: 0 }, 'in');
+  tween(lit, t + 0.5, 0.3, { scale: 0.05, opacity: 0 }, 'in');
+  cue(t, (at) => sfx.pop(at, 640 + i * 90, 0.07));
+  sendDot(t + 0.72, [r.x + r.w / 2, r.y + r.h / 2], target, { ink, glow }, i % 2);
 });
 cam(36.0, 1.6, ...bandAt(1100, 0.8));
 // The cards land on the empty loading view; the full capture takes over once they have
