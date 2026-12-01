@@ -22,8 +22,8 @@ const SCENES = [0, BEAT_START, 6, 15, 24, 31, 35, 40, 45, 56, 62.5, 68.5, 84.5, 
 
 const tracks = new Map(); // element → property → segments, in time order
 const hooks = []; // called every frame with t
-const BASE = { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, rotateY: 0, rotateX: 0 };
-const TRANSFORM = ['x', 'y', 'scale', 'rotate', 'rotateY', 'rotateX'];
+const BASE = { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, rotateY: 0 };
+const TRANSFORM = ['x', 'y', 'scale', 'rotate', 'rotateY'];
 const EASE = {
   linear: (p) => p,
   in: (p) => p ** 3,
@@ -76,9 +76,7 @@ function render(t) {
         node.classList.toggle('flipped', resting && (v.rotateY / 180) % 2 === 1);
       }
       const turn = 'rotateY' in v && !resting ? `perspective(2400px) rotateY(${v.rotateY}deg) ` : '';
-      // The sidebar's stack tilts each card back from its top edge (styles.css: perspective(1100px) rotateX(-20deg))
-      const tilt = v.rotateX ? `perspective(1100px) rotateX(${v.rotateX}deg) ` : '';
-      node.style.transform = `${tilt}${turn}translate(${v.x ?? 0}px, ${v.y ?? 0}px) rotate(${v.rotate ?? 0}deg) scale(${v.scale ?? 1})`;
+      node.style.transform = `${turn}translate(${v.x ?? 0}px, ${v.y ?? 0}px) rotate(${v.rotate ?? 0}deg) scale(${v.scale ?? 1})`;
     }
     for (const [prop, value] of Object.entries(v)) {
       if (prop === 'opacity') {
@@ -1000,54 +998,64 @@ fadeOut(cursor, 58.1, 0.2);
 const SIDEBAR_BODY = rect(1286, 225, 634, 791);
 const summaryFlat = crop('open', SIDEBAR_BODY, { z: 9 });
 tween(summaryFlat, 57.1, 0.01, { opacity: [0, 1] }); // fully up before the page under it changes
-fadeOut(summaryFlat, 58.33, 0);
-// The fold, as the sidebar does it (aida-sidebar.js changeStackMode, styles.css .stacked): over 0.38 s
-// each card's height eases from its full height to its stacked height while it tilts back from its top
-// edge, and the cards under it ride up into the overlapping stack. Unfolding is the same in reverse.
-const FOLD = 0.38;
-function foldCard(parent, [shot, r], [y0, h0, tilt0], [y1, h1, tilt1], t, z, dur = FOLD, ease = 'out') {
-  const box = el(parent, 'a clip', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0' });
-  const face = crop(shot, r, { parent: box, origin: [r.x, r.y] });
-  tween(face, 0, 0, { opacity: [1, 1] });
+fadeOut(summaryFlat, 58.5, 0);
+// The fold, as the sidebar does it (aida-sidebar.js changeStackMode, styles.css .stacked): each card's
+// height eases from its full height down to its stacked height and the cards under it ride up into
+// the overlapping stack; unfolding is the same in reverse. Each card is drawn as a white card body with
+// its face on top: the face turns from the flat card to its real stacked row (from the stacked capture)
+// partway through, so it collapses into the stack's own look, and both ends match the captures exactly.
+function foldCard(parent, [from, to], [y0, h0], [y1, h1], t, z, dur, ease = 'inOut') {
+  const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z });
+  const faces = [from, to].map(([shot, r]) => {
+    const face = crop(shot, r, { parent: box, origin: [r.x, r.y] });
+    tween(face, 0, 0, { opacity: [1, 1] });
+    return face;
+  });
   tween(box, t, dur, { y: [0, y1 - y0], height: [h0, h1] }, ease);
-  tween(box, t, dur * 0.92, { rotateX: [tilt0, tilt1] }, 'inOut');
+  if (from === to) return;
+  tween(faces[1], 0, 0, { opacity: [0, 0] });
+  // a quick swap, so the two titles (a few px apart) never linger on top of each other
+  tween(faces[1], t + dur * 0.25, dur * 0.18, { opacity: [0, 1] }, 'inOut');
+  tween(faces[0], t + dur * 0.25, dur * 0.18, { opacity: [1, 0] }, 'inOut');
 }
-const sideLayer = (on, off, blend = 0.01) => {
+const sideLayer = (on, off) => {
   const node = el(screen, 'a clip', { left: SIDE.x, top: SIDE.y, width: SIDE.w, height: SIDE.h, zIndex: 11, background: '#f5f5f5' });
   hide(node);
-  tween(node, on, blend, { opacity: [0, 1] });
+  tween(node, on, 0.01, { opacity: [0, 1] });
   fadeOut(node, off, 0);
   return node;
 };
 const STACK_H = 169;
-const TILT = -20;
 const stripRect = (r) => rect(r.x, r.y, r.w, STRIDE);
 // Into the stack, from the Summary cards (the two in view fold from their full size; the rest ride up
-// from below the fold, already stacked)
-const fold = sideLayer(57.9, 58.36);
+// from below, already stacked)
 const FOLD_AT = 57.9;
-foldCard(fold, ['open', rect(1302, 295, 602, 432)], [295, 432, 0], [summaryRow('MD Notes').y, STACK_H, TILT], FOLD_AT, 1);
-foldCard(fold, ['open', rect(1302, 743, 602, 273)], [743, 489, 0], [summaryRow('Discharge Tasks').y, STACK_H, TILT], FOLD_AT, 2);
+const FOLD = 0.55;
+const FOLDED = FOLD_AT + FOLD;
+const fold = sideLayer(FOLD_AT, FOLDED + 0.03);
+const summaryCard = (title, flat) => [['open', flat], ['stacked', stripRect(summaryRow(title))]];
+foldCard(fold, summaryCard('MD Notes', rect(1302, 295, 602, 432)), [295, 432], [summaryRow('MD Notes').y, STACK_H], FOLD_AT, 1, FOLD);
+foldCard(fold, summaryCard('Discharge Tasks', rect(1302, 743, 602, 273)), [743, 489], [summaryRow('Discharge Tasks').y, STACK_H], FOLD_AT, 2, FOLD);
 ['Barriers', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
-  foldCard(fold, ['stacked', stripRect(summaryRow(title))], [1248 + k * 240, STACK_H, 0], [summaryRow(title).y, STACK_H, 0], FOLD_AT, 3 + k);
+  const row = ['stacked', stripRect(summaryRow(title))];
+  foldCard(fold, [row, row], [1248 + k * 240, STACK_H], [summaryRow(title).y, STACK_H], FOLD_AT, 3 + k, FOLD);
 });
 cue(FOLD_AT, (at) => sfx.swish(at, 0.1));
 const side = el(screen, 'a clip', { left: SIDE.x, top: SIDE.y, width: SIDE.w, height: SIDE.h, zIndex: 11, background: '#f5f5f5' });
 hide(side);
-// the real stack blends in over the end of the fold (it hides the cards' rings and dates), and out over
-// the start of the unfold
-tween(side, 58.22, 0.12, { opacity: [0, 1] });
-fadeOut(side, 60.95, 0);
+tween(side, FOLDED, 0.01, { opacity: [0, 1] });
 // Out of the stack, onto the Discharge cards: Discharge Tasks opens to its full size, the Discharge
 // plan opens under it, and the rest ride down out of view
 const UNFOLD_AT = 60.7; // after the swap has settled
-// The unfold plays slower and evenly, so the Discharge Tasks row is seen opening into the full card
 const UNFOLD = 0.75;
-const unfold = sideLayer(UNFOLD_AT, UNFOLD_AT + UNFOLD + 0.05, 0.22);
-foldCard(unfold, ['nav', rect(1302, 295, 602, 489)], [dischargeRow('Discharge Tasks').y, STACK_H, TILT], [295, 489, 0], UNFOLD_AT, 1, UNFOLD, 'inOut');
-foldCard(unfold, ['nav', rect(1302, 800, 602, 216)], [dischargeRow('Discharge plan').y, STACK_H, TILT], [800, 216, 0], UNFOLD_AT, 2, UNFOLD, 'inOut');
+fadeOut(side, UNFOLD_AT + 0.02, 0);
+const unfold = sideLayer(UNFOLD_AT, UNFOLD_AT + UNFOLD + 0.05);
+const dischargeCard = (title, flat) => [['nav-stacked', stripRect(dischargeRow(title))], ['nav', flat]];
+foldCard(unfold, dischargeCard('Discharge Tasks', rect(1302, 295, 602, 489)), [dischargeRow('Discharge Tasks').y, STACK_H], [295, 489], UNFOLD_AT, 1, UNFOLD);
+foldCard(unfold, dischargeCard('Discharge plan', rect(1302, 800, 602, 216)), [dischargeRow('Discharge plan').y, STACK_H], [800, 216], UNFOLD_AT, 2, UNFOLD);
 ['Barriers', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
-  foldCard(unfold, ['nav-stacked', stripRect(dischargeRow(title))], [dischargeRow(title).y, STACK_H, 0], [1040 + k * 240, STACK_H, 0], UNFOLD_AT, 3 + k, UNFOLD, 'inOut');
+  const row = ['nav-stacked', stripRect(dischargeRow(title))];
+  foldCard(unfold, [row, row], [dischargeRow(title).y, STACK_H], [1040 + k * 240, STACK_H], UNFOLD_AT, 3 + k, UNFOLD);
 });
 cue(UNFOLD_AT, (at) => sfx.swish(at, 0.1));
 show(UNFOLD_AT + UNFOLD, 'nav', 0);
@@ -1056,13 +1064,13 @@ const show1 = (node, t) => tween(node, t, 0.01, { opacity: [0, 1] });
 // Out: the Summary rows that aren't on the Discharge page
 ['MD Notes', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
   const row = strip('stacked', summaryRow(title));
-  show1(row, 58.22);
+  show1(row, FOLDED);
   tween(row, 59.2 + k * 0.07, 0.4, { x: 700, opacity: 0 }, 'in');
 });
 // Kept: Barriers stays where it is, and Discharge Tasks moves up to the top
-show1(strip('stacked', summaryRow('Barriers')), 58.22);
+show1(strip('stacked', summaryRow('Barriers')), FOLDED);
 const tasksRow = strip('stacked', summaryRow('Discharge Tasks'));
-show1(tasksRow, 58.22);
+show1(tasksRow, FOLDED);
 tween(tasksRow, 59.45, 0.45, { y: [0, dischargeRow('Discharge Tasks').y - summaryRow('Discharge Tasks').y] }, 'inOut');
 // In: the discharge rows
 ['Discharge plan', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
