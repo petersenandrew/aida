@@ -181,5 +181,32 @@
       "w": 30,
       "h": 30
     }
+  },
+  "cards": {
+    "vitals": {
+      "file": "card-vitals.webp",
+      "w": 602,
+      "h": 696
+    },
+    "tasks": {
+      "file": "card-tasks.webp",
+      "w": 602,
+      "h": 489
+    },
+    "notes": {
+      "file": "card-notes.webp",
+      "w": 602,
+      "h": 576
+    },
+    "plan": {
+      "file": "card-plan.webp",
+      "w": 602,
+      "h": 576
+    },
+    "milestones": {
+      "file": "card-milestones.webp",
+      "w": 602,
+      "h": 385
+    }
   }
 }

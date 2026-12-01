@@ -64,12 +64,22 @@ async function until(fn, what, ms = 20000, ...args) {
   throw new Error(`Timed out waiting for ${what}`);
 }
 
-const manifest = { size: [1920, 1080], shots: {}, rects: {} };
+const manifest = { size: [1920, 1080], shots: {}, rects: {}, cards: {} };
 async function shot(name) {
   const { result } = await send('Page.captureScreenshot', { format: 'webp', quality: 92 });
   writeFileSync(new URL(`${name}.webp`, OUT), Buffer.from(result.data, 'base64'));
   manifest.shots[name] = `${name}.webp`;
   console.log('shot', name);
+}
+// Saves one AiDA card on its own (Scene 08's five-card spread), scrolled into view and cut to its edges
+async function cardShot(name, pattern) {
+  await scrollToCard(cardTitled, pattern);
+  await wait(800);
+  const r = await call(`(...args) => { const card = (${cardTitled})(...args); const view = (${aida})().querySelector('.card-scroll').getBoundingClientRect(); const box = card.getBoundingClientRect(); return { x: box.x, y: box.y, w: box.width, h: Math.min(box.height, view.bottom - box.y) }; }`, pattern);
+  const { result } = await send('Page.captureScreenshot', { format: 'webp', quality: 92, clip: { x: r.x, y: r.y, width: r.w, height: r.h, scale: 1 } });
+  writeFileSync(new URL(`card-${name}.webp`, OUT), Buffer.from(result.data, 'base64'));
+  manifest.cards[name] = { file: `card-${name}.webp`, w: Math.round(r.w), h: Math.round(r.h) };
+  console.log('card', name);
 }
 // Records the page rect of an element found by `find` (run in the page) under `name`
 async function rect(name, find, ...args) {
@@ -155,6 +165,11 @@ await rect('tab-label', inAida(`(root) => root.querySelector('.card-scroll > :fi
 for (const i of [0, 1]) await rect(`card-${i}`, card, i);
 await rect('aida-mark', () => [...document.querySelectorAll('.compare-tabs [role="tab"], .compare-tabs button')].find((node) => node.textContent.trim() === 'AiDA')?.querySelector('img, svg'));
 for (const label of ['Summary', 'Navigators']) await rect(`open-tab:${label}`, centerTab, label);
+await cardShot('vitals', 'vital');
+await cardShot('tasks', 'discharge tasks');
+await cardShot('notes', 'md notes');
+await scrollCards(0);
+await wait(600);
 
 // 3. Scenes 07–08: Stack, then open the discharge card
 await click(barControl, 'Stack');
@@ -181,6 +196,7 @@ await wait(2000);
 await scrollCards(0);
 await wait(400);
 await shot('nav');
+await cardShot('plan', 'discharge plan');
 
 // 5. Scene 10: a source link opens the record it came from
 const link = inAida(`(root) => { const links = [...root.querySelectorAll('button.source-link')]; return links.find((node) => /Notes/.test(node.textContent)) ?? links.find((node) => !/Navigators › Discharge/.test(node.textContent)) ?? links[0]; }`);
@@ -235,6 +251,7 @@ await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 600 });
 await wait(900);
 await wait(900);
 await shot('call-pinned');
+await cardShot('milestones', 'milestone');
 
 // Put the demo back as it was
 await call(`() => { const button = (${resetButton})(); button.style.display = ''; button.click(); }`);

@@ -58,7 +58,6 @@ body.recording { cursor: none; }
 .ring-hl { border: 3px solid var(--brand); border-radius: 14px; box-shadow: 0 0 26px #7500c066; }
 .clip { overflow: hidden; }
 .panel { overflow: hidden; background: #fff; }
-.slot { border-radius: 18px; background: #f2eef8; box-shadow: inset 0 0 0 2px #e2d8f0; }
 
 /* Scene 05: AiDA thinking */
 .thinking { display: flex; gap: 6px; }
@@ -68,30 +67,23 @@ body.recording { cursor: none; }
 .glow { border-radius: 12px; mix-blend-mode: multiply; }
 .dot { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; }
 
-/* Scene 08: the card flips to show how it was built */
+/* Scene 08: Generative UI. The card turns to show how it was chosen, then opens into a V */
 .flip { transform-style: preserve-3d; }
-.face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; backface-visibility: hidden; box-shadow: 0 40px 90px -24px #2a0a4a66, 0 0 0 1px #0000000d; }
-.face.back { transform: rotateY(180deg); background: radial-gradient(ellipse at top right, #efe6ff, #fff 60%); padding: 30px 30px 0 34px; }
-.face.back .eyebrow { font: 700 16px Rajdhani, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand); margin-bottom: 26px; }
-.step { position: relative; display: flex; gap: 16px; align-items: flex-start; height: 136px; }
-.step-text { width: 190px; flex: none; }
-.step strong { display: block; font: 700 25px/1.05 Rajdhani, sans-serif; color: var(--ink); }
-.step-text span { display: block; margin-top: 6px; font: 500 17px/1.2 Barlow, sans-serif; color: var(--muted); }
-.node { position: relative; z-index: 1; flex: none; width: 28px; height: 28px; margin-top: 2px; border-radius: 50%; background: #fff; border: 3px solid #cdb8e6; transition: background 0.2s, border-color 0.2s, box-shadow 0.2s; }
-.node.lit { background: var(--brand); border-color: var(--brand); box-shadow: 0 0 18px #7500c088; }
-.rail { position: absolute; width: 3px; background: #e3d6f3; }
-.spark { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px var(--brand), 0 0 26px 8px #b57cf0; z-index: 2; }
-/* What each step produced */
-.viz { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 7px; padding-top: 2px; }
-.chip { padding: 5px 11px; border-radius: 999px; font: 600 15px/1.2 Barlow, sans-serif; transition: opacity 0.3s, background 0.3s, color 0.3s, box-shadow 0.3s; }
-.chip.record { background: #eef3fb; color: #24518a; box-shadow: inset 0 0 0 1px #d4e1f3; }
-.chip.template { background: #f4f1f8; color: #5b4a73; box-shadow: inset 0 0 0 1px #e2d8f0; }
-.picked .chip.template:not(.pick) { opacity: 0.35 !important; }
-.picked .chip.pick { background: var(--brand); color: #fff; box-shadow: 0 6px 16px -4px #7500c099; }
-.picked .chip.pick::before { content: '✓ '; }
-.task-line { display: flex; align-items: center; gap: 8px; width: 100%; font: 500 15px/1.2 Barlow, sans-serif; color: var(--ink); }
-.task-line i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #b9a6d3; flex: none; }
-.task-line.done i { background: var(--brand); border-color: var(--brand); }
+.face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; backface-visibility: hidden; box-shadow: 0 40px 90px -24px #2a0a4a55, 0 0 0 1px #0000000d; background: #fff; }
+.face img, .gen-card img { display: block; width: 100%; height: 100%; }
+.gen-back { transform: rotateY(180deg); display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 0 34px; background: linear-gradient(#fdfbff, #f6f1fd); }
+.sparkle { align-self: center; width: 36px; height: 36px; margin-bottom: 18px; }
+.sparkle svg { width: 100%; height: 100%; }
+.gen-step { position: relative; padding: 12px 18px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #d9cdea; }
+.gen-step small { display: block; font: 600 14px Barlow, sans-serif; color: var(--brand); }
+.gen-step strong { display: block; margin-top: 2px; font: 700 22px/1.2 Barlow, sans-serif; color: var(--ink); }
+.grid-icon { position: absolute; right: 16px; top: 50%; width: 28px; height: 28px; margin-top: -14px; fill: none; stroke: var(--brand); stroke-width: 1.8; }
+.connector { align-self: center; width: 2px; height: 22px; background: #cdb8e6; transform-origin: 50% 0; }
+.gen-card { border-radius: 14px; overflow: hidden; box-shadow: 0 30px 70px -24px #2a0a4a55, 0 0 0 1px #0000000d; background: #fff; }
+
+/* Scene 03: soft color, like the cards' corner glows, behind the questions */
+.whatif-bg { left: 0; top: 0; width: 1920px; height: 1080px; background: #fff; overflow: hidden; }
+.blob { position: absolute; border-radius: 50%; filter: blur(60px); }
 
 /* Scene 10: magnifiers on a source link and its record */
 .magnifier { border-radius: 50%; overflow: hidden; background: #fff; border: 5px solid var(--brand); box-shadow: 0 24px 60px -16px #2a0a4a88; }
