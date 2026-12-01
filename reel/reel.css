@@ -90,6 +90,13 @@ body.recording { cursor: none; }
 .whatif-bg { left: 0; top: 0; width: 1920px; height: 1080px; background: #fff; overflow: hidden; }
 .blob { position: absolute; border-radius: 50%; filter: blur(60px); }
 
+/* Scene 09: before and after a tab switch */
+.chip-wrap { height: 0; display: flex; align-items: center; }
+.ctx-chip { padding: 8px 20px; border-radius: 999px; background: #fff; color: var(--ink); font: 600 26px Barlow, sans-serif; white-space: nowrap; box-shadow: 0 8px 24px -8px #2a0a4a40, 0 0 0 1px #0000000f; }
+.ctx-chip.now { background: var(--brand); color: #fff; }
+.ctx-arrow path { fill: none; stroke: var(--brand); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ctx-arrow path:first-child { stroke-dasharray: 100; }
+
 /* Scene 10: magnifiers on a source link and its record */
 .magnifier { border-radius: 50%; overflow: hidden; background: #fff; border: 5px solid var(--brand); box-shadow: 0 24px 60px -16px #2a0a4a88; }
 .lens-img { position: absolute; background-size: 100% 100%; }

@@ -811,31 +811,64 @@ SPREAD.forEach(([name, dx, dy, s, z], i) => {
 tween(genui, 52.9, 2.6, { scale: [1, 1.03] }, 'linear');
 tween(genui, 55.4, 0.5, { opacity: [1, 0] });
 
-// Scene 09 (56–61): back in the EHR, switching tabs changes what AiDA shows
-fadeIn(cursor, 56.7, 0.2);
-cursorTo(56.7, [760, 420], 0);
-cursorTo(56.8, center('open-tab:Navigators'), 0.5);
-clickAt(57.4);
-show(57.45, 'nav-0', 0.12);
-cursorTo(57.7, center('subtab:Discharge'), 0.4);
-clickAt(58.2);
-show(58.25, 'nav', 0.1);
-// The cards reorganize: the old set slides away and the new one rises in
+// Scene 09 (56–61): switching tasks changes what AiDA shows. So the change is easy to see, AiDA's cards
+// on Summary lift off into a snapshot that stays on screen, "Before, on Summary", while the nurse
+// switches to Navigators › Discharge and the sidebar changes beside it.
 const CARDS = rect(1286, 225, 634, 795);
+// A centered label chip in page coordinates; `align` puts its center, or its right end, at x
+function chip(t, out, [x, y], text, { now = false, align = 'center' } = {}) {
+  const wrap = el(screen, 'a chip-wrap', { left: align === 'right' ? x - 800 : x - 400, top: y, width: 800, zIndex: 16, justifyContent: align === 'right' ? 'flex-end' : 'center' });
+  const node = el(wrap, `ctx-chip ${now ? 'now' : ''}`, {}, text);
+  tween(node, t, 0.4, { opacity: [0, 1], y: [12, 0] }, 'back');
+  fadeOut(node, out, 0.3);
+  cue(t, (at) => sfx.tick(at));
+}
+// Before: the Summary cards, and the tab label that says where AiDA is
+highlight(56.1, 56.9, rect(1302, 232, 272, 52), 3);
+const THUMB = [640, 660];
+const THUMB_S = 0.68;
+const snapshot = crop('open', CARDS, { z: 15, className: 'lifted' });
+tween(snapshot, 56.35, 0.01, { opacity: [0, 1] });
+tween(snapshot, 56.35, 0.2, { scale: [1, 1.03] }, 'out');
+tween(snapshot, 56.55, 0.6, { x: THUMB[0] - (CARDS.x + CARDS.w / 2), y: THUMB[1] - (CARDS.y + CARDS.h / 2), scale: THUMB_S }, 'inOut');
+cue(56.55, (at) => sfx.swish(at, 0.1));
+chip(57.05, 60.5, [THUMB[0], THUMB[1] - (CARDS.h * THUMB_S) / 2 - 34], 'Before, on Summary');
+fadeOut(snapshot, 60.5, 0.3);
+// The switch: Navigators, then its Discharge page
+fadeIn(cursor, 56.9, 0.2);
+cursorTo(56.9, [900, 330], 0);
+cursorTo(57.0, center('open-tab:Navigators'), 0.45);
+clickAt(57.6);
+show(57.65, 'nav-0', 0.12);
+cursorTo(57.85, center('subtab:Discharge'), 0.4);
+clickAt(58.35);
+show(58.4, 'nav', 0.1);
+fadeOut(cursor, 58.7, 0.2);
+// After: the cards reorganize, the old set sliding away and the new one rising in
 const oldCards = crop('nav-0', CARDS, { z: 9 });
-tween(oldCards, 58.25, 0, { opacity: [1, 1] });
-tween(oldCards, 58.3, 0.35, { opacity: 0, y: 50 }, 'in');
+tween(oldCards, 58.4, 0, { opacity: [1, 1] });
+tween(oldCards, 58.45, 0.35, { opacity: 0, y: 50 }, 'in');
 const newCards = crop('nav', CARDS, { z: 10 });
-tween(newCards, 58.45, 0.5, { opacity: [0, 1], y: [60, 0] }, 'back');
-cue(58.45, (at) => sfx.swish(at, 0.12));
-fadeOut(newCards, 59.2, 0);
+tween(newCards, 58.6, 0.5, { opacity: [0, 1], y: [60, 0] }, 'back');
+cue(58.6, (at) => sfx.swish(at, 0.12));
+fadeOut(newCards, 59.3, 0);
 const label = crop('nav', rect(1294, 228, 300, 52), { z: 11, className: 'lift-left' });
-tween(label, 59.0, 0.01, { opacity: [0, 1] });
-tween(label, 59.0, 0.25, { scale: [1, 1.12] }, 'out');
-tween(label, 59.25, 0.4, { scale: 1 }, 'elastic');
-cue(59.0, (at) => sfx.pop(at, 900, 0.08));
-fadeOut(label, 59.8, 0);
-fadeOut(cursor, 59.4, 0.2);
+tween(label, 59.15, 0.01, { opacity: [0, 1] });
+tween(label, 59.15, 0.25, { scale: [1, 1.12] }, 'out');
+tween(label, 59.4, 0.4, { scale: 1 }, 'elastic');
+cue(59.15, (at) => sfx.pop(at, 900, 0.08));
+fadeOut(label, 59.9, 0);
+// The EHR softens so the two states read side by side, joined by an arrow
+blurOver(58.5, 60.5, rect(0, 190, 1286, 890));
+const arrowY = THUMB[1];
+const arrowFrom = THUMB[0] + (CARDS.w * THUMB_S) / 2 + 24;
+const arrow = el(screen, 'a ctx-arrow', { left: 0, top: 0, zIndex: 16 }, `<svg width="1920" height="1080"><path d="M${arrowFrom} ${arrowY} H ${CARDS.x - 28}" pathLength="100"/><path class="head" d="M${CARDS.x - 44} ${arrowY - 16} L ${CARDS.x - 26} ${arrowY} L ${CARDS.x - 44} ${arrowY + 16}"/></svg>`);
+tween(arrow.querySelector('path'), 59.2, 0.45, { strokeDashoffset: [100, 0] }, 'inOut');
+const head = arrow.querySelector('.head');
+hide(head);
+fadeIn(head, 59.6, 0.15);
+fadeOut(arrow, 60.5, 0.3);
+chip(59.45, 60.5, [CARDS.x - 30, arrowY - 52], 'Now on Navigators › Discharge', { now: true, align: 'right' });
 headline(56.3, 60.75, 'Adapts as you <b>switch tasks</b>.');
 
 // Scene 10 (61–67): a source link opens the record it came from
