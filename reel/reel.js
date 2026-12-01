@@ -1031,10 +1031,15 @@ const mark = crop('call-pinned', MARK_DOT, { z: 15 });
 mark.style.borderRadius = '50%';
 mark.style.transformOrigin = '50% 50%';
 tween(mark, 82.6, 0.01, { opacity: [0, 1] });
-tween(mark, 82.6, 0.22, { scale: [1, 1.7], y: [0, -10] }, 'out');
-tween(mark, 82.82, 0.7, { scale: 1, y: 0 }, 'elastic');
-tween(mark, 82.6, 0.2, { rotate: [0, -12] }, 'out');
-tween(mark, 82.8, 0.6, { rotate: 0 }, 'elastic');
+// A calm acknowledgement rather than a hop: the mark swells a little and settles, and two soft rings
+// ripple out from it
+tween(mark, 82.6, 0.25, { scale: [1, 1.3] }, 'out');
+tween(mark, 82.85, 0.55, { scale: 1 }, 'inOut');
+[82.65, 82.9].forEach((at) => {
+  const ripple = el(screen, 'a dot-ring', { left: MARK_DOT.x + MARK_DOT.w / 2 - 11, top: MARK_DOT.y + MARK_DOT.h / 2 - 11, zIndex: 13 });
+  hide(ripple);
+  tween(ripple, at, 0.9, { opacity: [0.7, 0], scale: [1, 2.6] }, 'out');
+});
 cue(82.6, (at) => sfx.chime(at, 0.09));
 caption(82.2, 84.1, 'Thanks, AiDA!');
 
