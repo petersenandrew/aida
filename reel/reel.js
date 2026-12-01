@@ -289,14 +289,28 @@ const sfx = {
     gain.connect(bus);
     noiseSource(at, seconds + 0.1).connect(filter).connect(gain);
   },
-  // Hospital ambience, in short overlapping pieces so it survives seeking: a room hum and far-off talk
-  ambience(at, seconds, level) {
-    noiseSource(at, seconds, true).connect(filtered('lowpass', 500)).connect(held(at, level, seconds));
-    const talk = filtered('bandpass', 520, 1.6);
-    const gain = held(at, level * 0.9, seconds);
+  // Hospital ambience, in short overlapping pieces so it survives seeking: a room hum and far-off talk.
+  // The level ramps from `from` to `to` across the piece, and each piece fades in and out on an
+  // equal-power curve, so overlapping pieces add up to a steady bed with no dip at the seams.
+  ambience(at, seconds, from, to, fade = 0.6) {
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(from, at);
+    out.gain.linearRampToValueAtTime(to, at + seconds);
+    out.connect(bus);
+    const curve = (f) => Float32Array.from({ length: 32 }, (_, i) => f((i / 31) * (Math.PI / 2)));
+    const shape = ctx.createGain();
+    shape.gain.value = 0;
+    shape.gain.setValueCurveAtTime(curve(Math.sin), at, fade);
+    shape.gain.setValueCurveAtTime(curve(Math.cos), at + seconds - fade, fade);
+    shape.connect(out);
+    noiseSource(at, seconds, true).connect(filtered('lowpass', 500)).connect(shape);
+    // the talk swells and fades smoothly instead of jumping, which clicked
     const swell = ctx.createGain();
-    for (let k = 0; k < seconds / 0.16; k++) swell.gain.setValueAtTime(Math.random() ** 2, at + k * 0.16);
-    noiseSource(at, seconds, true).connect(talk).connect(swell).connect(gain);
+    swell.gain.value = 0.3;
+    for (let k = 0; k < seconds / 0.16; k++) swell.gain.setTargetAtTime(Math.random() ** 2, at + k * 0.16, 0.06);
+    const talk = ctx.createGain();
+    talk.gain.value = 0.9;
+    noiseSource(at, seconds, true).connect(filtered('bandpass', 520, 1.6)).connect(swell).connect(talk).connect(shape);
   },
   monitor: (at) => tone(at, 'sine', 980, 980, 0.01, 0.018, 0.14),
   overhead(at) {
@@ -361,10 +375,15 @@ function music() {
     tone(at, 'triangle', mtof(note + 12), mtof(note + 12), 0.01, 0.005, 0.9);
   }));
 }
-// Hospital ambience through Act 1, lighter under the call, gone by the logo
+// Hospital ambience through Act 1 (and the product beat), lighter under the call, gone by the logo.
+// Its pieces are laid every 2 s on the video's clock, so the bed runs straight through the beat.
 function ambience() {
   const level = (t) => (t < 14 ? 0.035 : t < 17 ? 0.035 * (17 - t) / 3 : t < 68.5 ? 0 : t < 84.5 ? 0.022 : 0.022 * Math.max(0, 87.5 - t) / 3);
-  for (let t = 0.4; t < 87.5; t += 2) if (level(t) > 0.002) cue(t, (at) => sfx.ambience(at, 2.3, level(t)));
+  const fromVideo = (v) => (v < BEAT_AT ? v : v < BEAT_AT + BEAT ? v - BEAT_AT + BEAT_START : v - BEAT);
+  for (let v = 0.4; v < 87.5 + BEAT; v += 2) {
+    const [from, to] = [level(fromVideo(v)), level(fromVideo(v + 2.6))];
+    if (Math.max(from, to) > 0.002) cue(fromVideo(v), (at) => sfx.ambience(at, 2.6, from, to));
+  }
   [2.2, 5.1, 7.9, 13.0].forEach((t) => cue(t, (at) => sfx.monitor(at)));
   cue(11.2, (at) => sfx.overhead(at));
 }
