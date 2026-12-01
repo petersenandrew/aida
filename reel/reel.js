@@ -946,18 +946,22 @@ cue(50.6, (at) => sfx.swish(at, 0.14));
 // The card moves to the middle, and four more components open from behind it into a V
 tween(flip, 51.4, 0.6, { x: 960 - HOME[0] }, 'inOut');
 const SPREAD = [
-  // [card, offset from the middle, drop, scale, stacking]
-  ['plan', -600, 100, 0.7, 1],
-  ['tasks', -330, 50, 0.85, 2],
-  ['milestones', 330, 50, 0.85, 2],
-  ['notes', 600, 100, 0.7, 1],
+  // [card, offset from the middle, drop, scale, stacking, tilt]
+  ['plan', -600, 100, 0.7, 1, -5],
+  ['tasks', -330, 50, 0.85, 2, -2.5],
+  ['milestones', 330, 50, 0.85, 2, 2.5],
+  ['notes', 600, 100, 0.7, 1, 5],
 ];
-SPREAD.forEach(([name, dx, dy, s, z], i) => {
+// They fan out from behind the Vitals card: already at their size, they slide and tilt into the V
+// (no zoom, so their edges never step)
+SPREAD.forEach(([name, dx, dy, s, z, tilt], i) => {
   const [w, h] = cardSize(name);
   const card = el(genui, 'a gen-card', { left: 960 - w / 2, top: 540 - h / 2, width: w, height: h, zIndex: z }, cardImg(name));
-  const t = 52.0 + (z === 1 ? 0.25 : 0) + (i % 2) * 0.08;
-  tween(card, t, 0.7, { opacity: [0, 1], x: [0, dx], y: [0, dy], scale: [0.7, s] }, 'back');
-  cue(t, (at) => sfx.pop(at, 600 + i * 80, 0.08));
+  hide(card);
+  const t = 52.0 + (z === 1 ? 0.12 : 0);
+  tween(card, t, 0.01, { opacity: [0, 1], scale: [s, s] });
+  tween(card, t, 0.65, { x: [0, dx], y: [0, dy], rotate: [0, tilt] }, 'out');
+  if (i < 2) cue(t, (at) => sfx.swish(at, 0.1));
 });
 // The spread holds still (a slow zoom makes the edges step a pixel at a time), then back to the EHR
 tween(genui, 55.4, 0.5, { opacity: [1, 0] });
