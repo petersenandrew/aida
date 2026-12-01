@@ -1005,12 +1005,12 @@ fadeOut(summaryFlat, 58.33, 0);
 // each card's height eases from its full height to its stacked height while it tilts back from its top
 // edge, and the cards under it ride up into the overlapping stack. Unfolding is the same in reverse.
 const FOLD = 0.38;
-function foldCard(parent, [shot, r], [y0, h0, tilt0], [y1, h1, tilt1], t, z) {
+function foldCard(parent, [shot, r], [y0, h0, tilt0], [y1, h1, tilt1], t, z, dur = FOLD, ease = 'out') {
   const box = el(parent, 'a clip', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0' });
   const face = crop(shot, r, { parent: box, origin: [r.x, r.y] });
   tween(face, 0, 0, { opacity: [1, 1] });
-  tween(box, t, FOLD, { y: [0, y1 - y0], height: [h0, h1] }, 'out');
-  tween(box, t, FOLD * 0.92, { rotateX: [tilt0, tilt1] }, 'inOut');
+  tween(box, t, dur, { y: [0, y1 - y0], height: [h0, h1] }, ease);
+  tween(box, t, dur * 0.92, { rotateX: [tilt0, tilt1] }, 'inOut');
 }
 const sideLayer = (on, off, blend = 0.01) => {
   const node = el(screen, 'a clip', { left: SIDE.x, top: SIDE.y, width: SIDE.w, height: SIDE.h, zIndex: 11, background: '#f5f5f5' });
@@ -1037,18 +1037,20 @@ hide(side);
 // the real stack blends in over the end of the fold (it hides the cards' rings and dates), and out over
 // the start of the unfold
 tween(side, 58.22, 0.12, { opacity: [0, 1] });
-fadeOut(side, 60.85, 0);
+fadeOut(side, 60.95, 0);
 // Out of the stack, onto the Discharge cards: Discharge Tasks opens to its full size, the Discharge
 // plan opens under it, and the rest ride down out of view
 const UNFOLD_AT = 60.7; // after the swap has settled
-const unfold = sideLayer(UNFOLD_AT, 61.13, 0.12);
-foldCard(unfold, ['nav', rect(1302, 295, 602, 489)], [dischargeRow('Discharge Tasks').y, STACK_H, TILT], [295, 489, 0], UNFOLD_AT, 1);
-foldCard(unfold, ['nav', rect(1302, 800, 602, 216)], [dischargeRow('Discharge plan').y, STACK_H, TILT], [800, 216, 0], UNFOLD_AT, 2);
+// The unfold plays slower and evenly, so the Discharge Tasks row is seen opening into the full card
+const UNFOLD = 0.75;
+const unfold = sideLayer(UNFOLD_AT, UNFOLD_AT + UNFOLD + 0.05, 0.22);
+foldCard(unfold, ['nav', rect(1302, 295, 602, 489)], [dischargeRow('Discharge Tasks').y, STACK_H, TILT], [295, 489, 0], UNFOLD_AT, 1, UNFOLD, 'inOut');
+foldCard(unfold, ['nav', rect(1302, 800, 602, 216)], [dischargeRow('Discharge plan').y, STACK_H, TILT], [800, 216, 0], UNFOLD_AT, 2, UNFOLD, 'inOut');
 ['Barriers', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
-  foldCard(unfold, ['nav-stacked', stripRect(dischargeRow(title))], [dischargeRow(title).y, STACK_H, 0], [1040 + k * 240, STACK_H, 0], UNFOLD_AT, 3 + k);
+  foldCard(unfold, ['nav-stacked', stripRect(dischargeRow(title))], [dischargeRow(title).y, STACK_H, 0], [1040 + k * 240, STACK_H, 0], UNFOLD_AT, 3 + k, UNFOLD, 'inOut');
 });
 cue(UNFOLD_AT, (at) => sfx.swish(at, 0.1));
-show(61.1, 'nav', 0);
+show(UNFOLD_AT + UNFOLD, 'nav', 0);
 const strip = (shot, r) => crop(shot, rect(r.x, r.y, r.w, STRIDE), { parent: side, origin: [SIDE.x, SIDE.y] });
 const show1 = (node, t) => tween(node, t, 0.01, { opacity: [0, 1] });
 // Out: the Summary rows that aren't on the Discharge page
