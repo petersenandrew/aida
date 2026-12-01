@@ -45,7 +45,7 @@ body.recording { cursor: none; }
 .clock { position: absolute; right: 28px; font: 500 16px/1.25 Barlow, sans-serif; text-align: right; color: #222; }
 
 /* The product: real captures in a window, moved by the camera */
-.camera { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.camera { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; will-change: transform; }
 .screen { left: 0; top: 0; width: 1920px; height: 1080px; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 50px 120px -30px #0007, 0 0 0 1px #0002; }
 .shot { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 /* A piece of a capture, cut out where it is on the page */

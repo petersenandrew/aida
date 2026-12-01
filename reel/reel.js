@@ -11,14 +11,14 @@
 
 // ---------- Timeline ----------
 
-const DURATION = 90;
+const DURATION = 91.5;
 // A product beat plays between Scenes 01 and 02. It is written on its own stretch of the timeline,
 // BEAT_START to 0, and playback splices it in at BEAT_AT, so every scene keeps its time.
 const BEAT_AT = 6;
 const BEAT_START = -5;
 const BEAT = -BEAT_START;
 // Where each scene starts (spec timing table), for ← and →
-const SCENES = [0, BEAT_START, 6, 15, 24, 31, 35, 40, 45, 56, 61, 67, 80, 83];
+const SCENES = [0, BEAT_START, 6, 15, 24, 31, 35, 40, 45, 56, 62.5, 68.5, 81.5, 84.5];
 
 const tracks = new Map(); // element → property → segments, in time order
 const hooks = []; // called every frame with t
@@ -111,16 +111,16 @@ const VOICEOVER = [
   [24.8, 'vo_s04_nurse.wav', 'Nurse', 'Oh, what’s this?'],
   [26.4, 'vo_s04_aida.wav', 'AiDA', 'Let’s bring everything a little closer.'],
   [48.0, 'vo_s08_aida.wav', 'AiDA', 'The right info, in the right format.'],
-  [61.6, 'vo_s10_aida.wav', 'AiDA', 'Curious? Just click.'],
-  [69.0, 'vo_s11_nurse_1.wav', 'Nurse', 'Hello?'],
-  [71.7, 'vo_s11_nurse_2.wav', 'Nurse', 'An update on discharge readiness?'],
-  [73.7, 'vo_s11_nurse_3.wav', 'Nurse', 'Yep, I’ve got it right here.'],
-  [75.6, 'vo_s11_nurse_4.wav', 'Nurse', 'Orders are reviewed. Patient education is still pending.'],
-  [79.3, 'vo_s11_nurse_5.wav', 'Nurse', 'Okay, got it!'],
-  [80.7, 'vo_s12_nurse.wav', 'Nurse', 'Thanks, AiDA!'],
+  [63.1, 'vo_s10_aida.wav', 'AiDA', 'Curious? Just click.'],
+  [70.5, 'vo_s11_nurse_1.wav', 'Nurse', 'Hello?'],
+  [73.2, 'vo_s11_nurse_2.wav', 'Nurse', 'An update on discharge readiness?'],
+  [75.2, 'vo_s11_nurse_3.wav', 'Nurse', 'Yep, I’ve got it right here.'],
+  [77.1, 'vo_s11_nurse_4.wav', 'Nurse', 'Orders are reviewed. Patient education is still pending.'],
+  [80.8, 'vo_s11_nurse_5.wav', 'Nurse', 'Okay, got it!'],
+  [82.2, 'vo_s12_nurse.wav', 'Nurse', 'Thanks, AiDA!'],
   // The tagline is said as it is revealed: its first half by AiDA, its second by the nurse
-  [86.9, 'vo_s13_aida.wav', 'AiDA', 'Adaptive by design,'],
-  [87.6, 'vo_s13_nurse.wav', 'Nurse', 'nurse-led by choice.'],
+  [88.4, 'vo_s13_aida.wav', 'AiDA', 'Adaptive by design,'],
+  [89.1, 'vo_s13_nurse.wav', 'Nurse', 'nurse-led by choice.'],
 ];
 
 // ---------- Audio ----------
@@ -326,14 +326,15 @@ const sfx = {
 const CHORDS = [[53, 57, 60, 64], [48, 55, 60, 64], [45, 57, 60, 64], [43, 55, 59, 62]];
 function music() {
   const chord = (t) => CHORDS[Math.floor((t - 26) / 4) % 4];
-  for (let t = 26; t < 62; t += 4) cue(t, (at) => sfx.pad(at, chord(t), 4.1));
+  // The last of these holds a little longer, through the longer Scene 09
+  for (let t = 26; t < 62; t += 4) cue(t, (at) => sfx.pad(at, chord(t), t === 58 ? 5.6 : 4.1));
   // Into the call, the last chord rings out over a slow fade instead of stopping
-  cue(62, (at) => sfx.pad(at, chord(62), 5.8, 0.018, 2.4));
-  for (let t = 26; t < 66.9; t += 0.5) {
-    const groove = t >= 31 && t < 61;
+  cue(63.5, (at) => sfx.pad(at, chord(62), 5.8, 0.018, 2.4));
+  for (let t = 26; t < 68.4; t += 0.5) {
+    const groove = t >= 31 && t < 62.5;
     if (groove || (t < 31 && t % 1 === 0)) cue(t, (at) => sfx.kick(at, groove ? 0.45 : 0.3));
     // After the groove the hi-hats thin out, then fade away by the time the phone rings
-    const hat = t >= 61 ? 0.03 * Math.min(1, Math.max(0, (66.8 - t) / 2.3)) : 0.045;
+    const hat = t >= 62.5 ? 0.03 * Math.min(1, Math.max(0, (68.3 - t) / 2.3)) : 0.045;
     if (t >= 27 && hat > 0.003) cue(t + 0.25, (at) => sfx.hat(at, hat));
     if (groove && t % 1 === 0.5) cue(t, (at) => sfx.clap(at));
     if (groove) cue(t + 0.25, (at) => sfx.bass(at, chord(t)[0] - 12));
@@ -343,8 +344,8 @@ function music() {
 }
 // Hospital ambience through Act 1, lighter under the call, gone by the logo
 function ambience() {
-  const level = (t) => (t < 14 ? 0.035 : t < 17 ? 0.035 * (17 - t) / 3 : t < 67 ? 0 : t < 80 ? 0.022 : 0.022 * Math.max(0, 83 - t) / 3);
-  for (let t = 0.4; t < 83; t += 2) if (level(t) > 0.002) cue(t, (at) => sfx.ambience(at, 2.3, level(t)));
+  const level = (t) => (t < 14 ? 0.035 : t < 17 ? 0.035 * (17 - t) / 3 : t < 68.5 ? 0 : t < 81.5 ? 0.022 : 0.022 * Math.max(0, 84.5 - t) / 3);
+  for (let t = 0.4; t < 84.5; t += 2) if (level(t) > 0.002) cue(t, (at) => sfx.ambience(at, 2.3, level(t)));
   [2.2, 5.1, 7.9, 13.0].forEach((t) => cue(t, (at) => sfx.monitor(at)));
   cue(11.2, (at) => sfx.overhead(at));
 }
@@ -555,11 +556,11 @@ const HUNT = [
   ['Flowsheets', 'hunt-flowsheets', 9.4, [rect(232, 300, 900, 185)]],
   ['Results', 'hunt-results', 10.2, [rect(222, 348, 1160, 115)]],
   ['Notes', 'hunt-notes', 10.9, [rect(1250, 300, 640, 260)]],
-  ['Navigators', 'hunt-navigators', 11.45, []],
-  ['Intake/Output', 'hunt-intake-output', 11.8, []],
+  ['Navigators', 'hunt-navigators', 11.45, [rect(380, 270, 1000, 250)]],
+  ['Intake/Output', 'hunt-intake-output', 11.8, [rect(230, 400, 1300, 260)]],
 ];
 // Where the pieces land: a growing, messy pile in the lower half, under the tab bar they came from
-const PILE = [[600, 700, -7], [1160, 660, 5], [880, 820, 3], [1350, 800, -4], [560, 900, 6], [1040, 720, -3], [1240, 930, 8], [760, 640, -9]];
+const PILE = [[600, 700, -7], [1160, 660, 5], [880, 820, 3], [1350, 800, -4], [560, 900, 6], [1040, 720, -3], [1240, 930, 8], [760, 640, -9], [1100, 880, -6], [700, 780, 4]];
 let pile = 0;
 const pieces = [];
 HUNT.forEach(([tab, shot, t, lifts], i) => {
@@ -667,10 +668,9 @@ headline(27.1, 30.7, 'Meet <b>AiDA</b>.', { at: [675, 560], size: 72, sub: 'An a
 // Scenes 05–07 are one fast triplet: same headline position and motion, music only
 
 // Scene 05 (31–35): AiDA works out the care stage
-cam(30.6, 0.8, ...BAND);
 // The camera pushes in on the top of the sidebar: the gray stage dots scan while AiDA works it out,
 // with the processing glow spinning below. Then the stage appears and it pushes in on the four dots.
-cam(31.1, 0.9, 1560, 288, 1.7);
+cam(30.6, 1.4, 1560, 288, 1.7);
 cue(31.1, (at) => sfx.swish(at, 0.1));
 // The band above stays clear for the headline while the product fills the frame
 const bandFade = el(stage, 'a band-fade', { zIndex: 39 });
@@ -834,7 +834,7 @@ SPREAD.forEach(([name, dx, dy, s, z], i) => {
 tween(genui, 52.9, 2.6, { scale: [1, 1.03] }, 'linear');
 tween(genui, 55.4, 0.5, { opacity: [1, 0] });
 
-// Scene 09 (56–61): switching tasks changes what AiDA shows. So the change is easy to see, AiDA's cards
+// Scene 09 (56–62.5): switching tasks changes what AiDA shows. So the change is easy to see, AiDA's cards
 // on Summary lift off into a snapshot that stays on screen, "Before, on Summary", while the nurse
 // switches to Navigators › Discharge and the sidebar changes beside it.
 const CARDS = rect(1286, 225, 634, 795);
@@ -855,8 +855,8 @@ tween(snapshot, 56.35, 0.01, { opacity: [0, 1] });
 tween(snapshot, 56.35, 0.2, { scale: [1, 1.03] }, 'out');
 tween(snapshot, 56.55, 0.6, { x: THUMB[0] - (CARDS.x + CARDS.w / 2), y: THUMB[1] - (CARDS.y + CARDS.h / 2), scale: THUMB_S }, 'inOut');
 cue(56.55, (at) => sfx.swish(at, 0.1));
-chip(57.05, 60.5, [THUMB[0], THUMB[1] - (CARDS.h * THUMB_S) / 2 - 34], 'Before, on Summary');
-fadeOut(snapshot, 60.5, 0.3);
+chip(57.05, 62.0, [THUMB[0], THUMB[1] - (CARDS.h * THUMB_S) / 2 - 34], 'Before, on Summary');
+fadeOut(snapshot, 62.0, 0.3);
 // The switch: Navigators, then its Discharge page
 fadeIn(cursor, 56.9, 0.2);
 cursorTo(56.9, [900, 330], 0);
@@ -882,7 +882,7 @@ tween(label, 59.4, 0.4, { scale: 1 }, 'elastic');
 cue(59.15, (at) => sfx.pop(at, 900, 0.08));
 fadeOut(label, 59.9, 0);
 // The EHR softens so the two states read side by side, joined by an arrow
-blurOver(58.5, 60.5, rect(0, 190, 1286, 890));
+blurOver(58.5, 62.0, rect(0, 190, 1286, 890));
 const arrowY = THUMB[1];
 const arrowFrom = THUMB[0] + (CARDS.w * THUMB_S) / 2 + 24;
 const arrow = el(screen, 'a ctx-arrow', { left: 0, top: 0, zIndex: 16 }, `<svg width="1920" height="1080"><path d="M${arrowFrom} ${arrowY} H ${CARDS.x - 28}" pathLength="100"/><path class="head" d="M${CARDS.x - 44} ${arrowY - 16} L ${CARDS.x - 26} ${arrowY} L ${CARDS.x - 44} ${arrowY + 16}"/></svg>`);
@@ -890,19 +890,19 @@ tween(arrow.querySelector('path'), 59.2, 0.45, { strokeDashoffset: [100, 0] }, '
 const head = arrow.querySelector('.head');
 hide(head);
 fadeIn(head, 59.6, 0.15);
-fadeOut(arrow, 60.5, 0.3);
-chip(59.45, 60.5, [CARDS.x - 30, arrowY - 52], 'Now on Navigators › Discharge', { now: true, align: 'right' });
-headline(56.3, 60.75, 'Adapts as you <b>switch tasks</b>.');
+fadeOut(arrow, 62.0, 0.3);
+chip(59.45, 62.0, [CARDS.x - 30, arrowY - 52], 'Now on Navigators › Discharge', { now: true, align: 'right' });
+headline(56.3, 62.25, 'Adapts as you <b>switch tasks</b>.');
 
-// Scene 10 (61–67): a source link opens the record it came from
-show(60.75, 'source-0', 0.3);
-cam(60.9, 1.0, ...bandAt(1150, 0.8));
-fadeIn(cursor, 61.3, 0.2);
-cursorTo(61.3, [1560, 900], 0);
-cursorTo(61.45, center('source-link'), 0.55);
-clickAt(62.1);
-show(62.2, 'source', 0.25);
-fadeOut(cursor, 62.5, 0.2);
+// Scene 10 (62.5–68.5): a source link opens the record it came from
+show(62.25, 'source-0', 0.3);
+cam(62.4, 1.0, ...bandAt(1150, 0.8));
+fadeIn(cursor, 62.8, 0.2);
+cursorTo(62.8, [1560, 900], 0);
+cursorTo(62.95, center('source-link'), 0.55);
+clickAt(63.6);
+show(63.7, 'source', 0.25);
+fadeOut(cursor, 64.0, 0.2);
 // Two magnifiers: the link on the right, the record it opened on the left, joined by a line
 function magnifier(t, out, shot, [cx, cy], radius, zoom) {
   const lens = el(screen, 'a magnifier', { left: cx - radius, top: cy - radius, width: radius * 2, height: radius * 2, zIndex: 20 });
@@ -915,42 +915,42 @@ function magnifier(t, out, shot, [cx, cy], radius, zoom) {
 const LINK = [center('source-link')[0] - 24, center('source-link')[1]];
 const RECORD = [R('source-record').x + 240, R('source-record').y + 90];
 const LENS = 165;
-magnifier(62.55, 65.9, 'source', LINK, LENS, 1.45);
-magnifier(63.35, 65.9, 'source', RECORD, 190, 1.6);
+magnifier(64.05, 67.4, 'source', LINK, LENS, 1.45);
+magnifier(64.85, 67.4, 'source', RECORD, 190, 1.6);
 const line = el(screen, 'a link-line', { zIndex: 19 }, `<svg width="1920" height="1080"><path d="M${LINK[0] - LENS} ${LINK[1]} C ${LINK[0] - 340} ${LINK[1]}, ${RECORD[0] + 360} ${RECORD[1]}, ${RECORD[0] + 190} ${RECORD[1]}" pathLength="100"/></svg>`);
 const path = line.querySelector('path');
-tween(path, 62.8, 0.6, { strokeDashoffset: [100, 0] }, 'inOut');
-fadeOut(line, 65.6, 0.3);
-headline(61.25, 66.75, 'Every card links to its <b>source</b>.');
+tween(path, 64.3, 0.6, { strokeDashoffset: [100, 0] }, 'inOut');
+fadeOut(line, 67.1, 0.3);
+headline(62.75, 68.25, 'Every card links to its <b>source</b>.');
 
 // ---------- Act 5. Nurse in control ----------
 
-// Scene 11 (67–80): a phone call. No music. The call plays out as a transcript beside the sidebar,
+// Scene 11 (68.5–81.5): a phone call. No music. The call plays out as a transcript beside the sidebar,
 // so it is clear who is talking, while the nurse finds the answer in AiDA and pins it.
 // TODO(spec): the spec captions only the nurse and leaves the caller muffled. After team feedback
 // that the call was hard to follow, the caller's lines are transcribed too (their audio stays
 // muffled). The caller's wording is a draft.
 // TODO(spec): the patient details in these lines need checking against the final prototype (open
 // item). In the demo chart at Ready, the after-visit summary teach-back is still open.
-cue(67.2, (at) => sfx.ring(at));
-cue(68.0, (at) => sfx.ring(at));
-show(66.9, 'call-0', 0.4);
-cam(67.0, 1.0, ...BAND);
-blurOver(67.2, 80.5, rect(0, 112, 1286, 968));
+cue(68.7, (at) => sfx.ring(at));
+cue(69.5, (at) => sfx.ring(at));
+show(68.4, 'call-0', 0.4);
+cam(68.5, 1.0, ...BAND);
+blurOver(68.7, 82.0, rect(0, 112, 1286, 968));
 const CALL = [
   // [time, who, line]; the nurse's lines are the voiceover's
-  [68.9, 'nurse', 'Hello?'],
-  [69.8, 'caller', 'Hi, it’s Jamie from case management. Can I get an update on Anne Brooks?'],
-  [71.7, 'nurse', 'An update on discharge readiness?'],
-  [72.75, 'caller', 'Yes, her daughter’s picking her up at 1.'],
-  [73.7, 'nurse', 'Yep, I’ve got it right here.'],
-  [75.6, 'nurse', 'Orders are reviewed. Patient education is still pending.'],
-  [77.6, 'caller', 'Can you keep an eye on that for me?'],
-  [79.3, 'nurse', 'Okay, got it!'],
+  [70.4, 'nurse', 'Hello?'],
+  [71.3, 'caller', 'Hi, it’s Jamie from case management. Can I get an update on Anne Brooks?'],
+  [73.2, 'nurse', 'An update on discharge readiness?'],
+  [74.25, 'caller', 'Yes, her daughter’s picking her up at 1.'],
+  [75.2, 'nurse', 'Yep, I’ve got it right here.'],
+  [77.1, 'nurse', 'Orders are reviewed. Patient education is still pending.'],
+  [79.1, 'caller', 'Can you keep an eye on that for me?'],
+  [80.8, 'nurse', 'Okay, got it!'],
 ];
 const call = el(overlay, 'a call', {}, `<div class="call-head"><span class="call-icon"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" fill="#fff"/></svg></span><div class="call-who"><strong>Jamie Ortiz · Case management</strong><span></span></div></div><div class="call-body"><div class="call-list"></div></div>`);
-tween(call, 67.25, 0.5, { opacity: [0, 1], x: [-40, 0] }, 'back');
-fadeOut(call, 80.5, 0.35);
+tween(call, 68.75, 0.5, { opacity: [0, 1], x: [-40, 0] }, 'back');
+fadeOut(call, 82.0, 0.35);
 const callIcon = call.querySelector('.call-icon');
 const callStatus = call.querySelector('.call-who span');
 const callList = call.querySelector('.call-list');
@@ -960,11 +960,11 @@ const messages = CALL.map(([t, who, text]) => {
   return { t, node };
 });
 hooks.push((t) => {
-  const ended = t >= 80.35;
-  callIcon.classList.toggle('ringing', t < 68.9);
+  const ended = t >= 81.85;
+  callIcon.classList.toggle('ringing', t < 70.4);
   callIcon.classList.toggle('ended', ended);
-  const seconds = Math.max(0, Math.floor(t - 68.9));
-  const status = t < 68.9 ? 'Incoming call…' : ended ? 'Call ended' : `On call · 0:${String(seconds).padStart(2, '0')}`;
+  const seconds = Math.max(0, Math.floor(t - 70.4));
+  const status = t < 70.4 ? 'Incoming call…' : ended ? 'Call ended' : `On call · 0:${String(seconds).padStart(2, '0')}`;
   if (callStatus.textContent !== status) callStatus.textContent = status;
   // The newest line comes in at the bottom and pushes the earlier ones up
   let newest = null;
@@ -980,63 +980,69 @@ hooks.push((t) => {
 });
 // The discharge card is right there in AiDA, second, under MD Notes
 const CALL_CARD = R('call-card');
-fadeIn(cursor, 73.8, 0.2);
-cursorTo(73.8, [1500, 760], 0);
-cursorTo(73.9, [1650, 950], 0.4);
-highlight(74.0, 75.4, rect(CALL_CARD.x, CALL_CARD.y, CALL_CARD.w, 1016 - CALL_CARD.y), 4);
+fadeIn(cursor, 75.3, 0.2);
+cursorTo(75.3, [1500, 760], 0);
+cursorTo(75.4, [1650, 950], 0.4);
+highlight(75.5, 76.9, rect(CALL_CARD.x, CALL_CARD.y, CALL_CARD.w, 1016 - CALL_CARD.y), 4);
 // Asked to keep an eye on it, the nurse pins the card: its menu, then Pin
-cursorTo(77.7, center('call-menu'), 0.45);
-clickAt(78.2);
-show(78.25, 'call-menu', 0.15);
-cursorTo(78.35, center('call-pin'), 0.25);
-clickAt(78.65);
-fadeOut(cursor, 78.9, 0.2);
+cursorTo(79.2, center('call-menu'), 0.45);
+clickAt(79.7);
+show(79.75, 'call-menu', 0.15);
+cursorTo(79.85, center('call-pin'), 0.25);
+clickAt(80.15);
+fadeOut(cursor, 80.4, 0.2);
 // It moves up to the top, and MD Notes makes room below it
-show(78.7, 'call-pinned', 0);
+show(80.2, 'call-pinned', 0);
 const LIST = rect(1286, 285, 634, 735);
 const list = el(screen, 'a clip list-cover', { left: LIST.x, top: LIST.y, width: LIST.w, height: LIST.h, zIndex: 9 });
 hide(list);
-tween(list, 78.7, 0.01, { opacity: [0, 1] });
-fadeOut(list, 79.45, 0);
+tween(list, 80.2, 0.01, { opacity: [0, 1] });
+fadeOut(list, 80.95, 0);
 const PINNED = R('pinned-card');
 const OTHER = R('call-other');
 const other = crop('call-0', OTHER, { parent: list, origin: [LIST.x, LIST.y] });
-tween(other, 78.7, 0.6, { opacity: [1, 1], y: [0, R('pinned-other').y - OTHER.y] }, 'inOut');
+tween(other, 80.2, 0.6, { opacity: [1, 1], y: [0, R('pinned-other').y - OTHER.y] }, 'inOut');
 const moving = crop('call-pinned', PINNED, { parent: list, origin: [LIST.x, LIST.y], className: 'lifted' });
-tween(moving, 78.7, 0.65, { opacity: [1, 1], y: [CALL_CARD.y - PINNED.y, 0] }, 'inOut');
-tween(moving, 78.7, 0.3, { scale: [1, 1.03] }, 'out');
-tween(moving, 79.0, 0.35, { scale: 1 }, 'inOut');
-cue(78.7, (at) => sfx.swish(at, 0.12));
+tween(moving, 80.2, 0.65, { opacity: [1, 1], y: [CALL_CARD.y - PINNED.y, 0] }, 'inOut');
+tween(moving, 80.2, 0.3, { scale: [1, 1.03] }, 'out');
+tween(moving, 80.5, 0.35, { scale: 1 }, 'inOut');
+cue(80.2, (at) => sfx.swish(at, 0.12));
 // Its new pin badge bounces so the change can't be missed
 const BADGE = rect(PINNED.x + (R('call-menu').x - CALL_CARD.x) - 4, PINNED.y + (R('call-menu').y - CALL_CARD.y) - 4, 40, 40);
 const badge = crop('call-pinned', BADGE, { z: 16 });
-tween(badge, 79.4, 0.01, { opacity: [0, 1] });
-tween(badge, 79.4, 0.25, { scale: [1, 2.4] }, 'out');
-tween(badge, 79.65, 0.6, { scale: 1 }, 'elastic');
-fadeOut(badge, 80.5, 0.2);
-highlight(79.45, 80.6, PINNED, 4);
-cue(79.4, (at) => sfx.pop(at, 820, 0.12));
-headline(78.95, 81.15, '<b>Pin</b> what matters.');
-cue(80.35, (at) => sfx.hangUp(at));
+tween(badge, 80.9, 0.01, { opacity: [0, 1] });
+tween(badge, 80.9, 0.25, { scale: [1, 2.4] }, 'out');
+tween(badge, 81.15, 0.5, { scale: 1 }, 'out');
+fadeOut(badge, 82.0, 0.2);
+highlight(80.95, 82.1, PINNED, 4);
+cue(80.9, (at) => sfx.pop(at, 820, 0.12));
+headline(80.45, 82.65, '<b>Pin</b> what matters.');
+cue(81.85, (at) => sfx.hangUp(at));
 
-// Scene 12 (80–83): a pause, then AiDA's mark gives a little bounce
-cam(80.4, 0.8, 1387, 300, 1.8);
+// Scene 12 (81.5–84.5): a pause, then AiDA's mark gives a little bounce
+cam(81.9, 0.8, 1387, 300, 1.8);
 const MARK = R('aida-mark');
-const mark = crop('call-pinned', rect(MARK.x - 3, MARK.y - 3, MARK.w + 6, MARK.h + 6), { z: 14 });
-tween(mark, 81.1, 0.01, { opacity: [0, 1] });
-tween(mark, 81.1, 0.22, { scale: [1, 1.7], y: [0, -10] }, 'out');
-tween(mark, 81.32, 0.7, { scale: 1, y: 0 }, 'elastic');
-tween(mark, 81.1, 0.2, { rotate: [0, -12] }, 'out');
-tween(mark, 81.3, 0.6, { rotate: 0 }, 'elastic');
-cue(81.1, (at) => sfx.chime(at, 0.09));
-caption(80.7, 82.6, 'Thanks, AiDA!');
+// The capture's mark is covered with the tab's own color, and the mark itself (the image the EHR tab
+// uses, with a transparent background) bounces in its place, so no square or second mark shows
+const markPatch = el(screen, 'a', { left: MARK.x - 2, top: MARK.y - 2, width: MARK.w + 4, height: MARK.h + 4, zIndex: 14, background: 'linear-gradient(#ebf9ff, #def3ff)' });
+hide(markPatch);
+tween(markPatch, 82.6, 0.01, { opacity: [0, 1] });
+const mark = el(screen, 'a', { left: MARK.x, top: MARK.y, width: MARK.w, height: MARK.h, zIndex: 15 }, '<img src="/sidebar/component/assets/ehr-logo-546-2882.png" alt="" style="width:100%;height:100%;object-fit:contain;display:block">');
+hide(mark);
+tween(mark, 82.6, 0.01, { opacity: [0, 1] });
+tween(mark, 82.6, 0.22, { scale: [1, 1.7], y: [0, -10] }, 'out');
+tween(mark, 82.82, 0.7, { scale: 1, y: 0 }, 'elastic');
+tween(mark, 82.6, 0.2, { rotate: [0, -12] }, 'out');
+tween(mark, 82.8, 0.6, { rotate: 0 }, 'elastic');
+cue(82.6, (at) => sfx.chime(at, 0.09));
+caption(82.2, 84.1, 'Thanks, AiDA!');
 
 // ---------- Act 6. Brand ending ----------
 
-// Scene 13 (83–90): the designer's end logo animation (docs/logo animation), from their SVG layers.
+// Scene 13 (84.5–91.5): the designer's end logo animation (docs/logo animation), from their SVG layers.
 // The layers sit where whole logo.svg has them, so the last frame is exactly that lockup.
 const end = el(stage, 'a backdrop', { background: '#fff', zIndex: 35 });
-tween(end, 83.0, 0, { opacity: [0, 1] });
+tween(end, 84.5, 0, { opacity: [0, 1] });
 // whole logo.svg is 17803 × 5993; each layer's offset and size in its units
 const K = 1400 / 17803;
 const lockup = el(end, 'a lockup', { left: (1920 - 1400) / 2, top: (1080 - 5993 * K) / 2, width: 1400, height: 5993 * K });
@@ -1053,30 +1059,30 @@ const ease = (t, t0, dur) => EASE.inOut(Math.min(1, Math.max(0, (t - t0) / dur))
 const diagonal = (p) => `polygon(0 0, ${p * 200}% 0, 0 ${p * 200}%)`;
 hooks.push((t) => {
   // 01: a diagonal mask reveals the purple base
-  base.style.clipPath = diagonal(ease(t, 83.25, 0.75));
+  base.style.clipPath = diagonal(ease(t, 84.75, 0.75));
   // 03: one shared diagonal mask reveals the white D and turns the i purple where it passes
-  const sweep = diagonal(ease(t, 84.8, 0.8));
+  const sweep = diagonal(ease(t, 86.3, 0.8));
   whiteD.style.clipPath = sweep;
   purpleI.style.clipPath = sweep;
   // 05: the wordmark from left to right, then the tagline top to bottom in two beats
-  wordmark.style.clipPath = `inset(0 ${(1 - ease(t, 86.2, 0.7)) * 100}% 0 0)`;
-  tagline[0].style.clipPath = `inset(0 ${100 - SPLIT}% ${(1 - ease(t, 86.9, 0.45)) * 100}% 0)`;
-  tagline[1].style.clipPath = `inset(0 0 ${(1 - ease(t, 87.6, 0.45)) * 100}% ${SPLIT}%)`;
+  wordmark.style.clipPath = `inset(0 ${(1 - ease(t, 87.7, 0.7)) * 100}% 0 0)`;
+  tagline[0].style.clipPath = `inset(0 ${100 - SPLIT}% ${(1 - ease(t, 88.4, 0.45)) * 100}% 0)`;
+  tagline[1].style.clipPath = `inset(0 0 ${(1 - ease(t, 89.1, 0.45)) * 100}% ${SPLIT}%)`;
 });
-cue(83.25, (at) => sfx.swish(at, 0.14));
+cue(84.75, (at) => sfx.swish(at, 0.14));
 // 02: the white i pops in at its place, elastic, and settles; its sparkle stays
 whiteI.style.transformOrigin = '52% 82%';
-tween(whiteI, 84.0, 0.8, { scale: [0, 1] }, 'elastic');
-tween(whiteI, 84.0, 0.05, { opacity: [0, 1] });
-cue(84.0, (at) => sfx.pop(at, 900, 0.12));
-cue(84.8, (at) => sfx.swish(at, 0.12));
+tween(whiteI, 85.5, 0.8, { scale: [0, 1] }, 'elastic');
+tween(whiteI, 85.5, 0.05, { opacity: [0, 1] });
+cue(85.5, (at) => sfx.pop(at, 900, 0.12));
+cue(86.3, (at) => sfx.swish(at, 0.12));
 // 04: a thin highlight passes across the A, flashes and fades, inside its silhouette
 const glint = markShine.firstChild;
-tween(glint, 85.75, 0.55, { x: [-120, 520] }, 'inOut');
-tween(glint, 85.75, 0.2, { opacity: [0, 1] });
-tween(glint, 86.1, 0.2, { opacity: 0 });
-cue(85.75, (at) => sfx.shimmer(at));
-cue(86.2, (at) => sfx.swish(at, 0.08));
+tween(glint, 87.25, 0.55, { x: [-120, 520] }, 'inOut');
+tween(glint, 87.25, 0.2, { opacity: [0, 1] });
+tween(glint, 87.6, 0.2, { opacity: 0 });
+cue(87.25, (at) => sfx.shimmer(at));
+cue(87.7, (at) => sfx.swish(at, 0.08));
 // 06: the lockup holds, still, for about two seconds, and the reel ends in silence
 
 ambience();
@@ -1097,7 +1103,7 @@ const captions = el(stage, 'a captions');
 let showCaptions = new URLSearchParams(location.search).has('captions');
 hooks.push((t) => {
   const line = showCaptions ? VOICEOVER.findLast(([start]) => start <= t && t < start + 3.4) : null;
-  const text = line && line[0] < 67 ? `<span>${line[2]}: ${line[3]}</span>` : '';
+  const text = line && line[0] < 68.5 ? `<span>${line[2]}: ${line[3]}</span>` : '';
   if (captions.innerHTML !== text) captions.innerHTML = text;
 });
 
