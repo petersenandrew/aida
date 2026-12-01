@@ -66,17 +66,21 @@ async function until(fn, what, ms = 20000, ...args) {
 
 const manifest = { size: [1920, 1080], shots: {}, rects: {}, cards: {} };
 // For the video only, MD Notes keeps its first three notes so more of the cards under it shows, and the
-// Discharge checklist keeps its first six tasks, as short as the Summary view's Discharge Tasks. It runs
-// before every shot and rect, because a re-render of a card brings the hidden items back.
+// Discharge checklist keeps its first six tasks, as short as the Summary view's Discharge Tasks. Also for
+// the video only (the team's call), the Discharge checklist is titled "Discharge Tasks" like the
+// Summary view's card, so it reads as one card. It runs before every shot and rect, because a re-render
+// of a card brings the hidden items and the old title back.
 async function trimNotes() {
   const hid = await call(`() => {
     const root = (${aida})();
     if (!root) return 0;
     if (!root.querySelector('style.reel-trim')) root.append(Object.assign(document.createElement('style'), { className: 'reel-trim', textContent: '[data-reel-trim] { display: none !important; }' }));
     let hid = 0;
-    const TRIM = [[/md notes/i, '.list-items', 3], [/discharge checklist/i, '.tasks', 6]];
+    const TRIM = [[/md notes/i, '.list-items', 3], [/^\\s*discharge (checklist|tasks)\\s*$/i, '.tasks', 6]];
     for (const card of root.querySelectorAll('article.card')) {
-      const title = card.querySelector('h3')?.textContent ?? '';
+      const heading = card.querySelector('h3');
+      if (heading && /^\\s*discharge checklist\\s*$/i.test(heading.textContent)) { heading.textContent = 'Discharge Tasks'; hid++; }
+      const title = heading?.textContent ?? '';
       for (const [pattern, list, keep] of TRIM) {
         if (!pattern.test(title)) continue;
         for (const item of [...(card.querySelector(list)?.children ?? [])].slice(keep)) {
