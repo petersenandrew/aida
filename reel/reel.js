@@ -508,19 +508,65 @@ cue(BEAT_START + 0.1, (at) => sfx.chime(at, 0.06));
 const black = el(stage, 'a backdrop', { background: '#000', zIndex: 70 });
 fadeOut(black, 0.4, 0.7);
 const desktop = el(stage, 'a desktop', { zIndex: 3 });
-const APPS = [
-  ['files', '<svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2h8.8A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" fill="#fff"/></svg>'],
-  ['web', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16" fill="none" stroke="#fff" stroke-width="1.6"/></svg>'],
-  ['ehr', 'EHR'],
-  ['mail', '<svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="1.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M4 7l8 6 8-6" fill="none" stroke="#fff" stroke-width="2"/></svg>'],
-  ['notes', '<svg viewBox="0 0 24 24"><path d="M7 8h10M7 12h10M7 16h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'],
+// A generic workstation, after the designer's reference (docs/designer feedback): a blue wallpaper of
+// soft flowing shapes, the hospital's shortcuts in two columns on the left, and a taskbar with start,
+// search, pinned apps (the EHR among them), the tray and the clock
+el(desktop, 'a wallpaper', {}, `<svg viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <linearGradient id="wp-sky" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0a2f9c"/><stop offset=".55" stop-color="#2b63d6"/><stop offset="1" stop-color="#8fb8f4"/></linearGradient>
+    <linearGradient id="wp-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9d4fb"/><stop offset=".45" stop-color="#4f86ea"/><stop offset="1" stop-color="#0d36ad"/></linearGradient>
+    <linearGradient id="wp-b" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8c8fa"/><stop offset=".5" stop-color="#3a72e2"/><stop offset="1" stop-color="#0a2c97"/></linearGradient>
+    <linearGradient id="wp-c" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0b2f9f"/><stop offset=".6" stop-color="#2e66dc"/><stop offset="1" stop-color="#cfe0fd"/></linearGradient>
+    <filter id="wp-soft"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="wp-shade" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="28"/></filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#wp-sky)"/>
+  <path d="M520 1080 C 640 760, 980 560, 1300 520 C 1560 490, 1760 600, 1920 760 L1920 1080 Z" fill="#06227a" opacity=".55" filter="url(#wp-shade)"/>
+  <path d="M600 1080 C 700 780, 960 560, 1280 470 C 1520 400, 1760 420, 1920 520 L1920 1080 Z" fill="url(#wp-c)" filter="url(#wp-soft)"/>
+  <path d="M760 760 C 900 520, 1160 330, 1440 300 C 1640 280, 1800 360, 1920 460 L1920 640 C 1760 520, 1560 480, 1360 520 C 1120 570, 920 680, 760 760 Z" fill="url(#wp-a)" filter="url(#wp-soft)"/>
+  <path d="M980 620 C 1100 380, 1340 180, 1600 150 C 1740 134, 1850 170, 1920 220 L1920 380 C 1800 300, 1640 280, 1480 320 C 1290 370, 1120 480, 980 620 Z" fill="url(#wp-b)" filter="url(#wp-soft)"/>
+  <path d="M1180 1080 C 1260 900, 1440 780, 1660 760 C 1780 750, 1870 770, 1920 790 L1920 1080 Z" fill="url(#wp-a)" opacity=".9" filter="url(#wp-soft)"/>
+</svg>`);
+const ICON = {
+  pc: '<svg viewBox="0 0 48 48"><defs><linearGradient id="i-pc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fc4ff"/><stop offset="1" stop-color="#1767d6"/></linearGradient></defs><rect x="5" y="7" width="38" height="26" rx="2.5" fill="#2a3442"/><rect x="7" y="9" width="34" height="22" rx="1" fill="url(#i-pc)"/><path d="M20 33h8l1.5 6h-11z" fill="#9aa7b6"/><rect x="14" y="39" width="20" height="3" rx="1.5" fill="#c3ccd6"/></svg>',
+  bin: '<svg viewBox="0 0 48 48"><path d="M11 12h26l-2.6 29a2.5 2.5 0 0 1-2.5 2.2H16.1a2.5 2.5 0 0 1-2.5-2.2z" fill="#e9f1fb" fill-opacity=".85" stroke="#b5c4d6" stroke-width="1.2"/><rect x="9" y="8.5" width="30" height="4.5" rx="1.5" fill="#d3deeb" stroke="#b5c4d6" stroke-width="1"/><path d="M24 20l4 6.5h-8zM17.5 33l3.6-6 3.4 6zM30.5 33l-3.4-6 3.6-.2z" fill="#3aa0e8"/></svg>',
+  ehr: '<svg viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="36" rx="7" fill="#fff" stroke="#d6dbe3"/><text x="24" y="30" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-style="italic" font-size="15" fill="#d62a2a" letter-spacing="-0.5">EHR</text></svg>',
+  globe: '<svg viewBox="0 0 48 48"><defs><radialGradient id="i-gl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8fd6ff"/><stop offset="1" stop-color="#1667c9"/></radialGradient></defs><circle cx="24" cy="24" r="18" fill="url(#i-gl)"/><path d="M13 16c4 1 6 4 5 7s3 4 2 8-4 3-5 6M30 9c-2 3 0 5 3 6s5 4 3 7-1 6 2 8" fill="none" stroke="#5fcf7a" stroke-width="4" stroke-linecap="round" opacity=".9"/></svg>',
+  folder: '<svg viewBox="0 0 48 48"><path d="M4 13a3 3 0 0 1 3-3h11l4 4h19a3 3 0 0 1 3 3v3H4z" fill="#e8a922"/><rect x="4" y="17" width="40" height="23" rx="3" fill="#ffc83d"/><rect x="4" y="17" width="40" height="5" rx="2" fill="#ffd767"/></svg>',
+  people: '<svg viewBox="0 0 48 48"><path d="M4 13a3 3 0 0 1 3-3h11l4 4h19a3 3 0 0 1 3 3v3H4z" fill="#e8a922"/><rect x="4" y="17" width="40" height="23" rx="3" fill="#ffc83d"/><circle cx="19" cy="26" r="3.6" fill="#c46f1a"/><circle cx="29" cy="26" r="3.6" fill="#c46f1a"/><path d="M12.5 36c.8-3.6 3.4-5.4 6.5-5.4s5.7 1.8 6.5 5.4zM22.5 36c.8-3.6 3.4-5.4 6.5-5.4s5.7 1.8 6.5 5.4z" fill="#c46f1a"/></svg>',
+  forms: '<svg viewBox="0 0 48 48"><path d="M4 13a3 3 0 0 1 3-3h11l4 4h19a3 3 0 0 1 3 3v3H4z" fill="#e8a922"/><rect x="14" y="9" width="20" height="24" rx="1.5" fill="#fff" stroke="#d6dbe3"/><path d="M18 15h12M18 19h12M18 23h8" stroke="#8aa0b8" stroke-width="1.6"/><rect x="4" y="21" width="40" height="19" rx="3" fill="#ffc83d"/></svg>',
+  pdf: '<svg viewBox="0 0 48 48"><path d="M11 5h18l9 9v29H11z" fill="#fff" stroke="#c9d2dd"/><path d="M29 5v9h9" fill="#e6ebf1" stroke="#c9d2dd"/><path d="M15 20h18M15 24h18M15 28h12" stroke="#a9b7c7" stroke-width="1.5"/><rect x="18" y="31" width="22" height="10" rx="2" fill="#e0322f"/><text x="29" y="39" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="7.5" fill="#fff">PDF</text></svg>',
+  rx: '<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="7" fill="#1f9e57"/><text x="24" y="33" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="22" fill="#fff">Rx</text></svg>',
+  calendar: '<svg viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="33" rx="4" fill="#fff" stroke="#c9d2dd"/><path d="M6 13a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4v5H6z" fill="#e0322f"/><rect x="14" y="5" width="3" height="8" rx="1.5" fill="#6b7785"/><rect x="31" y="5" width="3" height="8" rx="1.5" fill="#6b7785"/><g fill="#5b8fd6"><rect x="11" y="22" width="5" height="4"/><rect x="19" y="22" width="5" height="4"/><rect x="27" y="22" width="5" height="4"/><rect x="11" y="29" width="5" height="4"/><rect x="19" y="29" width="5" height="4"/><rect x="27" y="29" width="5" height="4"/><rect x="11" y="36" width="5" height="3"/><rect x="19" y="36" width="5" height="3"/></g></svg>',
+  headset: '<svg viewBox="0 0 48 48"><path d="M10 27v-3a14 14 0 0 1 28 0v3" fill="none" stroke="#1767d6" stroke-width="4"/><rect x="6" y="25" width="9" height="13" rx="3.5" fill="#2a86f0"/><rect x="33" y="25" width="9" height="13" rx="3.5" fill="#2a86f0"/><path d="M38 37c0 4-4 6-9 6" fill="none" stroke="#1767d6" stroke-width="2.5"/><circle cx="27" cy="43" r="2.5" fill="#1767d6"/></svg>',
+};
+const SHORTCUTS = [
+  ['pc', 'This PC'], ['bin', 'Recycle Bin'],
+  ['ehr', 'EHR'], ['globe', 'Hospital Intranet'],
+  ['folder', 'Clinical Resources'], ['folder', 'Policies &amp; Procedures'],
+  ['people', 'Unit Resources'], ['pdf', 'Patient Education'],
+  ['forms', 'Downtime Forms'], ['rx', 'Drug Reference'],
+  ['calendar', 'Staff Scheduling'], ['headset', 'IT Help Desk'],
 ];
-const taskbar = el(desktop, 'a taskbar', {}, `<div class="apps">${APPS.map(([name, glyph]) => `<span class="app ${name}">${glyph}</span>`).join('')}</div><div class="clock">7:02 AM<br><small>Tue 10/31</small></div>`);
+SHORTCUTS.forEach(([icon, name], i) => el(desktop, 'a shortcut', { left: 18 + (i % 2) * 104, top: 14 + Math.floor(i / 2) * 116 }, `${ICON[icon]}<span>${name}</span>`));
+const TRAY = '<svg viewBox="0 0 24 24"><path d="M7 15l5-5 5 5" fill="none" stroke="#1b1b1b" stroke-width="1.8"/></svg><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="1.5" fill="none" stroke="#1b1b1b" stroke-width="1.6"/><path d="M9 20h6M12 17v3" stroke="#1b1b1b" stroke-width="1.6"/></svg><svg viewBox="0 0 24 24"><path d="M4 10h4l5-4v12l-5-4H4z" fill="#1b1b1b"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="#1b1b1b" stroke-width="1.6"/></svg>';
+const PINNED_APPS = [
+  ['web', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#2563c9" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c3.2 3 3.2 14 0 17M12 3.5c-3.2 3-3.2 14 0 17" fill="none" stroke="#2563c9" stroke-width="1.5"/></svg>'],
+  ['files', '<svg viewBox="0 0 24 24"><path d="M3 7a1.5 1.5 0 0 1 1.5-1.5h5l2 2h8A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="#ffc83d"/><path d="M3 10h18" stroke="#e8a922" stroke-width="1.2"/></svg>'],
+  ['mail', '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2" fill="#2f7bea"/><path d="M4 7l8 6 8-6" fill="none" stroke="#fff" stroke-width="1.6"/></svg>'],
+  ['chat', '<svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z" fill="#7b5cd6"/><path d="M8 9h8M8 12h5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>'],
+  ['ehr', ICON.ehr],
+];
+const TASKBAR_Y = 1028;
+const APP_X = (i) => 322 + i * 54;
+const START = `<svg viewBox="0 0 24 24">${[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => `<circle cx="${6 + c * 6}" cy="${6 + r * 6}" r="1.7" fill="#1b4fa8"/>`)).join('')}</svg>`;
+const SEARCH = '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#1b1b1b" stroke-width="2"/><path d="M15 15l5 5" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/></svg>';
+const taskbar = el(desktop, 'a taskbar', { top: TASKBAR_Y }, `<span class="start">${START}</span><span class="search">${SEARCH}Search</span><span class="divider"></span>${PINNED_APPS.map(([name, glyph], i) => `<span class="app ${name}" style="left:${APP_X(i)}px">${glyph}</span>`).join('')}<span class="tray">${TRAY}</span><span class="clock">10:30 AM<br>10/31/2026</span>`);
 const running = el(taskbar.querySelector('.app.ehr'), 'running');
 hide(running);
 fadeIn(running, 2.45, 0.2);
 fadeOut(desktop, 5.9, 0.4);
-const EHR_ICON = [960, 1048];
+const EHR_ICON = [APP_X(4) + 22, TASKBAR_Y + 26];
 cue(0.9, (at) => [0, 0.11, 0.19, 0.34, 0.42, 0.6].forEach((d) => sfx.key(at + d)));
 // The cursor here is on the desktop, outside the camera
 const deskCursor = el(stage, 'a cursor', { zIndex: 8 });
@@ -582,7 +628,13 @@ HUNT.forEach(([tab, shot, t, lifts], i) => {
   });
 });
 fadeOut(cursor, 12.1, 0.2);
-headline(6.4, 9.3, 'Discharge: <b>15+</b> tasks.');
+// "15+ tasks" is the scene's number, so it lands huge in the middle of the frame, over the pile as
+// it grows (the designer's storyboard, docs/designer feedback). It punches in and holds while the tabs
+// keep giving up pieces under it.
+const stat = el(el(overlay, 'a hl-wrap', { left: 60, top: 560, width: 1800 }), 'big-stat', {}, '<div class="kicker">Discharge:</div><div class="num">15+ tasks</div>');
+tween(stat, 6.4, 0.45, { opacity: [0, 1], scale: [1.25, 1] }, 'back');
+tween(stat, 9.05, 0.25, { opacity: 0, scale: 0.96 });
+cue(6.4, (at) => sfx.tick(at));
 headline(11.4, 14.6, 'Scattered across <b>every tab</b>.');
 // The pile falls away as the questions begin
 pieces.forEach((piece, i) => tween(piece, 14.5 + i * 0.02, 0.45, { opacity: 0, scale: 0.3 }, 'in'));

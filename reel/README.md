@@ -10,9 +10,9 @@ detail is the demo's fictional data.
 
 | Scene | Time | On screen | Voiceover |
 | --- | --- | --- | --- |
-| 01 Desktop opening | 0–6 s | A desktop; the nurse opens the EHR from the taskbar. *Where nurses spend hours every shift.* | Nurse |
+| 01 Desktop opening | 0–6 s | A workstation desktop (wallpaper, hospital shortcuts, taskbar and clock, after the designer’s reference); the nurse opens the EHR from the taskbar. *Where nurses spend hours every shift.* | Nurse |
 | AiDA, in brief | 5 s, after Scene 01 | The solution up front: on a clean backdrop, *AiDA brings the right information to you.* · *Less searching across tabs. More time for patients.* beside AiDA's sidebar with its cards. Then the story dives in. | — |
-| 02 Information overload | 6–15 s | Tab after tab, pieces of the chart pile up. *Discharge: 15+ tasks.* · *Scattered across every tab.* | Nurse |
+| 02 Information overload | 6–15 s | Tab after tab, pieces of the chart pile up. *Discharge: 15+ tasks*, huge in the middle over the pile. · *Scattered across every tab.* | Nurse |
 | 03 What if? | 15–24 s | On white with soft glows in the cards' colors that drift the whole time and slowly blend from blue to pink to purple, "What if" stays and three questions swap in | — |
 | 04 Meet AiDA | 24–31 s | The launcher pops, the nurse clicks it, the sidebar slides in. *Meet AiDA.* *An adaptive AI sidebar, inside your EHR.* | Nurse, AiDA |
 | 05 Care stage | 31–35 s | The camera pushes in on the top of the sidebar: while it reads "Identifying care stage" the four dots scan and the processing glow spins below (it spins whenever the loading view is on screen). Then it turns to Planning and the camera pushes in on the four dots, the active one pulsing. *Understands the care stage.* | — |
