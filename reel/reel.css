@@ -102,7 +102,7 @@ body.recording { cursor: none; }
 .gen-step strong { display: block; margin-top: 2px; font: 500 22px/1.2 Barlow, sans-serif; color: var(--ink); }
 .grid-icon { position: absolute; right: 16px; top: 50%; width: 28px; height: 28px; margin-top: -14px; fill: none; stroke: var(--brand); stroke-width: 1.8; }
 .connector { align-self: center; width: 2px; height: 22px; background: #cdb8e6; transform-origin: 50% 0; }
-.gen-card { border-radius: 14px; overflow: hidden; box-shadow: 0 30px 70px -24px #2a0a4a55, 0 0 0 1px #0000000d; background: #fff; }
+.gen-card { will-change: transform; border-radius: 14px; overflow: hidden; box-shadow: 0 30px 70px -24px #2a0a4a55, 0 0 0 1px #0000000d; background: #fff; }
 
 /* Scene 03: soft color, like the cards' corner glows, behind the questions */
 .whatif-bg { left: 0; top: 0; width: 1920px; height: 1080px; background: #fff; overflow: hidden; }

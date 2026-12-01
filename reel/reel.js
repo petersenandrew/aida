@@ -953,7 +953,7 @@ const SPREAD = [
   ['notes', 600, 100, 0.7, 1, 5],
 ];
 // They fan out from behind the Vitals card: already at their size, they slide and tilt into the V
-// (no zoom, so their edges never step)
+// (no zoom, so their edges never step), each on its own GPU layer (.gen-card) so the moves are smooth
 SPREAD.forEach(([name, dx, dy, s, z, tilt], i) => {
   const [w, h] = cardSize(name);
   const card = el(genui, 'a gen-card', { left: 960 - w / 2, top: 540 - h / 2, width: w, height: h, zIndex: z }, cardImg(name));
@@ -961,6 +961,8 @@ SPREAD.forEach(([name, dx, dy, s, z, tilt], i) => {
   const t = 52.0 + (z === 1 ? 0.12 : 0);
   tween(card, t, 0.01, { opacity: [0, 1], scale: [s, s] });
   tween(card, t, 0.65, { x: [0, dx], y: [0, dy], rotate: [0, tilt] }, 'out');
+  // then keep spreading slowly outward until the scene ends (moving only, never resizing)
+  tween(card, t + 0.65, 55.9 - (t + 0.65), { x: dx * 1.07, y: dy * 1.15, rotate: tilt * 1.3 }, 'linear');
   if (i < 2) cue(t, (at) => sfx.swish(at, 0.1));
 });
 // The spread holds still (a slow zoom makes the edges step a pixel at a time), then back to the EHR
