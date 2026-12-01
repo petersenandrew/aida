@@ -990,7 +990,7 @@ const TILT = -20;
 const STACK_TITLE_RISE = 11; // how much higher the tilted stack sets a card's title than the flat card does (measured on the tilted card)
 function foldCard(parent, [shot, r], glow, [y0, h0], [y1, h1], t, z, dur, intoStack) {
   const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0', background: `radial-gradient(58% 120% at 84% 32%, ${glow}a8, #ffffff00 72%), #ffffff` });
-  if (!intoStack && y1 + h1 >= 1020) box.style.borderRadius = '24px 24px 0 0'; // opens onto a card the footer cuts off
+  if (!intoStack && y1 + h1 >= 1020) h1 += 24; // opens onto a card the footer cuts off: it stays a rounded card and grows past the footer's edge, where the sidebar clips it
   const contents = crop(shot, r, { parent: box, origin: [r.x, r.y] });
   const category = crop(shot, rect(r.x + 16, r.y + 18, 200, 24), { parent: box, origin: [r.x, r.y] });
   const title = crop(shot, rect(r.x + 16, r.y + 52, 250, 36), { parent: box, origin: [r.x, r.y] });
