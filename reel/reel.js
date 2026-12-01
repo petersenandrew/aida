@@ -895,9 +895,9 @@ const TILT = -20;
 // off, and its contents fade away until only the background and its category and title (top left) are
 // left, the title moving up to where the stack sets it. That is the stack card, and the stack capture
 // takes over unchanged. Unfolding is the same card run backwards.
-const STACK_TITLE_RISE = 15; // the stack sets a card's title 15 px higher than the flat card does
+const STACK_TITLE_RISE = 11; // how much higher the tilted stack sets a card's title than the flat card does (measured on the tilted card)
 function foldCard(parent, [shot, r], glow, [y0, h0], [y1, h1], t, z, dur, intoStack) {
-  const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0', background: `radial-gradient(90% 120% at 88% 0%, ${glow}, #ffffff 62%)` });
+  const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0', background: `radial-gradient(58% 120% at 84% 32%, ${glow}a8, #ffffff00 72%), #ffffff` });
   const contents = crop(shot, r, { parent: box, origin: [r.x, r.y] });
   const category = crop(shot, rect(r.x + 16, r.y + 18, 200, 24), { parent: box, origin: [r.x, r.y] });
   const title = crop(shot, rect(r.x + 16, r.y + 52, 250, 36), { parent: box, origin: [r.x, r.y] });
