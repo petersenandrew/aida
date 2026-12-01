@@ -22,8 +22,8 @@ const SCENES = [0, BEAT_START, 6, 15, 24, 31, 35, 40, 45, 56, 62.5, 68.5, 84.5, 
 
 const tracks = new Map(); // element → property → segments, in time order
 const hooks = []; // called every frame with t
-const BASE = { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, rotateY: 0 };
-const TRANSFORM = ['x', 'y', 'scale', 'rotate', 'rotateY'];
+const BASE = { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, rotateY: 0, rotateX: 0 };
+const TRANSFORM = ['x', 'y', 'scale', 'rotate', 'rotateY', 'rotateX'];
 const EASE = {
   linear: (p) => p,
   in: (p) => p ** 3,
@@ -76,7 +76,9 @@ function render(t) {
         node.classList.toggle('flipped', resting && (v.rotateY / 180) % 2 === 1);
       }
       const turn = 'rotateY' in v && !resting ? `perspective(2400px) rotateY(${v.rotateY}deg) ` : '';
-      node.style.transform = `${turn}translate(${v.x ?? 0}px, ${v.y ?? 0}px) rotate(${v.rotate ?? 0}deg) scale(${v.scale ?? 1})`;
+      // The sidebar's stack tilts each card back from its top edge (styles.css: perspective(1100px) rotateX(-20deg))
+      const tilt = v.rotateX ? `perspective(1100px) rotateX(${v.rotateX}deg) ` : '';
+      node.style.transform = `${tilt}${turn}translate(${v.x ?? 0}px, ${v.y ?? 0}px) rotate(${v.rotate ?? 0}deg) scale(${v.scale ?? 1})`;
     }
     for (const [prop, value] of Object.entries(v)) {
       if (prop === 'opacity') {
@@ -998,27 +1000,67 @@ fadeOut(cursor, 58.1, 0.2);
 const SIDEBAR_BODY = rect(1286, 225, 634, 791);
 const summaryFlat = crop('open', SIDEBAR_BODY, { z: 9 });
 tween(summaryFlat, 57.1, 0.01, { opacity: [0, 1] }); // fully up before the page under it changes
-fadeOut(summaryFlat, 58.25, 0);
-const summaryStack = crop('stacked', SIDEBAR_BODY, { z: 10 });
-tween(summaryStack, 57.9, 0.3, { opacity: [0, 1] });
-fadeOut(summaryStack, 58.25, 0);
+fadeOut(summaryFlat, 58.33, 0);
+// The fold, as the sidebar does it (aida-sidebar.js changeStackMode, styles.css .stacked): over 0.38 s
+// each card's height eases from its full height to its stacked height while it tilts back from its top
+// edge, and the cards under it ride up into the overlapping stack. Unfolding is the same in reverse.
+const FOLD = 0.38;
+function foldCard(parent, [shot, r], [y0, h0, tilt0], [y1, h1, tilt1], t, z) {
+  const box = el(parent, 'a clip', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0' });
+  const face = crop(shot, r, { parent: box, origin: [r.x, r.y] });
+  tween(face, 0, 0, { opacity: [1, 1] });
+  tween(box, t, FOLD, { y: [0, y1 - y0], height: [h0, h1] }, 'out');
+  tween(box, t, FOLD * 0.92, { rotateX: [tilt0, tilt1] }, 'inOut');
+}
+const sideLayer = (on, off, blend = 0.01) => {
+  const node = el(screen, 'a clip', { left: SIDE.x, top: SIDE.y, width: SIDE.w, height: SIDE.h, zIndex: 11, background: '#f5f5f5' });
+  hide(node);
+  tween(node, on, blend, { opacity: [0, 1] });
+  fadeOut(node, off, 0);
+  return node;
+};
+const STACK_H = 169;
+const TILT = -20;
+const stripRect = (r) => rect(r.x, r.y, r.w, STRIDE);
+// Into the stack, from the Summary cards (the two in view fold from their full size; the rest ride up
+// from below the fold, already stacked)
+const fold = sideLayer(57.9, 58.36);
+const FOLD_AT = 57.9;
+foldCard(fold, ['open', rect(1302, 295, 602, 432)], [295, 432, 0], [summaryRow('MD Notes').y, STACK_H, TILT], FOLD_AT, 1);
+foldCard(fold, ['open', rect(1302, 743, 602, 273)], [743, 489, 0], [summaryRow('Discharge Tasks').y, STACK_H, TILT], FOLD_AT, 2);
+['Barriers', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
+  foldCard(fold, ['stacked', stripRect(summaryRow(title))], [1248 + k * 240, STACK_H, 0], [summaryRow(title).y, STACK_H, 0], FOLD_AT, 3 + k);
+});
+cue(FOLD_AT, (at) => sfx.swish(at, 0.1));
 const side = el(screen, 'a clip', { left: SIDE.x, top: SIDE.y, width: SIDE.w, height: SIDE.h, zIndex: 11, background: '#f5f5f5' });
 hide(side);
-tween(side, 58.2, 0.01, { opacity: [0, 1] }); // the rows are up before the stack picture goes, so nothing shows through
-fadeOut(side, 59.9, 0.35);
-show(59.9, 'nav', 0.35);
+// the real stack blends in over the end of the fold (it hides the cards' rings and dates), and out over
+// the start of the unfold
+tween(side, 58.22, 0.12, { opacity: [0, 1] });
+fadeOut(side, 60.05, 0);
+// Out of the stack, onto the Discharge cards: Discharge Tasks opens to its full size, the Discharge
+// plan opens under it, and the rest ride down out of view
+const UNFOLD_AT = 59.9;
+const unfold = sideLayer(UNFOLD_AT, 60.33, 0.12);
+foldCard(unfold, ['nav', rect(1302, 295, 602, 489)], [dischargeRow('Discharge Tasks').y, STACK_H, TILT], [295, 489, 0], UNFOLD_AT, 1);
+foldCard(unfold, ['nav', rect(1302, 800, 602, 216)], [dischargeRow('Discharge plan').y, STACK_H, TILT], [800, 216, 0], UNFOLD_AT, 2);
+['Barriers', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
+  foldCard(unfold, ['nav-stacked', stripRect(dischargeRow(title))], [dischargeRow(title).y, STACK_H, 0], [1040 + k * 240, STACK_H, 0], UNFOLD_AT, 3 + k);
+});
+cue(UNFOLD_AT, (at) => sfx.swish(at, 0.1));
+show(60.3, 'nav', 0);
 const strip = (shot, r) => crop(shot, rect(r.x, r.y, r.w, STRIDE), { parent: side, origin: [SIDE.x, SIDE.y] });
 const show1 = (node, t) => tween(node, t, 0.01, { opacity: [0, 1] });
 // Out: the Summary rows that aren't on the Discharge page
 ['MD Notes', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
   const row = strip('stacked', summaryRow(title));
-  show1(row, 58.2);
+  show1(row, 58.22);
   tween(row, 58.35 + k * 0.07, 0.4, { x: 700, opacity: 0 }, 'in');
 });
 // Kept: Barriers stays where it is, and Discharge Tasks moves up to the top
-show1(strip('stacked', summaryRow('Barriers')), 58.2);
+show1(strip('stacked', summaryRow('Barriers')), 58.22);
 const tasksRow = strip('stacked', summaryRow('Discharge Tasks'));
-show1(tasksRow, 58.2);
+show1(tasksRow, 58.22);
 tween(tasksRow, 58.6, 0.45, { y: [0, dischargeRow('Discharge Tasks').y - summaryRow('Discharge Tasks').y] }, 'inOut');
 // In: the discharge rows
 ['Discharge plan', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
