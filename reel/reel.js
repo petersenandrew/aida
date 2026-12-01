@@ -867,15 +867,35 @@ ITEMS.forEach(([r, category, target], i) => {
   sendDot(t + 0.72, [r.x + r.w / 2, r.y + r.h / 2], target, { ink, glow }, i % 2);
 });
 cam(36.0, 1.6, ...bandAt(1100, 0.8));
-// The cards land on the empty loading view; the full capture takes over once they have
-show(37.85, 'open', 0.3);
-fadeOut(header, 38.15, 0);
-// the pill, then each card whole, cut where the capture has them (the last one runs to the footer)
-[rect(1302, 232, 602, 52), R('card-0'), rect(R('card-1').x, R('card-1').y, R('card-1').w, 1016 - R('card-1').y)].forEach((r, i) => {
+// The cards land on the empty loading view one at a time: each arrives showing its category and title,
+// then its contents write in from top to bottom behind a soft glowing edge. The full capture takes
+// over once both are written.
+const WRITTEN = 38.75;
+show(WRITTEN, 'open', 0);
+fadeOut(header, WRITTEN + 0.05, 0);
+const pill = crop('open', rect(1302, 232, 602, 52), { z: 10 });
+tween(pill, 36.9, 0.4, { opacity: [0, 1], y: [12, 0] }, 'back');
+fadeOut(pill, WRITTEN + 0.05, 0);
+const CARD_HEAD = 100; // the category and title at the top of a card
+const writeIns = [];
+[R('card-0'), rect(R('card-1').x, R('card-1').y, R('card-1').w, 1016 - R('card-1').y)].forEach((r, i) => {
+  const t = 37.0 + i * 0.75;
   const card = crop('open', r, { z: 10 });
-  tween(card, 36.95 + i * 0.18, 0.45, { opacity: [0, 1], scale: [0.92, 1], y: [24, 0] }, 'back');
-  cue(36.95 + i * 0.18, (at) => sfx.pop(at, 760 + i * 120, 0.08));
-  fadeOut(card, 38.4, 0);
+  tween(card, t, 0.4, { opacity: [0, 1], scale: [0.95, 1], y: [20, 0] }, 'back');
+  fadeOut(card, WRITTEN + 0.05, 0);
+  cue(t, (at) => sfx.pop(at, 760 + i * 120, 0.08));
+  const edge = el(card, 'a write-edge', { left: 0, width: r.w, height: 34 });
+  writeIns.push({ card, edge, h: r.h, from: t + 0.3, dur: 0.65 + (r.h / 600) * 0.25 });
+  cue(t + 0.3, (at) => sfx.shimmer(at));
+});
+hooks.push((t) => {
+  for (const { card, edge, h, from, dur } of writeIns) {
+    const p = EASE.inOut(Math.min(1, Math.max(0, (t - from) / dur)));
+    const shown = CARD_HEAD + (h - CARD_HEAD) * p;
+    card.style.clipPath = `inset(0 0 ${Math.max(0, h - shown)}px 0 round 16px)`;
+    edge.style.top = `${shown - 34}px`;
+    edge.style.opacity = p > 0 && p < 1 ? 1 : 0;
+  }
 });
 headline(35.25, 39.75, 'Gathers what’s <b>relevant</b>.');
 
