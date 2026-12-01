@@ -970,7 +970,7 @@ headline(35.25, 39.75, 'Gathers what’s <b>relevant</b>.');
 
 // ---------- The sidebar's stack (Scenes 07 and 09) ----------
 
-const SIDE = rect(1286, 285, 634, 731); // the sidebar's cards, between its pill and its footer
+const SIDE = rect(1286, 285, 634, 735); // the sidebar's cards, between its pill and its footer's border
 const STRIDE = 138; // in stack view each card shows this much before the next one covers it
 const stackRow = (view) => (title) => manifest.stacks[view].find(([name]) => name === title)[1];
 const [summaryRow, dischargeRow] = [stackRow('summary'), stackRow('discharge')];
@@ -988,6 +988,7 @@ const TILT = -20;
 const STACK_TITLE_RISE = 11; // how much higher the tilted stack sets a card's title than the flat card does (measured on the tilted card)
 function foldCard(parent, [shot, r], glow, [y0, h0], [y1, h1], t, z, dur, intoStack) {
   const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0', background: `radial-gradient(58% 120% at 84% 32%, ${glow}a8, #ffffff00 72%), #ffffff` });
+  if (!intoStack && y1 + h1 >= 1020) box.style.borderRadius = '24px 24px 0 0'; // opens onto a card the footer cuts off
   const contents = crop(shot, r, { parent: box, origin: [r.x, r.y] });
   const category = crop(shot, rect(r.x + 16, r.y + 18, 200, 24), { parent: box, origin: [r.x, r.y] });
   const title = crop(shot, rect(r.x + 16, r.y + 52, 250, 36), { parent: box, origin: [r.x, r.y] });
@@ -1000,11 +1001,23 @@ function foldCard(parent, [shot, r], glow, [y0, h0], [y1, h1], t, z, dur, intoSt
     tween(node, 0, 0, { opacity: [1, 1] });
   }
   tween(contents, 0, 0, { opacity: [ends(1, 0)[0], ends(1, 0)[0]] });
-  tween(contents, ...span(0, 0.5), { opacity: ends(1, 0) }, 'inOut');
+  // Folding, the contents fade as the card tilts away. Opening, the card flattens first and its
+  // contents come in early, so it opens downward, showing more of itself as it grows, instead of
+  // growing blank and tilted and flattening at the end.
+  // Opening, the title settles into place first, then the contents (which hold the same title and
+  // category) cross-fade in over them.
   tween(title, 0, 0, { y: [ends(0, -STACK_TITLE_RISE)[0], ends(0, -STACK_TITLE_RISE)[0]] });
-  tween(title, ...span(0.2, 0.75), { y: ends(0, -STACK_TITLE_RISE) }, 'inOut');
+  if (intoStack) {
+    tween(contents, ...span(0, 0.5), { opacity: ends(1, 0) }, 'inOut');
+    tween(title, ...span(0.2, 0.75), { y: ends(0, -STACK_TITLE_RISE) }, 'inOut');
+  } else {
+    tween(title, t, dur * 0.25, { y: 0 }, 'out');
+    tween(contents, t + dur * 0.2, dur * 0.25, { opacity: 1 }, 'inOut');
+    for (const node of [category, title]) tween(node, t + dur * 0.2, dur * 0.25, { opacity: 0 }, 'inOut');
+  }
   tween(box, 0, 0, { rotateX: [ends(0, TILT)[0], ends(0, TILT)[0]] });
-  tween(box, ...span(0, 0.7), { rotateX: ends(0, TILT) }, intoStack ? 'out' : 'in');
+  if (intoStack) tween(box, ...span(0, 0.7), { rotateX: ends(0, TILT) }, 'out');
+  else tween(box, t, dur * 0.5, { rotateX: 0 }, 'out');
   tween(box, t, dur, { y: [0, y1 - y0], height: [h0, h1] }, intoStack ? 'out' : 'inOut');
   return box;
 }
@@ -1030,7 +1043,7 @@ const SETTLE = 0.04; // the fold ends exactly on the stack, so it takes over alm
 // rest ride up from below, already stacked), in a layer that sits where the sidebar's cards are
 function foldSummary(parent, t) {
   foldCard(parent, ['open', rect(1302, 295, 602, 432)], CATEGORY.clinical.glow, [295, 432], [summaryRow('MD Notes').y, STACK_H], t, 1, FOLD, true);
-  foldCard(parent, ['open', rect(1302, 743, 602, 273)], CATEGORY.discharge.glow, [743, 489], [summaryRow('Discharge Tasks').y, STACK_H], t, 2, FOLD, true);
+  foldCard(parent, ['open', rect(1302, 743, 602, 277)], CATEGORY.discharge.glow, [743, 489], [summaryRow('Discharge Tasks').y, STACK_H], t, 2, FOLD, true);
   ['Barriers', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
     rideUp(parent, ['stacked', stripRect(summaryRow(title))], 1248 + k * 240, summaryRow(title).y, t, 3 + k, FOLD);
   });
@@ -1191,7 +1204,7 @@ const UNFOLD = 0.6;
 tween(side, UNFOLD_AT, SETTLE, { opacity: 0 });
 const unfold = sideLayer(UNFOLD_AT, UNFOLD_AT + 0.08 + UNFOLD + 0.05);
 foldCard(unfold, ['nav', rect(1302, 295, 602, 489)], CATEGORY.discharge.glow, [dischargeRow('Discharge Tasks').y, STACK_H], [295, 489], UNFOLD_AT + 0.08, 1, UNFOLD, false);
-foldCard(unfold, ['nav', rect(1302, 800, 602, 216)], CATEGORY.discharge.glow, [dischargeRow('Discharge plan').y, STACK_H], [800, 216], UNFOLD_AT + 0.08, 2, UNFOLD, false);
+foldCard(unfold, ['nav', rect(1302, 800, 602, 220)], CATEGORY.discharge.glow, [dischargeRow('Discharge plan').y, STACK_H], [800, 220], UNFOLD_AT + 0.08, 2, UNFOLD, false);
 cue(UNFOLD_AT, (at) => sfx.swish(at, 0.1));
 show(UNFOLD_AT + 0.08 + UNFOLD, 'nav', 0);
 const strip = (shot, r) => crop(shot, rect(r.x, r.y, r.w, STRIDE), { parent: side, origin: [SIDE.x, SIDE.y] });
