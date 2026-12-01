@@ -65,17 +65,23 @@ async function until(fn, what, ms = 20000, ...args) {
 }
 
 const manifest = { size: [1920, 1080], shots: {}, rects: {}, cards: {} };
-// For the video only, MD Notes keeps its first three notes so more of the cards under it shows. It runs
-// before every shot and rect, because a re-render of the card brings the other notes back.
+// For the video only, MD Notes keeps its first three notes so more of the cards under it shows, and the
+// Discharge checklist keeps its first six tasks, as short as the Summary view's Discharge Tasks. It runs
+// before every shot and rect, because a re-render of a card brings the hidden items back.
 async function trimNotes() {
   const hid = await call(`() => {
     const root = (${aida})();
     if (!root) return 0;
     if (!root.querySelector('style.reel-trim')) root.append(Object.assign(document.createElement('style'), { className: 'reel-trim', textContent: '[data-reel-trim] { display: none !important; }' }));
     let hid = 0;
-    for (const notes of [...root.querySelectorAll('article.card')].filter((node) => /md notes/i.test(node.querySelector('h3')?.textContent ?? ''))) {
-      for (const item of [...(notes.querySelector('.list-items')?.children ?? [])].slice(3)) {
-        if (!item.hasAttribute('data-reel-trim')) { item.setAttribute('data-reel-trim', ''); hid++; }
+    const TRIM = [[/md notes/i, '.list-items', 3], [/discharge checklist/i, '.tasks', 6]];
+    for (const card of root.querySelectorAll('article.card')) {
+      const title = card.querySelector('h3')?.textContent ?? '';
+      for (const [pattern, list, keep] of TRIM) {
+        if (!pattern.test(title)) continue;
+        for (const item of [...(card.querySelector(list)?.children ?? [])].slice(keep)) {
+          if (!item.hasAttribute('data-reel-trim')) { item.setAttribute('data-reel-trim', ''); hid++; }
+        }
       }
     }
     return hid;
