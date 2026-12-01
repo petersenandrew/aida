@@ -961,7 +961,17 @@ tween(panel, 40.15, 0.8, { x: DX, scale: 1.04 }, 'inOut');
 cue(40.15, (at) => sfx.swish(at, 0.14));
 // Stack: the cards fold into the stack (a fold layer over the cards, inside the lifted panel), then
 // the stacked capture takes over where the fold ends
-const STACK_AT = 41.15;
+// The nurse clicks the sidebar's Stack button (its footer); it turns on as the cards fold
+const STACK_BUTTON = rect(1782, 1033, 36, 36); // in the sidebar, as the captures have it
+const toLifted = ([x, y]) => [PANEL.x + PANEL.w / 2 + (x - PANEL.x - PANEL.w / 2) * 1.04 + DX, PANEL.y + PANEL.h / 2 + (y - PANEL.y - PANEL.h / 2) * 1.04];
+fadeIn(cursor, 40.7, 0.2);
+cursorTo(40.7, [1150, 820], 0);
+cursorTo(40.8, toLifted([STACK_BUTTON.x + STACK_BUTTON.w / 2, STACK_BUTTON.y + STACK_BUTTON.h / 2]), 0.4);
+clickAt(41.15);
+const stackOn = crop('stacked', STACK_BUTTON, { parent: panel, origin: [PANEL.x, PANEL.y], z: 6 });
+tween(stackOn, 41.2, 0.01, { opacity: [0, 1] });
+tween(stackOn, 41.2, 0.35, { scale: [0.7, 1] }, 'back');
+const STACK_AT = 41.25;
 const fold7 = el(panel, 'a clip', { left: SIDE.x - PANEL.x, top: SIDE.y - PANEL.y, width: SIDE.w, height: SIDE.h, zIndex: 2, background: '#f5f5f5' });
 hide(fold7);
 tween(fold7, STACK_AT, 0.01, { opacity: [0, 1] });
@@ -971,8 +981,6 @@ foldSummary(fold7, STACK_AT);
 panelCrops.stacked.style.zIndex = '3';
 panelCrops['stack-open'].style.zIndex = '4';
 tween(panelCrops.stacked, STACK_AT + FOLD - SETTLE + 0.05, SETTLE, { opacity: [0, 1] });
-fadeIn(cursor, 41.6, 0.2);
-cursorTo(41.6, [1150, 820], 0);
 const stackedCard = R('stacked-discharge');
 cursorTo(41.75, [stackedCard.x + DX + 200, stackedCard.y + 40], 0.6);
 clickAt(42.5);
