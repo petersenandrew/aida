@@ -12,10 +12,13 @@
 // ---------- Timeline ----------
 
 const DURATION = 90;
-// The teaser plays before the story, from START to 0, so every scene keeps its time
-const START = -3.5;
+// A product beat plays between Scenes 01 and 02. It is written on its own stretch of the timeline,
+// BEAT_START to 0, and playback splices it in at BEAT_AT, so every scene keeps its time.
+const BEAT_AT = 6;
+const BEAT_START = -5;
+const BEAT = -BEAT_START;
 // Where each scene starts (spec timing table), for ← and →
-const SCENES = [START, 0, 6, 15, 24, 31, 35, 40, 45, 56, 61, 67, 80, 83];
+const SCENES = [0, BEAT_START, 6, 15, 24, 31, 35, 40, 45, 56, 61, 67, 80, 83];
 
 const tracks = new Map(); // element → property → segments, in time order
 const hooks = []; // called every frame with t
@@ -482,25 +485,31 @@ function caption(t, out, text, { x = 960 } = {}) {
   fadeOut(node, out - 0.2, 0.2);
 }
 
-// ---------- Teaser (−3.5–0 s): the solution first ----------
+// ---------- Product beat (after Scene 01): how AiDA fixes it ----------
 
-// Before the story, AiDA's sidebar with its cards floats up on a clean backdrop under the value line,
-// answering "what is it?" first. It sits above the opening black, and fades back into it at 0.
-const teaser = el(stage, 'a teaser', { zIndex: 80 });
-tween(teaser, START, 0.35, { opacity: [0, 1] });
-tween(teaser, -0.35, 0.35, { opacity: 0 });
-el(teaser, 'blob', { left: 1100, top: -300, width: 1100, height: 1100, background: 'radial-gradient(circle, #e2c4ff, #e2c4ff00 70%)' });
-el(teaser, 'blob', { left: -300, top: 500, width: 1000, height: 1000, background: 'radial-gradient(circle, #cfe1ff, #cfe1ff00 70%)' });
-const TEASER_PANEL = rect(1286, 112, 634, 968);
-const TEASER_S = 0.8;
-const teaserPanel = el(teaser, 'a teaser-panel', {
-  left: 960 - TEASER_PANEL.w / 2, top: 250, width: TEASER_PANEL.w, height: TEASER_PANEL.h,
-  backgroundImage: `url(./shots/${manifest.shots.open})`, backgroundPosition: `${-TEASER_PANEL.x}px ${-TEASER_PANEL.y}px`,
+// Right after "Where nurses spend hours every shift.", a brief look at AiDA and what it does before
+// the story dives into the problem: the line on the left, AiDA's sidebar with its cards on the right.
+// It is written at BEAT_START–0 and spliced in after Scene 01 (see Playback). Its backdrop fades in
+// over the end of Scene 01 (5.6–6 s) and out, with the sidebar, over the start of Scene 02 (6–6.45 s).
+const beat = el(stage, 'a teaser', { zIndex: 80 });
+tween(beat, BEAT_START, 0, { opacity: [1, 1] });
+tween(beat, 0, 0, { opacity: [0, 0] });
+tween(beat, 5.6, 0.4, { opacity: [0, 1] });
+tween(beat, 6.0, 0.45, { opacity: 0 });
+el(beat, 'blob', { left: 1100, top: -300, width: 1100, height: 1100, background: 'radial-gradient(circle, #e2c4ff, #e2c4ff00 70%)' });
+el(beat, 'blob', { left: -300, top: 500, width: 1000, height: 1000, background: 'radial-gradient(circle, #cfe1ff, #cfe1ff00 70%)' });
+const BEAT_PANEL = rect(1286, 112, 634, 968);
+const BEAT_S = 0.85;
+const beatPanel = el(beat, 'a teaser-panel', {
+  left: 1450 - BEAT_PANEL.w / 2, top: 140, width: BEAT_PANEL.w, height: BEAT_PANEL.h,
+  backgroundImage: `url(./shots/${manifest.shots.open})`, backgroundPosition: `${-BEAT_PANEL.x}px ${-BEAT_PANEL.y}px`,
 });
-tween(teaserPanel, -3.3, 0.8, { opacity: [0, 1], y: [60, 0], scale: [TEASER_S * 0.94, TEASER_S] }, 'out');
-tween(teaserPanel, -2.5, 2.3, { scale: TEASER_S * 1.04 }, 'linear');
-headline(-3.2, -0.1, 'The right patient information, <b>right where nurses work</b>.', { layer: el(teaser, 'layer') });
-cue(-3.3, (at) => sfx.chime(at, 0.06));
+tween(beatPanel, BEAT_START + 0.1, 0.8, { opacity: [0, 1], x: [90, 0], scale: [BEAT_S * 0.95, BEAT_S] }, 'out');
+tween(beatPanel, BEAT_START + 0.9, 4.0, { scale: BEAT_S * 1.03 }, 'linear');
+tween(beatPanel, 0, 0, { opacity: [0, 0] });
+tween(beatPanel, 6.0, 0, { opacity: [1, 1] });
+headline(BEAT_START + 0.3, -0.15, '<b>AiDA</b> brings the right information to you.', { at: [600, 500], sub: 'Less searching across tabs. More time for patients.', layer: el(beat, 'layer') });
+cue(BEAT_START + 0.1, (at) => sfx.chime(at, 0.06));
 
 // ---------- Act 1. A nurse's everyday workflow ----------
 
@@ -1102,8 +1111,16 @@ hooks.push((t) => {
 
 // ---------- Playback ----------
 
+// Playback runs on the video's clock (v). The video plays Scene 01, then the product beat (timeline
+// BEAT_START–0), then Scene 02 onward, so timeline times after the beat are BEAT seconds later on video.
+const LENGTH = DURATION + BEAT;
+const toTimeline = (v) => (v < BEAT_AT ? v : v < BEAT_AT + BEAT ? v - BEAT_AT + BEAT_START : v - BEAT);
+const toVideo = (t) => (t < 0 ? t - BEAT_START + BEAT_AT : t < BEAT_AT ? t : t + BEAT);
+const videoCues = cues.map(({ t, play }) => ({ v: toVideo(t), play })).sort((p, q) => p.v - q.v);
+const sceneStarts = SCENES.map(toVideo).sort((p, q) => p - q);
+// ?t= is in timeline time, like every time in this file
 const startAt = new URLSearchParams(location.search).get('t');
-let now = Math.min(DURATION, Math.max(START, startAt === null ? START : Number(startAt) || 0));
+let now = Math.min(LENGTH, Math.max(0, startAt === null ? 0 : toVideo(Number(startAt) || 0)));
 let playing = false;
 let lastFrame = performance.now();
 let scheduledTo = now;
@@ -1114,10 +1131,11 @@ function fit() {
   stage.style.transform = `translate(${(innerWidth - 1920 * scale) / 2}px, ${(innerHeight - 1080 * scale) / 2}px) scale(${scale})`;
 }
 function updateHint() {
-  const scene = SCENES.findLastIndex((t) => t <= now);
-  hint.textContent = now >= DURATION
+  const t = toTimeline(now);
+  const scene = t < 0 ? 'Product beat' : `Scene ${String(SCENES.filter((start) => start >= 0).findLastIndex((start) => start <= t) + 1).padStart(2, '0')}`;
+  hint.textContent = now >= LENGTH
     ? 'End · R to replay'
-    : `${scene ? `Scene ${String(scene).padStart(2, '0')}` : 'Teaser'} · ${now.toFixed(1)} s · Space to ${now > START ? 'resume' : 'play'} · ← → scenes · C voiceover captions ${showCaptions ? 'on' : 'off'} · R to restart`;
+    : `${scene} · ${t.toFixed(1)} s · Space to ${now > 0 ? 'resume' : 'play'} · ← → scenes · C voiceover captions ${showCaptions ? 'on' : 'off'} · R to restart`;
   hint.classList.toggle('hidden', playing);
   document.body.classList.toggle('recording', playing);
 }
@@ -1125,22 +1143,22 @@ function updateHint() {
 function scheduleAudio() {
   if (!ctx || !bus) return;
   const horizon = now + 0.3;
-  for (const { t, play } of cues) {
-    if (t < scheduledTo) continue;
-    if (t >= horizon) break;
-    play(ctx.currentTime + Math.max(0, t - now));
+  for (const { v, play } of videoCues) {
+    if (v < scheduledTo) continue;
+    if (v >= horizon) break;
+    play(ctx.currentTime + Math.max(0, v - now));
   }
   scheduledTo = horizon;
 }
-function seek(t) {
-  now = Math.min(DURATION, Math.max(START, t));
+function seek(v) {
+  now = Math.min(LENGTH, Math.max(0, v));
   scheduledTo = now;
   newBus();
-  render(now);
+  render(toTimeline(now));
   updateHint();
 }
 function play() {
-  if (now >= DURATION) seek(START);
+  if (now >= LENGTH) seek(0);
   startAudio();
   void ctx.resume();
   playing = true;
@@ -1156,12 +1174,12 @@ function pause() {
 
 function frame(ms) {
   if (playing) {
-    now = Math.min(DURATION, now + (ms - lastFrame) / 1000);
+    now = Math.min(LENGTH, now + (ms - lastFrame) / 1000);
     scheduleAudio();
-    if (now >= DURATION) pause();
+    if (now >= LENGTH) pause();
   }
   lastFrame = ms;
-  render(now);
+  render(toTimeline(now));
   requestAnimationFrame(frame);
 }
 
@@ -1171,21 +1189,21 @@ addEventListener('keydown', (event) => {
     if (playing) pause();
     else play();
   } else if (event.key === 'r' || event.key === 'R') {
-    seek(START);
+    seek(0);
   } else if (event.key === 'c' || event.key === 'C') {
     showCaptions = !showCaptions;
-    render(now);
+    render(toTimeline(now));
     updateHint();
   } else if (event.key === 'ArrowRight') {
-    seek(SCENES.find((t) => t > now + 0.05) ?? DURATION);
+    seek(sceneStarts.find((v) => v > now + 0.05) ?? LENGTH);
   } else if (event.key === 'ArrowLeft') {
-    seek(SCENES.findLast((t) => t < now - 0.5) ?? START);
+    seek(sceneStarts.findLast((v) => v < now - 0.5) ?? 0);
   }
 });
 addEventListener('resize', fit);
 
 fit();
-render(now);
+render(toTimeline(now));
 updateHint();
 hint.textContent = 'Loading…';
 document.fonts.ready.then(() => {

@@ -10,8 +10,8 @@ detail is the demo's fictional data.
 
 | Scene | Time | On screen | Voiceover |
 | --- | --- | --- | --- |
-| Teaser | −3.5–0 s | Before the story, the solution first: AiDA's sidebar with its cards floats up on a clean backdrop. *The right patient information, right where nurses work.* | — |
 | 01 Desktop opening | 0–6 s | A desktop; the nurse opens the EHR from the taskbar. *Where nurses spend hours every shift.* | Nurse |
+| AiDA, in brief | 5 s, after Scene 01 | The solution up front: on a clean backdrop, *AiDA brings the right information to you.* · *Less searching across tabs. More time for patients.* beside AiDA's sidebar with its cards. Then the story dives in. | — |
 | 02 Information overload | 6–15 s | Tab after tab, pieces of the chart pile up. *Discharge: 15+ tasks.* · *Scattered across every tab.* | Nurse |
 | 03 What if? | 15–24 s | On white with soft glows in the cards' colors that drift the whole time and slowly blend from blue to pink to purple, "What if" stays and three questions swap in | — |
 | 04 Meet AiDA | 24–31 s | The launcher pops, the nurse clicks it, the sidebar slides in. *Meet AiDA.* *An adaptive AI sidebar, inside your EHR.* | Nurse, AiDA |
@@ -25,8 +25,9 @@ detail is the demo's fictional data.
 | 12 Thanks, AiDA | 80–83 s | The AiDA mark bounces. Caption *Thanks, AiDA!* | Nurse |
 | 13 Logo reveal | 83–90 s | The designer's end logo animation (`docs/logo animation`): the purple A wipes in, the i pops, one sweep reveals the D and turns the i purple, a highlight crosses the A, then the wordmark and the tagline in two beats, held about 2 s. | AiDA, Nurse |
 
-The teaser plays before 0 on the timeline, so every scene keeps the time listed here; playback
-starts at −3.5 s, and the recording runs 3.5 s longer than the last scene's end.
+The AiDA beat is written on its own stretch of the timeline (−5 to 0 s in `reel.js`) and playback
+splices it in after Scene 01, so every scene keeps the time listed here, and `?t=` uses these times.
+The recording runs 5 s longer than the last scene's end: 95 s.
 
 Scenes 05–07 share one headline position and animation. Every headline holds at least 1.5 s, or 0.3 s
 a word; `headline()` warns in the console if one doesn't.
