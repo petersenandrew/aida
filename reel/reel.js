@@ -890,24 +890,31 @@ const [summaryRow, dischargeRow] = [stackRow('summary'), stackRow('discharge')];
 // stack. At the end it fades into the stacked capture (the normal stack card view). Unfolding is the
 // same in reverse: from the stack it fades into tilted cards that flatten and open to full size.
 const TILT = -20;
-// Each folding card holds two faces: the flat card, and its real stacked card (the stacked capture:
-// its glow, category and title, with the stack's tilt already in it). Folding, the card tilts back and
-// its flat contents fade out, then the stacked card fades in under them while the card body eases
-// flat again (the tilt is in that image), so the card always keeps its background and its title in
-// the corner and ends exactly as the stack shows it. Unfolding runs the same steps in reverse.
-function foldCard(parent, [flat, stacked], [y0, h0], [y1, h1], t, z, dur, intoStack) {
-  const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0' });
-  const [flatFace, stackFace] = [flat, stacked].map(([shot, r]) => crop(shot, r, { parent: box, origin: [r.x, r.y] }));
+// One card: the flat card, in a white card body tinted with its category's glow. It tilts back from
+// its top edge (and stays tilted), its height collapses so whatever no longer falls on the card is cut
+// off, and its contents fade away until only the background and its category and title (top left) are
+// left, the title moving up to where the stack sets it. That is the stack card, and the stack capture
+// takes over unchanged. Unfolding is the same card run backwards.
+const STACK_TITLE_RISE = 15; // the stack sets a card's title 15 px higher than the flat card does
+function foldCard(parent, [shot, r], glow, [y0, h0], [y1, h1], t, z, dur, intoStack) {
+  const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0', background: `radial-gradient(90% 120% at 88% 0%, ${glow}, #ffffff 62%)` });
+  const contents = crop(shot, r, { parent: box, origin: [r.x, r.y] });
+  const category = crop(shot, rect(r.x + 16, r.y + 18, 200, 24), { parent: box, origin: [r.x, r.y] });
+  const title = crop(shot, rect(r.x + 16, r.y + 52, 250, 36), { parent: box, origin: [r.x, r.y] });
   const at = (p) => t + dur * (intoStack ? p : 1 - p); // the same steps, forwards or backwards
   const span = (p0, p1) => [Math.min(at(p0), at(p1)), Math.abs(at(p1) - at(p0))];
-  const [o0, o1] = intoStack ? [1, 0] : [0, 1];
-  tween(flatFace, 0, 0, { opacity: [o0, o0] });
-  tween(stackFace, 0, 0, { opacity: [o1, o1] });
-  // the two faces overlap, so the card never goes blank: its glow and title are always there
-  tween(flatFace, ...span(0.05, 0.5), { opacity: intoStack ? [1, 0] : [0, 1] }, 'inOut');
-  tween(stackFace, ...span(0.12, 0.45), { opacity: intoStack ? [0, 1] : [1, 0] }, 'inOut');
-  tween(box, ...span(0, 0.32), { rotateX: intoStack ? [0, TILT] : [TILT, 0] }, intoStack ? 'out' : 'in');
-  tween(box, ...span(0.32, 0.6), { rotateX: intoStack ? [TILT, 0] : [0, TILT] }, 'inOut');
+  const ends = (a, b) => (intoStack ? [a, b] : [b, a]);
+  // only their text shows over the card's glow (their white is multiplied away)
+  for (const node of [category, title]) {
+    node.style.mixBlendMode = 'multiply';
+    tween(node, 0, 0, { opacity: [1, 1] });
+  }
+  tween(contents, 0, 0, { opacity: [ends(1, 0)[0], ends(1, 0)[0]] });
+  tween(contents, ...span(0, 0.5), { opacity: ends(1, 0) }, 'inOut');
+  tween(title, 0, 0, { y: [ends(0, -STACK_TITLE_RISE)[0], ends(0, -STACK_TITLE_RISE)[0]] });
+  tween(title, ...span(0.2, 0.75), { y: ends(0, -STACK_TITLE_RISE) }, 'inOut');
+  tween(box, 0, 0, { rotateX: [ends(0, TILT)[0], ends(0, TILT)[0]] });
+  tween(box, ...span(0, 0.7), { rotateX: ends(0, TILT) }, intoStack ? 'out' : 'in');
   tween(box, t, dur, { y: [0, y1 - y0], height: [h0, h1] }, intoStack ? 'out' : 'inOut');
   return box;
 }
@@ -932,8 +939,8 @@ const SETTLE = 0.04; // the fold ends exactly on the stack, so it takes over alm
 // The Summary cards fold into the stack (the two in view tilt and collapse from their full size; the
 // rest ride up from below, already stacked), in a layer that sits where the sidebar's cards are
 function foldSummary(parent, t) {
-  foldCard(parent, [['open', rect(1302, 295, 602, 432)], ['stacked', stripRect(summaryRow('MD Notes'))]], [295, 432], [summaryRow('MD Notes').y, STACK_H], t, 1, FOLD, true);
-  foldCard(parent, [['open', rect(1302, 743, 602, 273)], ['stacked', stripRect(summaryRow('Discharge Tasks'))]], [743, 489], [summaryRow('Discharge Tasks').y, STACK_H], t, 2, FOLD, true);
+  foldCard(parent, ['open', rect(1302, 295, 602, 432)], CATEGORY.clinical.glow, [295, 432], [summaryRow('MD Notes').y, STACK_H], t, 1, FOLD, true);
+  foldCard(parent, ['open', rect(1302, 743, 602, 273)], CATEGORY.discharge.glow, [743, 489], [summaryRow('Discharge Tasks').y, STACK_H], t, 2, FOLD, true);
   ['Barriers', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
     rideUp(parent, ['stacked', stripRect(summaryRow(title))], 1248 + k * 240, summaryRow(title).y, t, 3 + k, FOLD);
   });
@@ -1085,8 +1092,8 @@ const UNFOLD = 0.6;
 // Discharge plan under it; the rows below them fade where they are
 tween(side, UNFOLD_AT, SETTLE, { opacity: 0 });
 const unfold = sideLayer(UNFOLD_AT, UNFOLD_AT + 0.08 + UNFOLD + 0.05);
-foldCard(unfold, [['nav', rect(1302, 295, 602, 489)], ['nav-stacked', stripRect(dischargeRow('Discharge Tasks'))]], [dischargeRow('Discharge Tasks').y, STACK_H], [295, 489], UNFOLD_AT + 0.08, 1, UNFOLD, false);
-foldCard(unfold, [['nav', rect(1302, 800, 602, 216)], ['nav-stacked', stripRect(dischargeRow('Discharge plan'))]], [dischargeRow('Discharge plan').y, STACK_H], [800, 216], UNFOLD_AT + 0.08, 2, UNFOLD, false);
+foldCard(unfold, ['nav', rect(1302, 295, 602, 489)], CATEGORY.discharge.glow, [dischargeRow('Discharge Tasks').y, STACK_H], [295, 489], UNFOLD_AT + 0.08, 1, UNFOLD, false);
+foldCard(unfold, ['nav', rect(1302, 800, 602, 216)], CATEGORY.discharge.glow, [dischargeRow('Discharge plan').y, STACK_H], [800, 216], UNFOLD_AT + 0.08, 2, UNFOLD, false);
 cue(UNFOLD_AT, (at) => sfx.swish(at, 0.1));
 show(UNFOLD_AT + 0.08 + UNFOLD, 'nav', 0);
 const strip = (shot, r) => crop(shot, rect(r.x, r.y, r.w, STRIDE), { parent: side, origin: [SIDE.x, SIDE.y] });
