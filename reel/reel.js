@@ -517,15 +517,17 @@ el(desktop, 'a wallpaper', {}, `<svg viewBox="0 0 1920 1080" width="1920" height
     <linearGradient id="wp-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9d4fb"/><stop offset=".45" stop-color="#4f86ea"/><stop offset="1" stop-color="#0d36ad"/></linearGradient>
     <linearGradient id="wp-b" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8c8fa"/><stop offset=".5" stop-color="#3a72e2"/><stop offset="1" stop-color="#0a2c97"/></linearGradient>
     <linearGradient id="wp-c" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0b2f9f"/><stop offset=".6" stop-color="#2e66dc"/><stop offset="1" stop-color="#cfe0fd"/></linearGradient>
-    <filter id="wp-soft"><feGaussianBlur stdDeviation="2"/></filter>
     <filter id="wp-shade" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="28"/></filter>
   </defs>
   <rect width="1920" height="1080" fill="url(#wp-sky)"/>
   <path d="M520 1080 C 640 760, 980 560, 1300 520 C 1560 490, 1760 600, 1920 760 L1920 1080 Z" fill="#06227a" opacity=".55" filter="url(#wp-shade)"/>
-  <path d="M600 1080 C 700 780, 960 560, 1280 470 C 1520 400, 1760 420, 1920 520 L1920 1080 Z" fill="url(#wp-c)" filter="url(#wp-soft)"/>
-  <path d="M760 760 C 900 520, 1160 330, 1440 300 C 1640 280, 1800 360, 1920 460 L1920 640 C 1760 520, 1560 480, 1360 520 C 1120 570, 920 680, 760 760 Z" fill="url(#wp-a)" filter="url(#wp-soft)"/>
-  <path d="M980 620 C 1100 380, 1340 180, 1600 150 C 1740 134, 1850 170, 1920 220 L1920 380 C 1800 300, 1640 280, 1480 320 C 1290 370, 1120 480, 980 620 Z" fill="url(#wp-b)" filter="url(#wp-soft)"/>
-  <path d="M1180 1080 C 1260 900, 1440 780, 1660 760 C 1780 750, 1870 770, 1920 790 L1920 1080 Z" fill="url(#wp-a)" opacity=".9" filter="url(#wp-soft)"/>
+  <path d="M600 1080 C 700 780, 960 560, 1280 470 C 1520 400, 1760 420, 1920 520 L1920 1080 Z" fill="url(#wp-c)"/>
+  <path d="M760 760 C 900 520, 1160 330, 1440 300 C 1640 280, 1800 360, 1920 460 L1920 640 C 1760 520, 1560 480, 1360 520 C 1120 570, 920 680, 760 760 Z" fill="url(#wp-a)"/>
+  <path d="M980 620 C 1100 380, 1340 180, 1600 150 C 1740 134, 1850 170, 1920 220 L1920 380 C 1800 300, 1640 280, 1480 320 C 1290 370, 1120 480, 980 620 Z" fill="url(#wp-b)"/>
+  <path d="M600 1080 C 700 780, 960 560, 1280 470 C 1520 400, 1760 420, 1920 520" fill="none" stroke="#dbe8ff" stroke-width="1.5" opacity=".3"/>
+  <path d="M760 760 C 900 520, 1160 330, 1440 300 C 1640 280, 1800 360, 1920 460" fill="none" stroke="#eef4ff" stroke-width="1.5" opacity=".4"/>
+  <path d="M980 620 C 1100 380, 1340 180, 1600 150 C 1740 134, 1850 170, 1920 220" fill="none" stroke="#eef4ff" stroke-width="1.5" opacity=".4"/>
+  <path d="M1180 1080 C 1260 900, 1440 780, 1660 760 C 1780 750, 1870 770, 1920 790 L1920 1080 Z" fill="url(#wp-a)" opacity=".9"/>
 </svg>`);
 const ICON = {
   pc: '<svg viewBox="0 0 48 48"><defs><linearGradient id="i-pc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fc4ff"/><stop offset="1" stop-color="#1767d6"/></linearGradient></defs><rect x="5" y="7" width="38" height="26" rx="2.5" fill="#2a3442"/><rect x="7" y="9" width="34" height="22" rx="1" fill="url(#i-pc)"/><path d="M20 33h8l1.5 6h-11z" fill="#9aa7b6"/><rect x="14" y="39" width="20" height="3" rx="1.5" fill="#c3ccd6"/></svg>',
@@ -631,11 +633,6 @@ fadeOut(cursor, 12.1, 0.2);
 // "15+ tasks" is the scene's number, so it lands huge in the middle of the frame, over the pile as
 // it grows (the designer's storyboard, docs/designer feedback). It punches in and holds while the tabs
 // keep giving up pieces under it.
-// The page softens right behind the words and fades back to sharp toward the edges, so the tab bar
-// and the clicks stay clear with no hard edge; the pieces stay crisp on top
-const statBlur = el(screen, 'a blur-pane stat-blur', { left: -40, top: 110, width: 2000, height: 660, zIndex: 4 });
-tween(statBlur, 6.4, 0.45, { opacity: [0, 1] });
-fadeOut(statBlur, 9.3, 0.4);
 const stat = el(el(overlay, 'a hl-wrap', { left: 60, top: 560, width: 1800 }), 'big-stat', {}, '<div class="kicker">Discharge:</div><div class="num"><b>15+</b> tasks</div>');
 tween(stat, 6.4, 0.45, { opacity: [0, 1], scale: [1.25, 1] }, 'back');
 tween(stat, 9.05, 0.25, { opacity: 0, scale: 0.96 });
