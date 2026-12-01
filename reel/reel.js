@@ -395,7 +395,8 @@ const R = (name) => manifest.rects[name];
 const center = (name) => [R(name).x + R(name).w / 2, R(name).y + R(name).h / 2];
 
 const camera = el(stage, 'camera', { zIndex: 10 });
-const screen = el(camera, 'a screen');
+const lens = el(camera, 'a', { left: 0, top: 0, width: 1920, height: 1080, transformOrigin: '0 0' }); // carries the camera's zoom (see camTo)
+const screen = el(lens, 'a screen');
 const shots = {};
 await Promise.all(Object.entries(manifest.shots).map(async ([name, file]) => {
   const img = new Image();
@@ -414,6 +415,21 @@ function camTo(t, dur, next, ease = 'inOut') {
   tween(camera, t, dur, { x: [camState.x, next.x], y: [camState.y, next.y], scale: [camState.s, next.s] }, ease);
   camState = next;
 }
+// The camera is one GPU layer (.camera, will-change), so its moves are smooth. A layer that scales itself
+// up is drawn at 1x and stretched, which blurs zoomed shots, so the zoom is drawn inside the layer
+// instead (on `lens`), at the largest scale of the current move (the current scale at rest), and the
+// layer itself only ever scales down, which keeps every detail. Chrome redraws the layer only when
+// that inner scale changes: as a zoom-in starts, and as a move ends.
+let cameraTracks = null;
+hooks.push((t) => {
+  cameraTracks ??= tracks.get(camera);
+  const scales = cameraTracks.get('scale');
+  const s = valueAt(scales, t);
+  const move = scales.find((seg) => t >= seg.t0 && t < seg.t1);
+  const k = move ? Math.max(move.a, move.b) : s;
+  camera.style.transform = `translate(${valueAt(cameraTracks.get('x'), t)}px, ${valueAt(cameraTracks.get('y'), t)}px) scale(${s / k})`;
+  lens.style.transform = `scale(${k})`;
+});
 // Puts page point (cx, cy) at the center of the frame, zoomed by s
 const cam = (t, dur, cx, cy, s, ease) => camTo(t, dur, { x: 960 - cx * s, y: 540 - cy * s, s }, ease);
 // Framings: the product full screen, or smaller under the headline band (Notion-style)
@@ -762,7 +778,7 @@ const ORB_CENTER = [1586, 343]; // the large glow's center in the capture, on th
 const ORBIT_R = 82.3; // from the small orb's place on its track
 const spinner = el(screen, 'a', { left: 0, top: 0, width: 1920, height: 1080, zIndex: 9 });
 tween(spinner, 26.05, 0.55, { x: [640, 0] }, 'out');
-el(spinner, 'a', { left: ORB_CENTER[0] - 126, top: 226, width: 252, height: 230, background: '#f6f6f6' });
+el(spinner, 'a', { left: ORB_CENTER[0] - 126, top: 226, width: 252, height: 230, background: '#f5f5f5' }); // the sidebar's background (styles.css .sidebar); the loading view has none of its own
 // the patch covers the capture's frozen glow until the finished sidebar takes over; only the orbs fade
 const orbs = el(spinner, 'a', { left: 0, top: 0 });
 el(orbs, 'a orb-img', { left: ORB_CENTER[0] - 62.2, top: ORB_CENTER[1] - 62.2, width: 124.4, height: 124.4 }, `<img src="${ORBITS}6e5bb048-68d1-40b1-a004-858d60cade3c.svg" alt="">`);
@@ -1028,7 +1044,8 @@ const STACK_TITLE_RISE = 11; // how much higher the tilted stack sets a card's t
 // `face` names a whole-card capture (manifest.cards) to show as its contents, for a card that runs
 // past the bottom of the page capture
 function foldCard(parent, [shot, r], glow, [y0, h0], [y1, h1], t, z, dur, intoStack, face) {
-  const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0', background: `radial-gradient(58% 120% at 84% 32%, ${glow}a8, #ffffff00 72%), #ffffff` });
+  const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0' });
+  el(box, 'fold-glow', { background: glow }); // the card's corner glow, drawn as the component draws it (styles.css .card:before)
   const contents = face ? el(box, 'a', { left: 0, top: 0, width: 602, height: manifest.cards[face].h }, cardImg(face)) : crop(shot, r, { parent: box, origin: [r.x, r.y] });
   const category = crop(shot, rect(r.x + 16, r.y + 18, 200, 24), { parent: box, origin: [r.x, r.y] });
   const title = crop(shot, rect(r.x + 16, r.y + 52, 250, 36), { parent: box, origin: [r.x, r.y] });
