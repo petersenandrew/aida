@@ -947,22 +947,23 @@ function blankCard(r, lines, z) {
     clipPath: cut ? 'inset(-30px -30px 0 -30px)' : 'none',
   });
   const canvas = document.createElement('canvas');
-  canvas.width = r.w * 2;
-  canvas.height = r.h * 2;
   Object.assign(canvas.style, { width: '100%', height: '100%', display: 'block' });
   node.append(canvas);
   const image = new Image();
   image.onload = () => {
+    const D = image.naturalWidth / 1920; // the capture's pixel scale
+    canvas.width = Math.round(r.w * D);
+    canvas.height = Math.round(r.h * D);
     const g = canvas.getContext('2d', { willReadFrequently: true });
-    g.drawImage(image, r.x * 2, r.y * 2, r.w * 2, r.h * 2, 0, 0, r.w * 2, r.h * 2);
+    g.drawImage(image, r.x * D, r.y * D, r.w * D, r.h * D, 0, 0, canvas.width, canvas.height);
     const px = g.getImageData(0, 0, canvas.width, canvas.height);
     const d = px.data;
     const W = canvas.width;
     for (const [from, to] of lines) {
       const [top, bottom] = lineSpan(r, from, to);
-      const y0 = (top - r.y) * 2;
-      const y1 = (bottom - r.y) * 2;
-      for (let x = (LINE_X - r.x) * 2; x < Math.min(W, (LINE_X - r.x + LINE_W) * 2); x++) {
+      const y0 = Math.round((top - r.y) * D);
+      const y1 = Math.round((bottom - r.y) * D);
+      for (let x = Math.round((LINE_X - r.x) * D); x < Math.min(W, Math.round((LINE_X - r.x + LINE_W) * D)); x++) {
         for (let y = y0 + 1; y < y1; y++) {
           const f = (y - y0) / (y1 - y0);
           for (let c = 0; c < 4; c++) d[(y * W + x) * 4 + c] = d[(y0 * W + x) * 4 + c] * (1 - f) + d[(y1 * W + x) * 4 + c] * f;

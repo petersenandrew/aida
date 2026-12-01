@@ -115,7 +115,7 @@ node reel/capture.mjs  # in a second terminal
 `capture.mjs` drives a headless Chrome through Anne's chart: the EHR tabs, AiDA opening (it holds the
 first compose request back a moment to catch the loading state), Stack, switching to Navigators ›
 Discharge, a source link, Pin on the Discharge Tasks card, and each card on its own for Scene 08. It saves each
-state as a 2x WebP in `shots/`, and records in `shots/shots.json` where the elements the reel points
+state as a 3x WebP in `shots/` (sharp up to the deepest zoom, 2.6x in Scene 05), and records in `shots/shots.json` where the elements the reel points
 at are, so the cursor, crops and magnifiers land on them. It hides the demo-only toolbar controls and
 resets the demo before and after, so the database ends as it started. Set `CHROME` if Chrome isn't at
 its default Windows path.

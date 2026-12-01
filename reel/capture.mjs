@@ -5,7 +5,7 @@
 //
 // It drives a headless Chrome through Anne Brooks's chart: the EHR tabs, AiDA opening and finding the
 // care stage, Stack, a tab change, a source link, the stage moving to Ready, and Pin on the discharge
-// card. Each state is saved as a 2x WebP in reel/shots/, and shots.json records where the elements the
+// card. Each state is saved as a 3x WebP (sharp up to the reel's deepest zoom, 2.6x in Scene 05) in reel/shots/, and shots.json records where the elements the
 // reel points at are (in 1920×1080 page pixels), so its cursor, crops and magnifiers land on them. It
 // resets the demo before and after, so the database ends as it started. Set CHROME to use another
 // Chrome or Edge binary.
@@ -148,7 +148,7 @@ const scrollCards = (top) => call(`(top) => { const root = (${aida})(); const sc
 
 // ---------- The capture ----------
 
-await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 2, mobile: false });
+await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 3, mobile: false });
 await send('Runtime.enable');
 await send('Page.enable');
 await send('Page.navigate', { url: APP });
