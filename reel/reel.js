@@ -968,9 +968,9 @@ SPREAD.forEach(([name, dx, dy, s, z, tilt], i) => {
 // The spread holds still (a slow zoom makes the edges step a pixel at a time), then back to the EHR
 tween(genui, 55.4, 0.5, { opacity: [1, 0] });
 
-// Scene 09 (56–62.5): switching tasks changes what AiDA shows. The nurse stacks the sidebar (its real
-// Stack view, every card a row), then goes from Summary to Navigators › Discharge, and the set of cards
-// regenerates around the new task, as the app does: MD Notes, Discharge Tasks, Vitals, Labs and Safety
+// Scene 09 (56–62.5): switching tasks changes what AiDA shows. The nurse goes from Summary to
+// Navigators › Discharge and the sidebar does what the app does on a new tab: it folds into its stack
+// view (every card a row), swaps the cards for the new tab's, and opens flat again. The set: MD Notes, Discharge Tasks, Vitals, Labs and Safety
 // Alerts slide out, Barriers (in both) stays, and Discharge checklist, Discharge plan, Equipment,
 // Follow-up and Treatment progress slide in. The rows come from the two stack-view captures
 // (manifest.stacks), with the app's own titles.
@@ -980,53 +980,55 @@ const stackRow = (view) => (title) => manifest.stacks[view].find(([name]) => nam
 const [summaryRow, dischargeRow] = [stackRow('summary'), stackRow('discharge')];
 // The EHR's page softens below its tab rows, so the clicks and the sidebar read
 blurOver(56.4, 62.0, rect(222, 192, 1064, 888));
-// Stack, then Navigators, then its Discharge page
-const STACK_BUTTON = [1800, 1050];
-fadeIn(cursor, 56.4, 0.2);
-cursorTo(56.4, [1500, 760], 0);
-cursorTo(56.5, STACK_BUTTON, 0.45);
-clickAt(56.95);
-show(57.0, 'stacked', 0.25);
-cursorTo(57.15, center('open-tab:Navigators'), 0.45);
-clickAt(57.65);
-show(57.7, 'nav-0', 0.12);
-cursorTo(57.85, center('subtab:Discharge'), 0.4);
-clickAt(58.35);
-show(58.4, 'nav-stacked', 0.1);
-fadeOut(cursor, 58.65, 0.2);
-// While the Navigators page loads, the sidebar still shows the Summary stack (the capture's sidebar is
-// half regenerated there); on the Discharge page the rows re-sort over the new capture
-const summaryStack = crop('stacked', rect(1286, 225, 634, 791), { z: 10 });
-tween(summaryStack, 57.7, 0.01, { opacity: [0, 1] });
-fadeOut(summaryStack, 58.4, 0);
-const side = el(screen, 'a clip', { left: SIDE.x, top: SIDE.y, width: SIDE.w, height: SIDE.h, zIndex: 10, background: '#f5f5f5' });
+// Navigators, then its Discharge page
+fadeIn(cursor, 56.5, 0.2);
+cursorTo(56.5, [900, 330], 0);
+cursorTo(56.6, center('open-tab:Navigators'), 0.45);
+clickAt(57.1);
+show(57.15, 'nav-0', 0.12);
+cursorTo(57.3, center('subtab:Discharge'), 0.4);
+clickAt(57.8);
+show(57.85, 'nav-stacked', 0.1);
+fadeOut(cursor, 58.1, 0.2);
+// While the Navigators page loads, the sidebar still shows the Summary cards (the capture's sidebar is
+// half regenerated there). On the Discharge page it folds into the stack, the rows swap, and it opens
+// flat again on the Discharge cards.
+const SIDEBAR_BODY = rect(1286, 225, 634, 791);
+const summaryFlat = crop('open', SIDEBAR_BODY, { z: 9 });
+tween(summaryFlat, 57.15, 0.01, { opacity: [0, 1] });
+fadeOut(summaryFlat, 58.25, 0);
+const summaryStack = crop('stacked', SIDEBAR_BODY, { z: 10 });
+tween(summaryStack, 57.9, 0.3, { opacity: [0, 1] });
+fadeOut(summaryStack, 58.25, 0);
+const side = el(screen, 'a clip', { left: SIDE.x, top: SIDE.y, width: SIDE.w, height: SIDE.h, zIndex: 11, background: '#f5f5f5' });
 hide(side);
-tween(side, 58.4, 0.01, { opacity: [0, 1] });
-fadeOut(side, 62.25, 0.3);
+tween(side, 58.25, 0.01, { opacity: [0, 1] });
+fadeOut(side, 59.9, 0.35);
+show(59.9, 'nav', 0.35);
 const strip = (shot, r) => crop(shot, rect(r.x, r.y, r.w, STRIDE), { parent: side, origin: [SIDE.x, SIDE.y] });
 const show1 = (node, t) => tween(node, t, 0.01, { opacity: [0, 1] });
-// Out: the Summary rows that don't belong to discharge
+// Out: the Summary rows that aren't on the Discharge page
 ['MD Notes', 'Discharge Tasks', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
   const row = strip('stacked', summaryRow(title));
-  show1(row, 58.4);
-  tween(row, 58.45 + k * 0.07, 0.4, { x: 700, opacity: 0 }, 'in');
+  show1(row, 58.25);
+  tween(row, 58.35 + k * 0.07, 0.4, { x: 700, opacity: 0 }, 'in');
 });
 // Kept: Barriers, in both, stays where it is
-show1(strip('stacked', summaryRow('Barriers')), 58.4);
+show1(strip('stacked', summaryRow('Barriers')), 58.25);
 // In: the discharge rows
 ['Discharge checklist', 'Discharge plan', 'Equipment', 'Follow-up', 'Treatment progress'].forEach((title, k) => {
   const row = strip('nav-stacked', dischargeRow(title));
   hide(row);
-  tween(row, 59.0 + k * 0.1, 0.45, { opacity: [0, 1], x: [700, 0] }, 'out');
+  tween(row, 58.9 + k * 0.1, 0.45, { opacity: [0, 1], x: [700, 0] }, 'out');
 });
-cue(58.45, (at) => sfx.swish(at, 0.12));
-cue(59.0, (at) => sfx.swish(at, 0.12));
+cue(58.35, (at) => sfx.swish(at, 0.12));
+cue(58.9, (at) => sfx.swish(at, 0.12));
 // The pill at the top of the sidebar turns to Navigators · Discharge with the tab
-const label = crop('nav-stacked', rect(1294, 228, 300, 52), { z: 11, className: 'lift-left' });
-tween(label, 58.45, 0.01, { opacity: [0, 1] });
-tween(label, 58.45, 0.25, { scale: [1, 1.08] }, 'out');
-tween(label, 58.7, 0.4, { scale: 1 }, 'out');
-fadeOut(label, 59.15, 0);
+const label = crop('nav-stacked', rect(1294, 228, 300, 52), { z: 12, className: 'lift-left' });
+tween(label, 58.25, 0.01, { opacity: [0, 1] });
+tween(label, 58.25, 0.25, { scale: [1, 1.08] }, 'out');
+tween(label, 58.5, 0.4, { scale: 1 }, 'out');
+fadeOut(label, 58.95, 0);
 headline(56.3, 62.25, 'Adapts as you <b>switch tasks</b>.');
 
 // Scene 10 (62.5–68.5): a source link opens the record it came from
