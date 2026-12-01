@@ -717,8 +717,8 @@ show(26.6, 'loading', 0.25);
 // AiDA's loading animation, as the component draws it (styles.css .loading-orbits): a large glow
 // fixed at the center of the loading view, and a small glow orbiting it once every 3.8 s. The capture
 // froze it mid-orbit, so it is redrawn over that still from the component's own images, and plays the
-// whole time the loading view is on screen. It rides the sliding sidebar in, and the cards cover it
-// when they land in Scene 06.
+// whole time the loading view is on screen. It rides the sliding sidebar in, and fades out as the
+// cards drop in in Scene 06.
 const ORBITS = '/sidebar/component/assets/';
 const ORB_CENTER = [1586, 343]; // the large glow's center in the capture, on the sidebar's center line
 const ORBIT_R = 82.3; // from the small orb's place on its track
@@ -728,12 +728,26 @@ el(spinner, 'a', { left: ORB_CENTER[0] - 126, top: 226, width: 252, height: 230,
 el(spinner, 'a orb-img', { left: ORB_CENTER[0] - 62.2, top: ORB_CENTER[1] - 62.2, width: 124.4, height: 124.4 }, `<img src="${ORBITS}6e5bb048-68d1-40b1-a004-858d60cade3c.svg" alt="">`);
 const smallOrb = el(spinner, 'a orb-img', { left: 0, top: 0, width: 76.8, height: 76.8 }, `<img src="${ORBITS}e6144c30-3a00-409f-9946-b7c60fd3c269.svg" alt="">`);
 hooks.push((t) => {
-  const on = t >= 26.05 && t < 37.9;
+  const on = t >= 26.05 && t < 36.4;
   spinner.style.visibility = on ? '' : 'hidden';
   if (!on) return;
   const angle = ((45 + ((t - 26.05) / 3.8) * 360) * Math.PI) / 180;
   smallOrb.style.transform = `translate(${ORB_CENTER[0] + Math.cos(angle) * ORBIT_R - 38.4}px, ${ORB_CENTER[1] + Math.sin(angle) * ORBIT_R - 38.4}px)`;
 });
+tween(spinner, 36.1, 0.25, { opacity: [1, 0] });
+// The header has its finished layout from the start: the patient's name, the MRN, and the four stage
+// dots where they end up. Only the stage reads "Identifying care stage" (the loading view's words)
+// until AiDA finds it in Scene 05. It rides the sliding sidebar in with the spinner.
+const HEADER = R('aida-header');
+const header = el(screen, 'a', { left: 0, top: 0, width: 1920, height: 1080, zIndex: 12 });
+hide(header);
+tween(header, 26.05, 0.01, { opacity: [0, 1] });
+tween(header, 26.05, 0.55, { x: [640, 0] }, 'out');
+const headerFace = crop('open', HEADER, { parent: header, z: 1 });
+tween(headerFace, 0, 0, { opacity: [1, 1] });
+// the loading view's label, lowered 6.5 px onto the line where the finished header sets the stage
+const findingStage = crop('loading', rect(1766, 135, 144, 22), { parent: header, origin: [0, -6.5], z: 2 });
+tween(findingStage, 0, 0, { opacity: [1, 1] });
 fadeOut(slideIn, 26.85, 0);
 fadeOut(cursor, 26.2, 0.2);
 cam(26.6, 1.0, ...FULL.slice(0, 2), 0.9);
@@ -755,10 +769,13 @@ fadeIn(bandFade, 31.0, 0.5);
 fadeOut(bandFade, 34.2, 0.5);
 const DOTS = R('stage-dots');
 const DOT_X = (i) => DOTS.x + 4 + i * 12; // the four dots' centers, 12 px apart
-// The dots' centers: on the loading view, and lower in the finished header (measured from the captures)
-const DOTS_Y_LOADING = 168.75;
-const DOTS_Y_OPEN = 181.75;
-const scan = [0, 1, 2, 3].map((i) => el(screen, 'a scan-dot', { left: DOT_X(i) - 4, top: DOTS_Y_LOADING - 4, zIndex: 9 }));
+const DOTS_Y = 181.75; // their center line in the finished header (measured from the capture)
+// The capture's own (already filled) dots stay under a white patch until the drawn ones match them
+const dotPatch = el(header, 'a', { left: DOTS.x - 4, top: DOTS.y - 4, width: DOTS.w + 8, height: DOTS.h + 8, zIndex: 3, background: '#fff' });
+fadeOut(dotPatch, 34.0, 0);
+const stageDots = el(header, 'a', { left: 0, top: 0, zIndex: 4 });
+fadeOut(stageDots, 34.0, 0);
+const scan = [0, 1, 2, 3].map((i) => el(header, 'a scan-dot', { left: DOT_X(i) - 4, top: DOTS_Y - 4, zIndex: 5 }));
 const shimmer = el(screen, 'a shimmer', { left: 1500, top: 455, width: 230, height: 36, zIndex: 9 }, '<i></i>');
 hooks.push((t) => {
   const on = t >= 31.1 && t < 32.6;
@@ -766,44 +783,31 @@ hooks.push((t) => {
   shimmer.style.opacity = on ? 1 : 0;
   shimmer.firstChild.style.transform = `translateX(${(((t - 31.1) / 0.9) % 1) * 360 - 120}px)`;
 });
-// The stage is found: the header turns to Planning, and the camera pushes in on the dots
-const HEADER = R('aida-header');
-const header = crop('open', HEADER, { z: 12 });
-fadeIn(header, 32.55, 0.25);
+// The stage is found: the label turns to Planning, the dots fill 1, 2, 3 in order, and the camera
+// pushes in on them
+fadeOut(findingStage, 32.55, 0.25);
 cue(32.55, (at) => sfx.pop(at, 880, 0.12));
 cam(32.65, 0.7, 1684, 174, 2.6);
-// The four dots are drawn over the header: they ride down with it from where the loading view had
-// them, then fill 1, 2, 3 in order. The capture's own (already filled) dots stay under a white patch
-// until the drawn ones match them, then the drawn ones go.
-const dotPatch = el(screen, 'a', { left: DOTS.x - 4, top: DOTS.y - 4, width: DOTS.w + 8, height: DOTS.h + 8, zIndex: 13, background: '#fff' });
-hide(dotPatch);
-tween(dotPatch, 32.55, 0.01, { opacity: [0, 1] });
-fadeOut(dotPatch, 34.0, 0);
-const stageDots = el(screen, 'a', { left: 0, top: 0, zIndex: 14 });
-hide(stageDots);
-tween(stageDots, 32.55, 0.01, { opacity: [0, 1] });
-tween(stageDots, 32.55, 0.3, { y: [DOTS_Y_LOADING - DOTS_Y_OPEN, 0] }, 'inOut');
-fadeOut(stageDots, 34.0, 0);
 const DOT_FILL = '#7101bb';
 const LINK_FILL = '#5f168a';
 [0, 1, 2].forEach((i) => {
-  el(stageDots, 'a stage-link', { left: DOT_X(i) + 3, top: DOTS_Y_OPEN - 1, width: 6 });
+  el(stageDots, 'a stage-link', { left: DOT_X(i) + 3, top: DOTS_Y - 1, width: 6 });
   if (i > 1) return;
-  const fill = el(stageDots, 'a stage-link', { left: DOT_X(i) + 3, top: DOTS_Y_OPEN - 1, width: 6, background: LINK_FILL });
+  const fill = el(stageDots, 'a stage-link', { left: DOT_X(i) + 3, top: DOTS_Y - 1, width: 6, background: LINK_FILL });
   hide(fill);
   fadeIn(fill, 33.1 + i * 0.25, 0.15);
 });
 [0, 1, 2, 3].forEach((i) => {
-  el(stageDots, 'a stage-dot', { left: DOT_X(i) - 4, top: DOTS_Y_OPEN - 4 });
+  el(stageDots, 'a stage-dot', { left: DOT_X(i) - 4, top: DOTS_Y - 4 });
   if (i > 2) return;
   const at = 32.95 + i * 0.25;
-  const fill = el(stageDots, 'a stage-dot', { left: DOT_X(i) - 4, top: DOTS_Y_OPEN - 4, background: DOT_FILL });
+  const fill = el(stageDots, 'a stage-dot', { left: DOT_X(i) - 4, top: DOTS_Y - 4, background: DOT_FILL });
   hide(fill);
   tween(fill, at, 0.08, { opacity: [0, 1] });
   tween(fill, at, 0.3, { scale: [1.6, 1] }, 'back');
   cue(at, (a) => sfx.pop(a, 900 + i * 140, 0.07));
 });
-const ring = el(screen, 'a dot-ring', { left: DOT_X(2) - 9, top: DOTS_Y_OPEN - 9, zIndex: 15 });
+const ring = el(screen, 'a dot-ring', { left: DOT_X(2) - 9, top: DOTS_Y - 9, zIndex: 15 });
 hide(ring);
 for (const t of [33.5, 33.9]) tween(ring, t, 0.45, { opacity: [1, 0], scale: [0.8, 2.2] }, 'out');
 cam(34.0, 0.7, ...BAND);
@@ -872,6 +876,7 @@ const CARD_LINES = [
 ];
 const LINE_X = 1308; // from just inside the cards' left edge, so the task checkboxes are included
 const LINE_W = 590;
+const LINE_PAD = 9; // clear of the task checkboxes' circles, so painting a line out leaves no trace of them
 function blankCard(r, lines, z) {
   const node = el(screen, 'a', { left: r.x, top: r.y, width: r.w, height: r.h, zIndex: z });
   const canvas = document.createElement('canvas');
@@ -887,8 +892,8 @@ function blankCard(r, lines, z) {
     const d = px.data;
     const W = canvas.width;
     for (const [from, to] of lines) {
-      const y0 = (from - 4 - r.y) * 2;
-      const y1 = (to + 4 - r.y) * 2;
+      const y0 = (from - LINE_PAD - r.y) * 2;
+      const y1 = (to + LINE_PAD - r.y) * 2;
       for (let x = (LINE_X - r.x) * 2; x < Math.min(W, (LINE_X - r.x + LINE_W) * 2); x++) {
         for (let y = y0 + 1; y < y1; y++) {
           const f = (y - y0) / (y1 - y0);
@@ -916,7 +921,7 @@ CARD_LINES.forEach(([, r, lines], i) => {
   fadeOut(card, WRITTEN + 0.05, 0);
   cue(t, (at) => sfx.pop(at, 760 + i * 120, 0.08));
   lines.forEach(([from, to]) => {
-    const line = crop('open', rect(LINE_X, from - 4, LINE_W, to - from + 9), { z: 11 });
+    const line = crop('open', rect(LINE_X, from - LINE_PAD, LINE_W, to - from + LINE_PAD * 2 + 1), { z: 11 });
     tween(line, 0, 0, { opacity: [1, 1] });
     fadeOut(line, WRITTEN + 0.05, 0);
     // the line rides with its card as the card pops in
@@ -1309,34 +1314,70 @@ hooks.push((t) => {
   callList.style.transform = `translateY(${(1 - p) * (newest.node.offsetHeight + 14)}px)`;
   newest.node.style.opacity = p;
 });
-// The discharge card is right there in AiDA, second, under MD Notes
+// The discharge card is in AiDA, second, under MD Notes, mostly below the fold. As Jamie asks, the
+// nurse scrolls the sidebar down to it, as if looking for the answer. The list scrolls in a layer over
+// the sidebar's cards: MD Notes from the call capture, and the whole Discharge Tasks card (its top from
+// the call capture, the rest from the full card's capture, card-tasks).
 const CALL_CARD = R('call-card');
-fadeIn(cursor, 76.1, 0.2);
-cursorTo(76.1, [1500, 760], 0);
-cursorTo(76.2, [1810, 900], 0.4);
-highlight(76.3, 78.9, rect(CALL_CARD.x, CALL_CARD.y, CALL_CARD.w, 1016 - CALL_CARD.y), 4);
-// As the nurse names what's still open, each of those tasks lights up on the card
-[[1322, 908, 362], [1322, 949, 276], [1322, 990, 324]].forEach(([x, y, w], i) => highlight(79.35 + i * 0.45, 82.45, rect(x, y, w, 30), 4));
-// Asked to keep an eye on them, the nurse pins the card: its menu, then Pin
-cursorTo(82.2, center('call-menu'), 0.45);
-clickAt(82.7);
-show(82.75, 'call-menu', 0.15);
-cursorTo(82.85, center('call-pin'), 0.25);
-clickAt(83.15);
-fadeOut(cursor, 83.4, 0.2);
-// It moves up to the top, and MD Notes makes room below it
-show(83.2, 'call-pinned', 0);
+const CALL_SCROLL = 230; // far enough that the whole card is in view
 const LIST = rect(1286, 285, 634, 735);
 const list = el(screen, 'a clip list-cover', { left: LIST.x, top: LIST.y, width: LIST.w, height: LIST.h, zIndex: 9 });
 hide(list);
-tween(list, 83.2, 0.01, { opacity: [0, 1] });
+tween(list, 74.8, 0.01, { opacity: [0, 1] });
 fadeOut(list, 83.95, 0);
-const PINNED = R('pinned-card');
 const OTHER = R('call-other');
 const other = crop('call-0', OTHER, { parent: list, origin: [LIST.x, LIST.y] });
-tween(other, 83.2, 0.6, { opacity: [1, 1], y: [0, R('pinned-other').y - OTHER.y] }, 'inOut');
+tween(other, 0, 0, { opacity: [1, 1] });
+const tasksCard = el(list, 'a task-card', { left: CALL_CARD.x - LIST.x, top: CALL_CARD.y - LIST.y, width: CALL_CARD.w, height: CALL_CARD.h }, cardImg('tasks'));
+const tasksTop = crop('call-0', rect(CALL_CARD.x, CALL_CARD.y, CALL_CARD.w, 1008 - CALL_CARD.y), { parent: tasksCard, origin: [CALL_CARD.x, CALL_CARD.y] });
+tween(tasksTop, 0, 0, { opacity: [1, 1] });
+// two turns of the wheel, a beat apart
+for (const node of [other, tasksCard]) {
+  tween(node, 74.8, 0.45, { y: [0, -110] }, 'inOut');
+  tween(node, 75.45, 0.5, { y: -CALL_SCROLL }, 'inOut');
+}
+const scrolled = (r) => rect(r.x, r.y - CALL_SCROLL, r.w, r.h);
+fadeIn(cursor, 74.3, 0.2);
+cursorTo(74.3, [1500, 760], 0);
+cursorTo(74.35, [1640, 640], 0.4);
+// Found it: the card lights up
+cursorTo(76.1, [1810, 680], 0.4);
+highlight(76.1, 78.9, scrolled(CALL_CARD), 4);
+// As the nurse names what's still open, each of those tasks gets circled on the card
+function circleAround(t, out, r) {
+  const [w, h] = [r.w + 36, r.h + 22];
+  const N = 56;
+  const points = Array.from({ length: N + 1 }, (_, k) => {
+    // a little more than one turn, starting top left, drifting inward so the ends don't meet
+    const a = Math.PI * 1.1 + (k / N) * Math.PI * 2.12;
+    const shrink = 1 - 0.07 * (k / N);
+    return `${(w / 2 + Math.cos(a) * (w / 2 - 3) * shrink).toFixed(1)},${(h / 2 + Math.sin(a) * (h / 2 - 3) * shrink + (k / N) * 2).toFixed(1)}`;
+  });
+  const node = el(screen, 'a hand-circle', { left: r.x - 18, top: r.y - 11, width: w, height: h, zIndex: 15 }, `<svg width="${w}" height="${h}"><path pathLength="1" d="M${points.join(' L')}"/></svg>`);
+  const path = node.querySelector('path');
+  hide(node); // a round cap draws a dot even at zero length, so it stays hidden until it draws
+  tween(node, t, 0.01, { opacity: [0, 1] });
+  hooks.push((now) => { path.style.strokeDashoffset = 1 - EASE.inOut(Math.min(1, Math.max(0, (now - t) / 0.4))); });
+  fadeOut(node, out - 0.3, 0.3);
+  cue(t, (at) => sfx.tick(at));
+}
+[[1322, 908, 362], [1322, 949, 276], [1322, 990, 324]].forEach(([x, y, w], i) => circleAround(79.35 + i * 0.45, 82.45, scrolled(rect(x, y, w, 30))));
+// Asked to keep an eye on them, the nurse pins the card: its menu, then Pin
+const MENU = rect(1690, 745, 214, 135); // the card's menu, open, in the menu capture
+const menu = crop('call-menu', MENU, { parent: tasksCard, origin: [CALL_CARD.x, CALL_CARD.y], z: 7 });
+cursorTo(82.2, [center('call-menu')[0], center('call-menu')[1] - CALL_SCROLL], 0.45);
+clickAt(82.7);
+fadeIn(menu, 82.75, 0.15);
+cursorTo(82.85, [center('call-pin')[0], center('call-pin')[1] - CALL_SCROLL], 0.25);
+clickAt(83.15);
+fadeOut(cursor, 83.4, 0.2);
+// It pops up to the top, and MD Notes makes room below it
+show(83.2, 'call-pinned', 0);
+fadeOut(tasksCard, 83.2, 0);
+const PINNED = R('pinned-card');
+tween(other, 83.2, 0.6, { y: R('pinned-other').y - OTHER.y }, 'inOut');
 const moving = crop('call-pinned', PINNED, { parent: list, origin: [LIST.x, LIST.y], className: 'lifted' });
-tween(moving, 83.2, 0.65, { opacity: [1, 1], y: [CALL_CARD.y - PINNED.y, 0] }, 'inOut');
+tween(moving, 83.2, 0.65, { opacity: [1, 1], y: [CALL_CARD.y - CALL_SCROLL - PINNED.y, 0] }, 'inOut');
 tween(moving, 83.2, 0.3, { scale: [1, 1.03] }, 'out');
 tween(moving, 83.5, 0.35, { scale: 1 }, 'inOut');
 cue(83.2, (at) => sfx.swish(at, 0.12));
