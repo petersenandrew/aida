@@ -12,8 +12,10 @@
 // ---------- Timeline ----------
 
 const DURATION = 90;
+// The teaser plays before the story, from START to 0, so every scene keeps its time
+const START = -3.5;
 // Where each scene starts (spec timing table), for ← and →
-const SCENES = [0, 6, 15, 24, 31, 35, 40, 45, 56, 61, 67, 80, 83];
+const SCENES = [START, 0, 6, 15, 24, 31, 35, 40, 45, 56, 61, 67, 80, 83];
 
 const tracks = new Map(); // element → property → segments, in time order
 const hooks = []; // called every frame with t
@@ -458,8 +460,8 @@ const CENTER = [960, 540];
 // The one headline component every scene uses: one short line, sentence case, with the key phrase
 // in <b> (AiDA purple), and an optional smaller subline. It slides up and fades in, holds, and fades
 // out. `at` is its center on the frame.
-function headline(t, out, html, { at = TOP, sub = '', size = 64 } = {}) {
-  const wrap = el(overlay, 'a hl-wrap', { left: at[0] - 900, top: at[1], width: 1800 });
+function headline(t, out, html, { at = TOP, sub = '', size = 64, layer = overlay } = {}) {
+  const wrap = el(layer, 'a hl-wrap', { left: at[0] - 900, top: at[1], width: 1800 });
   const node = el(wrap, 'headline', {}, `<div class="hl" style="font-size:${size}px">${html}</div>${sub ? `<div class="sub">${sub}</div>` : ''}`);
   tween(node, t, 0.38, { opacity: [0, 1], y: [28, 0] }, 'back');
   tween(node, out - 0.25, 0.25, { opacity: 0 });
@@ -479,6 +481,26 @@ function caption(t, out, text, { x = 960 } = {}) {
   tween(node, t, 0.2, { opacity: [0, 1], y: [10, 0] });
   fadeOut(node, out - 0.2, 0.2);
 }
+
+// ---------- Teaser (−3.5–0 s): the solution first ----------
+
+// Before the story, AiDA's sidebar with its cards floats up on a clean backdrop under the value line,
+// answering "what is it?" first. It sits above the opening black, and fades back into it at 0.
+const teaser = el(stage, 'a teaser', { zIndex: 80 });
+tween(teaser, START, 0.35, { opacity: [0, 1] });
+tween(teaser, -0.35, 0.35, { opacity: 0 });
+el(teaser, 'blob', { left: 1100, top: -300, width: 1100, height: 1100, background: 'radial-gradient(circle, #e2c4ff, #e2c4ff00 70%)' });
+el(teaser, 'blob', { left: -300, top: 500, width: 1000, height: 1000, background: 'radial-gradient(circle, #cfe1ff, #cfe1ff00 70%)' });
+const TEASER_PANEL = rect(1286, 112, 634, 968);
+const TEASER_S = 0.8;
+const teaserPanel = el(teaser, 'a teaser-panel', {
+  left: 960 - TEASER_PANEL.w / 2, top: 250, width: TEASER_PANEL.w, height: TEASER_PANEL.h,
+  backgroundImage: `url(./shots/${manifest.shots.open})`, backgroundPosition: `${-TEASER_PANEL.x}px ${-TEASER_PANEL.y}px`,
+});
+tween(teaserPanel, -3.3, 0.8, { opacity: [0, 1], y: [60, 0], scale: [TEASER_S * 0.94, TEASER_S] }, 'out');
+tween(teaserPanel, -2.5, 2.3, { scale: TEASER_S * 1.04 }, 'linear');
+headline(-3.2, -0.1, 'The right patient information, <b>right where nurses work</b>.', { layer: el(teaser, 'layer') });
+cue(-3.3, (at) => sfx.chime(at, 0.06));
 
 // ---------- Act 1. A nurse's everyday workflow ----------
 
@@ -1080,7 +1102,8 @@ hooks.push((t) => {
 
 // ---------- Playback ----------
 
-let now = Math.min(DURATION, Math.max(0, Number(new URLSearchParams(location.search).get('t')) || 0));
+const startAt = new URLSearchParams(location.search).get('t');
+let now = Math.min(DURATION, Math.max(START, startAt === null ? START : Number(startAt) || 0));
 let playing = false;
 let lastFrame = performance.now();
 let scheduledTo = now;
@@ -1091,10 +1114,10 @@ function fit() {
   stage.style.transform = `translate(${(innerWidth - 1920 * scale) / 2}px, ${(innerHeight - 1080 * scale) / 2}px) scale(${scale})`;
 }
 function updateHint() {
-  const scene = SCENES.findLastIndex((t) => t <= now) + 1;
+  const scene = SCENES.findLastIndex((t) => t <= now);
   hint.textContent = now >= DURATION
     ? 'End · R to replay'
-    : `Scene ${String(scene).padStart(2, '0')} · ${now.toFixed(1)} s · Space to ${now > 0 ? 'resume' : 'play'} · ← → scenes · C voiceover captions ${showCaptions ? 'on' : 'off'} · R to restart`;
+    : `${scene ? `Scene ${String(scene).padStart(2, '0')}` : 'Teaser'} · ${now.toFixed(1)} s · Space to ${now > START ? 'resume' : 'play'} · ← → scenes · C voiceover captions ${showCaptions ? 'on' : 'off'} · R to restart`;
   hint.classList.toggle('hidden', playing);
   document.body.classList.toggle('recording', playing);
 }
@@ -1110,14 +1133,14 @@ function scheduleAudio() {
   scheduledTo = horizon;
 }
 function seek(t) {
-  now = Math.min(DURATION, Math.max(0, t));
+  now = Math.min(DURATION, Math.max(START, t));
   scheduledTo = now;
   newBus();
   render(now);
   updateHint();
 }
 function play() {
-  if (now >= DURATION) seek(0);
+  if (now >= DURATION) seek(START);
   startAudio();
   void ctx.resume();
   playing = true;
@@ -1148,7 +1171,7 @@ addEventListener('keydown', (event) => {
     if (playing) pause();
     else play();
   } else if (event.key === 'r' || event.key === 'R') {
-    seek(0);
+    seek(START);
   } else if (event.key === 'c' || event.key === 'C') {
     showCaptions = !showCaptions;
     render(now);
@@ -1156,7 +1179,7 @@ addEventListener('keydown', (event) => {
   } else if (event.key === 'ArrowRight') {
     seek(SCENES.find((t) => t > now + 0.05) ?? DURATION);
   } else if (event.key === 'ArrowLeft') {
-    seek(SCENES.findLast((t) => t < now - 0.5) ?? 0);
+    seek(SCENES.findLast((t) => t < now - 0.5) ?? START);
   }
 });
 addEventListener('resize', fit);

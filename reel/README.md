@@ -10,6 +10,7 @@ detail is the demo's fictional data.
 
 | Scene | Time | On screen | Voiceover |
 | --- | --- | --- | --- |
+| Teaser | −3.5–0 s | Before the story, the solution first: AiDA's sidebar with its cards floats up on a clean backdrop. *The right patient information, right where nurses work.* | — |
 | 01 Desktop opening | 0–6 s | A desktop; the nurse opens the EHR from the taskbar. *Where nurses spend hours every shift.* | Nurse |
 | 02 Information overload | 6–15 s | Tab after tab, pieces of the chart pile up. *Discharge: 15+ tasks.* · *Scattered across every tab.* | Nurse |
 | 03 What if? | 15–24 s | On white with soft glows in the cards' colors that drift the whole time and slowly blend from blue to pink to purple, "What if" stays and three questions swap in | — |
@@ -23,6 +24,9 @@ detail is the demo's fictional data.
 | 11 Phone call | 67–80 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The Discharge Tasks card is second in AiDA, under MD Notes; asked to keep an eye on it, the nurse pins it and it moves to the top. *Pin what matters.* | Nurse |
 | 12 Thanks, AiDA | 80–83 s | The AiDA mark bounces. Caption *Thanks, AiDA!* | Nurse |
 | 13 Logo reveal | 83–90 s | The designer's end logo animation (`docs/logo animation`): the purple A wipes in, the i pops, one sweep reveals the D and turns the i purple, a highlight crosses the A, then the wordmark and the tagline in two beats, held about 2 s. | AiDA, Nurse |
+
+The teaser plays before 0 on the timeline, so every scene keeps the time listed here; playback
+starts at −3.5 s, and the recording runs 3.5 s longer than the last scene's end.
 
 Scenes 05–07 share one headline position and animation. Every headline holds at least 1.5 s, or 0.3 s
 a word; `headline()` warns in the console if one doesn't.
