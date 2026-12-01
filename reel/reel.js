@@ -890,19 +890,25 @@ const [summaryRow, dischargeRow] = [stackRow('summary'), stackRow('discharge')];
 // stack. At the end it fades into the stacked capture (the normal stack card view). Unfolding is the
 // same in reverse: from the stack it fades into tilted cards that flatten and open to full size.
 const TILT = -20;
-// The card's text fades out completely as it tilts back into the stack, finishing before the card is
-// folded, so nothing vanishes at the end; the stack's own text then fades in. It comes back the same
-// way as it flattens.
-const FACE_IN_STACK = 0;
-function foldCard(parent, [shot, r], [y0, h0, tilt0], [y1, h1, tilt1], t, z, dur) {
+// Each folding card holds two faces: the flat card, and its real stacked card (the stacked capture:
+// its glow, category and title, with the stack's tilt already in it). Folding, the card tilts back and
+// its flat contents fade out, then the stacked card fades in under them while the card body eases
+// flat again (the tilt is in that image), so the card always keeps its background and its title in
+// the corner and ends exactly as the stack shows it. Unfolding runs the same steps in reverse.
+function foldCard(parent, [flat, stacked], [y0, h0], [y1, h1], t, z, dur, intoStack) {
   const box = el(parent, 'a clip fold-card', { left: 16, top: y0 - SIDE.y, width: 602, height: h0, zIndex: z, transformOrigin: '50% 0' });
-  const face = crop(shot, r, { parent: box, origin: [r.x, r.y] });
-  const [shown0, shown1] = [tilt0 ? FACE_IN_STACK : 1, tilt1 ? FACE_IN_STACK : 1];
-  tween(face, 0, 0, { opacity: [shown0, shown0] });
-  if (shown1 < shown0) tween(face, t, dur * 0.75, { opacity: [shown0, shown1] }, 'inOut');
-  else tween(face, t + dur * 0.25, dur * 0.75, { opacity: [shown0, shown1] }, 'inOut');
-  tween(box, t, dur, { y: [0, y1 - y0], height: [h0, h1] }, 'out');
-  tween(box, t, dur * 0.9, { rotateX: [tilt0, tilt1] }, 'out');
+  const [flatFace, stackFace] = [flat, stacked].map(([shot, r]) => crop(shot, r, { parent: box, origin: [r.x, r.y] }));
+  const at = (p) => t + dur * (intoStack ? p : 1 - p); // the same steps, forwards or backwards
+  const span = (p0, p1) => [Math.min(at(p0), at(p1)), Math.abs(at(p1) - at(p0))];
+  const [o0, o1] = intoStack ? [1, 0] : [0, 1];
+  tween(flatFace, 0, 0, { opacity: [o0, o0] });
+  tween(stackFace, 0, 0, { opacity: [o1, o1] });
+  // the two faces overlap, so the card never goes blank: its glow and title are always there
+  tween(flatFace, ...span(0.05, 0.5), { opacity: intoStack ? [1, 0] : [0, 1] }, 'inOut');
+  tween(stackFace, ...span(0.12, 0.45), { opacity: intoStack ? [0, 1] : [1, 0] }, 'inOut');
+  tween(box, ...span(0, 0.32), { rotateX: intoStack ? [0, TILT] : [TILT, 0] }, intoStack ? 'out' : 'in');
+  tween(box, ...span(0.32, 0.6), { rotateX: intoStack ? [TILT, 0] : [0, TILT] }, 'inOut');
+  tween(box, t, dur, { y: [0, y1 - y0], height: [h0, h1] }, intoStack ? 'out' : 'inOut');
   return box;
 }
 // A card already in the stack (its stacked capture) riding up into place from below
@@ -922,12 +928,12 @@ const sideLayer = (on, off) => {
 const STACK_H = 169;
 const stripRect = (r) => rect(r.x, r.y, r.w, STRIDE);
 const FOLD = 0.45; // the app's 0.38 s height and 0.35 s tilt, a touch slower so it reads on video
-const SETTLE = 0.1; // the quick fade into the normal stack card view at the end (it hides the rings and dates)
+const SETTLE = 0.04; // the fold ends exactly on the stack, so it takes over almost at once
 // The Summary cards fold into the stack (the two in view tilt and collapse from their full size; the
 // rest ride up from below, already stacked), in a layer that sits where the sidebar's cards are
 function foldSummary(parent, t) {
-  foldCard(parent, ['open', rect(1302, 295, 602, 432)], [295, 432, 0], [summaryRow('MD Notes').y, STACK_H, TILT], t, 1, FOLD);
-  foldCard(parent, ['open', rect(1302, 743, 602, 273)], [743, 489, 0], [summaryRow('Discharge Tasks').y, STACK_H, TILT], t, 2, FOLD);
+  foldCard(parent, [['open', rect(1302, 295, 602, 432)], ['stacked', stripRect(summaryRow('MD Notes'))]], [295, 432], [summaryRow('MD Notes').y, STACK_H], t, 1, FOLD, true);
+  foldCard(parent, [['open', rect(1302, 743, 602, 273)], ['stacked', stripRect(summaryRow('Discharge Tasks'))]], [743, 489], [summaryRow('Discharge Tasks').y, STACK_H], t, 2, FOLD, true);
   ['Barriers', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
     rideUp(parent, ['stacked', stripRect(summaryRow(title))], 1248 + k * 240, summaryRow(title).y, t, 3 + k, FOLD);
   });
@@ -1079,9 +1085,8 @@ const UNFOLD = 0.6;
 // Discharge plan under it; the rows below them fade where they are
 tween(side, UNFOLD_AT, SETTLE, { opacity: 0 });
 const unfold = sideLayer(UNFOLD_AT, UNFOLD_AT + 0.08 + UNFOLD + 0.05);
-foldCard(unfold, ['nav', rect(1302, 295, 602, 489)], [dischargeRow('Discharge Tasks').y, STACK_H, TILT], [295, 489, 0], UNFOLD_AT + 0.08, 1, UNFOLD);
-// the plan's bottom stays at the bottom of the sidebar as it moves down, so no empty gap opens under it
-foldCard(unfold, ['nav', rect(1302, 800, 602, 216)], [dischargeRow('Discharge plan').y, SIDE.y + SIDE.h - dischargeRow('Discharge plan').y, TILT], [800, 216, 0], UNFOLD_AT + 0.08, 2, UNFOLD);
+foldCard(unfold, [['nav', rect(1302, 295, 602, 489)], ['nav-stacked', stripRect(dischargeRow('Discharge Tasks'))]], [dischargeRow('Discharge Tasks').y, STACK_H], [295, 489], UNFOLD_AT + 0.08, 1, UNFOLD, false);
+foldCard(unfold, [['nav', rect(1302, 800, 602, 216)], ['nav-stacked', stripRect(dischargeRow('Discharge plan'))]], [dischargeRow('Discharge plan').y, STACK_H], [800, 216], UNFOLD_AT + 0.08, 2, UNFOLD, false);
 cue(UNFOLD_AT, (at) => sfx.swish(at, 0.1));
 show(UNFOLD_AT + 0.08 + UNFOLD, 'nav', 0);
 const strip = (shot, r) => crop(shot, rect(r.x, r.y, r.w, STRIDE), { parent: side, origin: [SIDE.x, SIDE.y] });
