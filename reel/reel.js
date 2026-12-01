@@ -1028,7 +1028,8 @@ const MARK_DOT = rect(1463, 81, 19, 19); // the purple circle inside the aida-ma
 const markPatch = el(screen, 'a', { left: MARK_DOT.x - 1, top: MARK_DOT.y - 1, width: MARK_DOT.w + 2, height: MARK_DOT.h + 2, zIndex: 14, background: '#eef8fe' });
 hide(markPatch);
 tween(markPatch, 82.6, 0.01, { opacity: [0, 1] });
-const mark = el(screen, 'a', { left: 1465, top: 83, width: 14, height: 15, zIndex: 16, borderRadius: '50%', overflow: 'hidden', background: '#7652a8' },
+const MARK_ICON = rect(1465, 83, 14, 15); // where the tab's icon sits in the capture
+const mark = el(screen, 'a', { left: MARK_ICON.x, top: MARK_ICON.y, width: MARK_ICON.w, height: MARK_ICON.h, zIndex: 16, borderRadius: '50%', overflow: 'hidden', background: '#7652a8' },
   '<img src="/sidebar/component/assets/ehr-logo-546-2882.png" alt="" style="position:absolute;width:176.62%;height:161.67%;left:-38.31%;top:-29.85%;max-width:none">');
 hide(mark);
 tween(mark, 82.6, 0.01, { opacity: [0, 1] });
@@ -1037,7 +1038,7 @@ tween(mark, 82.6, 0.01, { opacity: [0, 1] });
 tween(mark, 82.6, 0.25, { scale: [1, 1.3] }, 'out');
 tween(mark, 82.85, 0.55, { scale: 1 }, 'inOut');
 [82.65, 82.9].forEach((at) => {
-  const ripple = el(screen, 'a dot-ring', { left: MARK_DOT.x + MARK_DOT.w / 2 - 11, top: MARK_DOT.y + MARK_DOT.h / 2 - 11, zIndex: 15 });
+  const ripple = el(screen, 'a dot-ring', { left: MARK_ICON.x + MARK_ICON.w / 2 - 9, top: MARK_ICON.y + MARK_ICON.h / 2 - 9, zIndex: 15 }); // 18 px, centered on the mark
   hide(ripple);
   tween(ripple, at, 0.9, { opacity: [0.7, 0], scale: [1, 2.6] }, 'out');
 });
