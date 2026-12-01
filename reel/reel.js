@@ -812,17 +812,11 @@ headline(31.3, 34.75, 'Understands the <b>care stage</b>.');
 // Scene 06 (35–40): AiDA reaches across the EHR. Tab after tab along the top lights up in a category
 // color and sends dots of that color down into AiDA's cards. Items on the page in view light up too and
 // shrink into dots of their own, so it's clear the dots are pieces of the chart.
-// A dot of a category's color flies from a point on the page, curving down into an AiDA card
-function sendDot(go, [fx, fy], target, { ink, glow }, k) {
-  const [tx, ty] = target === 'card-1' ? [1603, 940] : center(target);
-  const dot = el(screen, 'a dot', { left: fx, top: fy, zIndex: 14, background: ink, boxShadow: `0 0 16px 5px ${glow}` });
-  hide(dot);
-  const [ex, ey] = [tx - fx + (k ? 60 : -60), ty - fy + (k ? 30 : -30)];
-  tween(dot, go, 0.1, { opacity: [0, 1] });
-  tween(dot, go, 0.9, { x: [0, ex] }, 'inOut');
-  tween(dot, go, 0.9, { y: [0, ey] }, 'in');
-  tween(dot, go + 0.85, 0.2, { opacity: 0, scale: 2.4 });
-}
+// The dots are collected first (where and when each leaves, in its category's colors); once all are
+// known, each is sent to the line of an AiDA card it becomes (see the cards below)
+const dotSpecs = [];
+const sendDot = (go, from, colors) => dotSpecs.push({ go, from, colors, lands: go + DOT_FLIGHT });
+const DOT_FLIGHT = 0.85;
 const SOURCES = [
   // [tab, category, card it feeds]
   ['Summary', 'discharge', 'card-1'],
@@ -842,7 +836,7 @@ SOURCES.forEach(([tab, category, target], i) => {
   fadeOut(lit, t + 1.1, 0.4);
   cue(t, (at) => sfx.pop(at, 560 + i * 70, 0.07));
   // Two dots from each tab, curving down into the card
-  for (const k of [0, 1]) sendDot(t + 0.15 + k * 0.22, [r.x + r.w / 2, r.y + r.h], target, CATEGORY[category], k);
+  for (const k of [0, 1]) sendDot(t + 0.15 + k * 0.22, [r.x + r.w / 2, r.y + r.h], CATEGORY[category]);
 });
 // Items on Summary › Overview, the page in view: each lights up, shrinks into a dot, and the dot flies in
 const ITEMS = [
@@ -864,39 +858,95 @@ ITEMS.forEach(([r, category, target], i) => {
   tween(piece, t + 0.5, 0.3, { scale: [1, 0.05], opacity: 0 }, 'in');
   tween(lit, t + 0.5, 0.3, { scale: 0.05, opacity: 0 }, 'in');
   cue(t, (at) => sfx.pop(at, 640 + i * 90, 0.07));
-  sendDot(t + 0.72, [r.x + r.w / 2, r.y + r.h / 2], target, { ink, glow }, i % 2);
+  sendDot(t + 0.72, [r.x + r.w / 2, r.y + r.h / 2], { ink, glow });
 });
 cam(36.0, 1.6, ...bandAt(1100, 0.8));
-// The cards land on the empty loading view one at a time: each arrives showing its category and title,
-// then its contents write in from top to bottom behind a soft glowing edge. The full capture takes
-// over once both are written.
-const WRITTEN = 38.75;
+// The cards appear first, empty: each card's own background with just its category and title (and
+// MD Notes' ring). Then every dot flies to a line of a card and becomes it: the line writes itself in,
+// left to right, as the dot lands. The cards' blank backgrounds are made from the capture itself, each
+// line painted over with the background just above and below it.
+const CARD_LINES = [
+  // [card, its rect, the lines (or items: a note with its date) that write in, page y from–to]
+  ['card-0', R('card-0'), [[407, 415], [450, 487], [522, 559], [594, 631], [689, 697]]],
+  ['card-1', rect(R('card-1').x, R('card-1').y, R('card-1').w, 1016 - R('card-1').y), [[880, 890], [916, 930], [958, 971], [999, 1010]]],
+];
+const LINE_X = 1308; // from just inside the cards' left edge, so the task checkboxes are included
+const LINE_W = 590;
+function blankCard(r, lines, z) {
+  const node = el(screen, 'a', { left: r.x, top: r.y, width: r.w, height: r.h, zIndex: z });
+  const canvas = document.createElement('canvas');
+  canvas.width = r.w * 2;
+  canvas.height = r.h * 2;
+  Object.assign(canvas.style, { width: '100%', height: '100%', display: 'block' });
+  node.append(canvas);
+  const image = new Image();
+  image.onload = () => {
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    g.drawImage(image, r.x * 2, r.y * 2, r.w * 2, r.h * 2, 0, 0, r.w * 2, r.h * 2);
+    const px = g.getImageData(0, 0, canvas.width, canvas.height);
+    const d = px.data;
+    const W = canvas.width;
+    for (const [from, to] of lines) {
+      const y0 = (from - 4 - r.y) * 2;
+      const y1 = (to + 4 - r.y) * 2;
+      for (let x = (LINE_X - r.x) * 2; x < Math.min(W, (LINE_X - r.x + LINE_W) * 2); x++) {
+        for (let y = y0 + 1; y < y1; y++) {
+          const f = (y - y0) / (y1 - y0);
+          for (let c = 0; c < 4; c++) d[(y * W + x) * 4 + c] = d[(y0 * W + x) * 4 + c] * (1 - f) + d[(y1 * W + x) * 4 + c] * f;
+        }
+      }
+    }
+    g.putImageData(px, 0, 0);
+  };
+  image.src = `./shots/${manifest.shots.open}`;
+  return node;
+}
+const WRITTEN = 38.25;
 show(WRITTEN, 'open', 0);
 fadeOut(header, WRITTEN + 0.05, 0);
 const pill = crop('open', rect(1302, 232, 602, 52), { z: 10 });
-tween(pill, 36.9, 0.4, { opacity: [0, 1], y: [12, 0] }, 'back');
+tween(pill, 36.15, 0.4, { opacity: [0, 1], y: [12, 0] }, 'back');
 fadeOut(pill, WRITTEN + 0.05, 0);
-const CARD_HEAD = 100; // the category and title at the top of a card
-const writeIns = [];
-[R('card-0'), rect(R('card-1').x, R('card-1').y, R('card-1').w, 1016 - R('card-1').y)].forEach((r, i) => {
-  const t = 37.0 + i * 0.75;
-  const card = crop('open', r, { z: 10 });
+const writeLines = [];
+CARD_LINES.forEach(([, r, lines], i) => {
+  const t = 36.25 + i * 0.2;
+  const card = blankCard(r, lines, 10);
+  hide(card);
   tween(card, t, 0.4, { opacity: [0, 1], scale: [0.95, 1], y: [20, 0] }, 'back');
   fadeOut(card, WRITTEN + 0.05, 0);
   cue(t, (at) => sfx.pop(at, 760 + i * 120, 0.08));
-  const edge = el(card, 'a write-edge', { left: 0, width: r.w, height: 34 });
-  writeIns.push({ card, edge, h: r.h, from: t + 0.3, dur: 0.65 + (r.h / 600) * 0.25 });
-  cue(t + 0.3, (at) => sfx.shimmer(at));
+  lines.forEach(([from, to]) => {
+    const line = crop('open', rect(LINE_X, from - 4, LINE_W, to - from + 9), { z: 11 });
+    tween(line, 0, 0, { opacity: [1, 1] });
+    fadeOut(line, WRITTEN + 0.05, 0);
+    // the line rides with its card as the card pops in
+    tween(line, t, 0.4, { y: [20, 0] }, 'back');
+    writeLines.push({ line, card: i, y: (from + to) / 2, at: Infinity });
+  });
 });
+// The dots, in the order they land, feed the lines top to bottom, two to a line: the first one in
+// writes the line, the second follows it along, so the writing lasts as long as the dots keep coming
+dotSpecs.sort((p, q) => p.lands - q.lands);
+dotSpecs.forEach(({ go, from: [fx, fy], colors: { ink, glow } }, k) => {
+  const target = writeLines[Math.min(writeLines.length - 1, Math.floor((k * writeLines.length) / dotSpecs.length))];
+  const [tx, ty] = [LINE_X + 10, target.y];
+  target.at = Math.min(target.at, go + DOT_FLIGHT);
+  const dot = el(screen, 'a dot', { left: fx, top: fy, zIndex: 14, background: ink, boxShadow: `0 0 16px 5px ${glow}` });
+  hide(dot);
+  tween(dot, go, 0.1, { opacity: [0, 1] });
+  tween(dot, go, DOT_FLIGHT + 0.05, { x: [0, tx - fx] }, 'inOut');
+  tween(dot, go, DOT_FLIGHT + 0.05, { y: [0, ty - fy] }, 'in');
+  // it lands at the line's start and runs along it as the line writes in
+  tween(dot, go + DOT_FLIGHT, 0.35, { x: tx - fx + 360, opacity: 0, scale: 0.6 }, 'out');
+});
+const WRITE = 0.35;
 hooks.push((t) => {
-  for (const { card, edge, h, from, dur } of writeIns) {
-    const p = EASE.inOut(Math.min(1, Math.max(0, (t - from) / dur)));
-    const shown = CARD_HEAD + (h - CARD_HEAD) * p;
-    card.style.clipPath = `inset(0 0 ${Math.max(0, h - shown)}px 0 round 16px)`;
-    edge.style.top = `${shown - 34}px`;
-    edge.style.opacity = p > 0 && p < 1 ? 1 : 0;
+  for (const { line, at } of writeLines) {
+    const p = EASE.out(Math.min(1, Math.max(0, (t - at) / WRITE)));
+    line.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`;
   }
 });
+writeLines.forEach(({ at }, k) => { if (k % 3 === 0) cue(at, (a) => sfx.tick(a)); });
 headline(35.25, 39.75, 'Gathers what’s <b>relevant</b>.');
 
 // ---------- The sidebar's stack (Scenes 07 and 09) ----------
