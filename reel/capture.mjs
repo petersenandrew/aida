@@ -171,11 +171,37 @@ await cardShot('notes', 'md notes');
 await scrollCards(0);
 await wait(600);
 
-// 3. Scenes 07–08: Stack, then open the discharge card
+// 3. Scene 11: on the call the discharge card is second, under MD Notes; Pin moves it to the top
+const discharge = 'discharge|tasks|checklist';
+await shot('call-0');
+await rect('call-card', cardTitled, discharge);
+await rect('call-other', card, 0);
+const trigger = `(...args) => (${cardTitled})(...args).querySelector('button[aria-label^="Actions for"]')`;
+await rect('call-menu', trigger, discharge);
+const menu = manifest.rects['call-menu'];
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: menu.x + menu.w / 2, y: menu.y + menu.h / 2 });
+await wait(300);
+await click(trigger, discharge);
+await wait(700);
+await shot('call-menu');
+const pin = inAida(`(root) => root.querySelector('.radial-actions button.pin')`);
+await rect('call-pin', pin);
+await click(pin);
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 600 });
+await wait(1200);
+await scrollCards(0);
+await wait(600);
+await shot('call-pinned');
+await rect('pinned-card', cardTitled, discharge);
+await rect('pinned-other', cardTitled, 'md notes');
+// Unpinned again, so the rest of the capture starts from AiDA as it opened
+await click(`(...args) => (${cardTitled})(...args).querySelector('button[aria-label^="Unpin"]')`, discharge);
+await wait(1200);
+
+// 4. Scenes 07–08: Stack, then open the discharge card
 await click(barControl, 'Stack');
 await wait(1200);
 await shot('stacked');
-const discharge = 'discharge|tasks|checklist';
 await rect('stacked-discharge', cardTitled, discharge);
 await click(`(...args) => (${cardTitled})(...args).querySelector('h3')`, discharge);
 await wait(1000);
@@ -184,7 +210,7 @@ await rect('discharge-card', cardTitled, discharge);
 await click(barControl, 'Unstack');
 await wait(1200);
 
-// 4. Scene 09: switching to Navigators › Discharge changes what AiDA shows
+// 5. Scene 09: switching to Navigators › Discharge changes what AiDA shows
 await click(centerTab, 'Navigators');
 await wait(900);
 await shot('nav-0');
@@ -198,7 +224,7 @@ await wait(400);
 await shot('nav');
 await cardShot('plan', 'discharge plan');
 
-// 5. Scene 10: a source link opens the record it came from
+// 6. Scene 10: a source link opens the record it came from
 const link = inAida(`(root) => { const links = [...root.querySelectorAll('button.source-link')]; return links.find((node) => /Notes/.test(node.textContent)) ?? links.find((node) => !/Navigators › Discharge/.test(node.textContent)) ?? links[0]; }`);
 await scrollToCard(`(...args) => (${link})(...args).closest('article')`);
 await wait(600);
@@ -209,8 +235,7 @@ await wait(1600);
 await shot('source');
 await rect('source-record', `() => document.querySelector('.note-document .note-header') ?? document.querySelector('.note-selected') ?? document.querySelector('.patient-content h2, .patient-content h1')`);
 
-// 6. Scene 11: on Summary, the chart moves to Ready. On the call the discharge card is already at the
-// top, and the nurse pins it
+// 7. Scene 08's Milestones card: on Summary, the chart moves to Ready
 await click(centerTab, 'Summary');
 await wait(400);
 await until(settled, 'the Summary cards');
@@ -231,26 +256,6 @@ const readUpdates = async () => {
   }
 };
 await readUpdates();
-// Updated marks fade once a card has been on screen for a few seconds; the call happens after they have
-await scrollCards(0);
-await wait(4000);
-await shot('call-0');
-await rect('call-card', checklistCard);
-const trigger = `(...args) => (${checklistCard})(...args).querySelector('button[aria-label^="Actions for"]')`;
-await rect('call-menu', trigger);
-const menu = manifest.rects['call-menu'];
-await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: menu.x + menu.w / 2, y: menu.y + menu.h / 2 });
-await wait(300);
-await click(trigger);
-await wait(700);
-await shot('call-menu');
-const pin = inAida(`(root) => root.querySelector('.radial-actions button.pin')`);
-await rect('call-pin', pin);
-await click(pin);
-await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 600 });
-await wait(900);
-await wait(900);
-await shot('call-pinned');
 await cardShot('milestones', 'milestone');
 
 // Put the demo back as it was

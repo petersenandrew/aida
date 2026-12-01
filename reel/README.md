@@ -12,15 +12,15 @@ detail is the demo's fictional data.
 | --- | --- | --- | --- |
 | 01 Desktop opening | 0–6 s | A desktop; the nurse opens the EHR from the taskbar. *Where nurses spend hours every shift.* | Nurse |
 | 02 Information overload | 6–15 s | Tab after tab, pieces of the chart pile up. *Discharge: 15+ tasks.* · *Scattered across every tab.* | Nurse |
-| 03 What if? | 15–24 s | On white with soft glows in the cards' colors (blue, pink, then purple, fading with each question), "What if" stays and three questions swap in | — |
+| 03 What if? | 15–24 s | On white with soft glows in the cards' colors that drift the whole time and slowly blend from blue to pink to purple, "What if" stays and three questions swap in | — |
 | 04 Meet AiDA | 24–31 s | The launcher pops, the nurse clicks it, the sidebar slides in. *Meet AiDA.* *An adaptive AI sidebar, inside your EHR.* | Nurse, AiDA |
-| 05 Care stage | 31–35 s | The top of the sidebar lifts forward: while it reads "Identifying care stage" the four dots scan and the processing glow below orbits. Then it turns to Planning and the camera pushes in on the four dots, the active one pulsing. *Understands the care stage.* | — |
-| 06 Gathering info | 35–40 s | Views from different tabs (Orders, Notes, Results, Summary) float up, tagged and glowing in their category colors, and their facts travel into AiDA's cards. *Gathers what's relevant.* | — |
+| 05 Care stage | 31–35 s | The camera pushes in on the top of the sidebar: while it reads "Identifying care stage" the four dots scan and the processing glow spins below (it spins whenever the loading view is on screen). Then it turns to Planning and the camera pushes in on the four dots, the active one pulsing. *Understands the care stage.* | — |
+| 06 Gathering info | 35–40 s | Tab after tab along the top lights up in a category color and sends dots down into AiDA's cards. *Gathers what's relevant.* | — |
 | 07 Sidebar hero | 40–45 s | The sidebar steps forward; Stack, then a card opens. *All in one place.* | — |
 | 08 Generative UI | 45–56 s | After the designer's boards (`docs/genui`): *Generative UI* · *Interfaces tailored to the information.* on the left; the Vitals card turns to show Information (Patient Vitals) → Content Analysis (Quantitative information) → Component Selection (Metric Grid), turns back, and four more components open from behind into a V | AiDA |
 | 09 Contextual adaptation | 56–61 s | Navigators › Discharge: AiDA's tab label changes and its cards reorganize. *Adapts as you switch tasks.* | — |
 | 10 Source linking | 61–67 s | A source link opens the note; magnifiers on the link and the record. *Every card links to its source.* | AiDA |
-| 11 Phone call | 67–80 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The open tasks card is right at the top of AiDA; asked to keep an eye on it, the nurse pins it. *Pin what matters.* | Nurse |
+| 11 Phone call | 67–80 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The Discharge Tasks card is second in AiDA, under MD Notes; asked to keep an eye on it, the nurse pins it and it moves to the top. *Pin what matters.* | Nurse |
 | 12 Thanks, AiDA | 80–83 s | The AiDA mark bounces. Caption *Thanks, AiDA!* | Nurse |
 | 13 Logo reveal | 83–90 s | The designer's end logo animation (`docs/logo animation`): the purple A wipes in, the i pops, one sweep reveals the D and turns the i purple, a highlight crosses the A, then the wordmark and the tagline in two beats, held about 2 s. | AiDA, Nurse |
 
@@ -109,7 +109,7 @@ node reel/capture.mjs  # in a second terminal
 
 `capture.mjs` drives a headless Chrome through Anne's chart: the EHR tabs, AiDA opening (it holds the
 first compose request back a moment to catch the loading state), Stack, switching to Navigators ›
-Discharge, a source link, the stage moving to Ready (with its updates read), and Pin on the open tasks card. It saves each
+Discharge, a source link, Pin on the Discharge Tasks card, and each card on its own for Scene 08. It saves each
 state as a 2x WebP in `shots/`, and records in `shots/shots.json` where the elements the reel points
 at are, so the cursor, crops and magnifiers land on them. It hides the demo-only toolbar controls and
 resets the demo before and after, so the database ends as it started. Set `CHROME` if Chrome isn't at

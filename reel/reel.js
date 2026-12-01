@@ -569,19 +569,20 @@ pieces.forEach((piece, i) => tween(piece, 14.5 + i * 0.02, 0.45, { opacity: 0, s
 cam(14.6, 0.8, ...FULL);
 show(15.4, 'hunt-summary', 0.6); // back on Summary under the questions, for Scene 04
 // White with soft glows in the cards' corner-glow colors: a lavender one stays low on the left, and
-// the one at the top right fades from blue to pink to purple with each question, drifting slowly
+// the one at the top right slowly turns from blue to pink to purple with the questions. Each glow
+// drifts the whole time and the colors overlap as they change, so nothing pops.
 const whatIfBg = el(stage, 'a whatif-bg', { zIndex: 20 });
-tween(whatIfBg, 14.8, 0.5, { opacity: [0, 1] });
-fadeOut(whatIfBg, 23.6, 0.5);
+tween(whatIfBg, 14.7, 0.8, { opacity: [0, 1] });
+fadeOut(whatIfBg, 23.3, 1.0);
 const blob = (color, x, y, size) => el(whatIfBg, 'blob', { left: x - size / 2, top: y - size / 2, width: size, height: size, background: `radial-gradient(circle, ${color}, ${color}00 70%)` });
 const low = blob('#e4d2ff', 160, 1000, 1000);
-tween(low, 14.8, 9.2, { x: [0, 120], y: [0, -60] }, 'linear');
+tween(low, 14.7, 9.6, { x: [0, 140], y: [0, -70], scale: [1, 1.08] }, 'linear');
+const SWITCH = [18.15, 20.9]; // when the questions change
 ['#cfe1ff', '#ffd3e8', '#e2c4ff'].forEach((color, i) => {
   const high = blob(color, 1560, 140, 1100);
-  const t = 15.4 + i * 2.75;
-  tween(high, i ? t - 0.4 : 14.8, 0.9, { opacity: [0, 1] }, 'inOut');
-  if (i < 2) fadeOut(high, t + 2.35, 0.9);
-  tween(high, i ? t - 0.4 : 14.8, 3.6, { x: [60, -60], y: [-30, 30], scale: [0.95, 1.05] }, 'linear');
+  tween(high, i ? SWITCH[i - 1] - 0.9 : 14.7, i ? 1.8 : 0.8, { opacity: [0, 1] }, 'inOut');
+  if (i < 2) tween(high, SWITCH[i] - 0.9, 1.8, { opacity: 0 }, 'inOut');
+  tween(high, 14.7, 9.6, { x: [90 - i * 30, -90 - i * 30], y: [-40 + i * 20, 40 + i * 20], scale: [0.95, 1.08] }, 'linear');
 });
 const PHRASES = ['finding information was effortless?', 'the right information came to you?', 'your EHR adapted to your workflow?'];
 const whatIf = headline(15.4, 23.8, 'What if', { at: [960, 490], size: 72 });
@@ -615,6 +616,24 @@ tween(slideIn, 26.05, 0.05, { opacity: [0, 1] });
 tween(slideIn, 26.05, 0.55, { x: [640, 0] }, 'out');
 cue(26.05, (at) => sfx.swish(at, 0.14));
 show(26.6, 'loading', 0.25);
+// AiDA's processing glow keeps spinning the whole time the loading view is on screen. It rides the
+// sliding sidebar in, and the cards cover it when they land in Scene 06.
+const spinner = el(screen, 'a', { left: 0, top: 0, width: 1920, height: 1080, zIndex: 9 });
+tween(spinner, 26.05, 0.55, { x: [640, 0] }, 'out');
+el(spinner, 'blob-patch', { left: 1480, top: 250, width: 260, height: 180 });
+const orbs = [24, 42].map((r) => el(spinner, 'orb', { width: r * 2, height: r * 2 }));
+hooks.push((t) => {
+  const on = t >= 26.05 && t < 37.9;
+  spinner.style.visibility = on ? '' : 'hidden';
+  if (!on) return;
+  orbs.forEach((orb, i) => {
+    const angle = (t - 26) * 3.2 + i * Math.PI;
+    const r = i ? 22 : 34;
+    const size = parseFloat(orb.style.width);
+    const breathe = 1 + 0.12 * Math.sin((t - 26) * 5 + i * 2);
+    orb.style.transform = `translate(${1552 + Math.cos(angle) * r - size / 2}px, ${330 + Math.sin(angle) * r * 0.6 - size / 2}px) scale(${breathe})`;
+  });
+});
 fadeOut(slideIn, 26.85, 0);
 fadeOut(cursor, 26.2, 0.2);
 cam(26.6, 1.0, ...FULL.slice(0, 2), 0.9);
@@ -626,101 +645,71 @@ headline(27.1, 30.7, 'Meet <b>AiDA</b>.', { at: [675, 560], size: 72, sub: 'An a
 
 // Scene 05 (31–35): AiDA works out the care stage
 cam(30.6, 0.8, ...BAND);
-blurOver(31.1, 34.6);
-// The top of the sidebar lifts forward. It turns about one point, the active stage dot, so the camera
-// can push in on the four dots later: scaling keeps that dot in place and translating moves it.
-const FOCUS = rect(1480, 112, 440, 400); // the stage label and dots, and the processing view below
+// The camera pushes in on the top of the sidebar: the gray stage dots scan while AiDA works it out,
+// with the processing glow spinning below. Then the stage appears and it pushes in on the four dots.
+cam(31.1, 0.9, 1560, 288, 1.7);
+cue(31.1, (at) => sfx.swish(at, 0.1));
+// The band above stays clear for the headline while the product fills the frame
+const bandFade = el(stage, 'a band-fade', { zIndex: 39 });
+hide(bandFade);
+fadeIn(bandFade, 31.0, 0.5);
+fadeOut(bandFade, 34.2, 0.5);
 const DOTS = R('stage-dots');
 const DOT_X = (i) => DOTS.x + 4 + i * 12; // the four dots' centers, 12 px apart
-const PIVOT = [DOT_X(2), DOTS.y + 4]; // the third dot: Planning
-const focus = el(screen, 'a focus lifted', { left: FOCUS.x, top: FOCUS.y, width: FOCUS.w, height: FOCUS.h, zIndex: 12, transformOrigin: `${PIVOT[0] - FOCUS.x}px ${PIVOT[1] - FOCUS.y}px` });
-hide(focus);
-const local = (x, y) => [x - FOCUS.x, y - FOCUS.y];
-fadeIn(crop('loading', FOCUS, { parent: focus, origin: [FOCUS.x, FOCUS.y], z: 1 }), 31.1, 0.01);
-const at = (t, S, [tx, ty], dur, ease = 'inOut') => tween(focus, t, dur, { scale: S, x: tx - PIVOT[0], y: ty - PIVOT[1] }, ease);
-tween(focus, 31.1, 0.01, { opacity: [0, 1], scale: [1, 1], x: [0, 0], y: [0, 0] });
-at(31.15, 2.0, [1332, 170], 0.6);
-cue(31.15, (at) => sfx.swish(at, 0.1));
-// While AiDA works it out, the gray dots scan in turn...
-const LOADING_DOTS_Y = 168;
-const scan = [0, 1, 2, 3].map((i) => {
-  const [x, y] = local(DOT_X(i), LOADING_DOTS_Y);
-  return el(focus, 'scan-dot', { left: x - 4, top: y - 4 });
-});
-// ...and, below, the processing glow orbits and the "Retrieving patient records" line shimmers
-const [bx, by] = local(1480, 250);
-el(focus, 'blob-patch', { left: bx, top: by, width: 260, height: 180 });
-const orbs = [[24, 0.9], [42, 1]].map(([r]) => el(focus, 'orb', { width: r * 2, height: r * 2 }));
-const [ox, oy] = local(1552, 330);
-const [sx, sy] = local(1500, 455);
-const shimmer = el(focus, 'shimmer', { left: sx, top: sy, width: 230, height: 36 }, '<i></i>');
+const scan = [0, 1, 2, 3].map((i) => el(screen, 'a scan-dot', { left: DOT_X(i) - 4, top: 164, zIndex: 9 }));
+const shimmer = el(screen, 'a shimmer', { left: 1500, top: 455, width: 230, height: 36, zIndex: 9 }, '<i></i>');
 hooks.push((t) => {
-  const on = t >= 31.1 && t < 32.7;
+  const on = t >= 31.1 && t < 32.6;
   scan.forEach((dot, i) => { dot.style.opacity = on && Math.floor((t - 31.1) / 0.18) % 4 === i ? 1 : 0; });
-  orbs.forEach((orb, i) => {
-    const angle = (t - 31.1) * 3.2 + i * Math.PI;
-    const r = i ? 22 : 34;
-    const size = parseFloat(orb.style.width);
-    const breathe = 1 + 0.12 * Math.sin((t - 31.1) * 5 + i * 2);
-    orb.style.transform = `translate(${ox + Math.cos(angle) * r - size / 2}px, ${oy + Math.sin(angle) * r * 0.6 - size / 2}px) scale(${breathe})`;
-    orb.style.opacity = on ? 1 : 0;
-  });
-  shimmer.firstChild.style.transform = `translateX(${(((t - 31.1) / 0.9) % 1) * 360 - 120}px)`;
   shimmer.style.opacity = on ? 1 : 0;
+  shimmer.firstChild.style.transform = `translateX(${(((t - 31.1) / 0.9) % 1) * 360 - 120}px)`;
 });
-// The stage is found: the header turns to Planning, and the camera pushes in on the four dots
-const found = crop('open', R('aida-header'), { parent: focus, origin: [FOCUS.x, FOCUS.y], z: 5 });
-fadeIn(found, 32.55, 0.25);
-cue(32.55, (at) => sfx.pop(at, 880, 0.12));
-at(32.65, 3.6, [1000, 420], 0.7);
-const [rx, ry] = local(...PIVOT);
-const ring = el(focus, 'dot-ring', { left: rx - 9, top: ry - 9 });
-hide(ring);
-for (const t of [33.2, 33.65]) {
-  tween(ring, t, 0.45, { opacity: [1, 0], scale: [0.8, 2.2] }, 'out');
-}
-cue(33.2, (at) => sfx.pop(at, 1180, 0.08));
-// Back into the sidebar
-at(34.0, 1, PIVOT, 0.6);
-fadeOut(focus, 34.62, 0);
-// The found header stays over the loading view until Scene 06's cards land
+// The stage is found: the header turns to Planning, and the camera pushes in on the dots
 const HEADER = R('aida-header');
 const header = crop('open', HEADER, { z: 12 });
-fadeIn(header, 34.6, 0.01);
+fadeIn(header, 32.55, 0.25);
+cue(32.55, (at) => sfx.pop(at, 880, 0.12));
+cam(32.65, 0.7, 1684, 174, 2.6);
+const ring = el(screen, 'a dot-ring', { left: DOT_X(2) - 9, top: DOTS.y + 4 - 9, zIndex: 13 });
+hide(ring);
+for (const t of [33.2, 33.65]) tween(ring, t, 0.45, { opacity: [1, 0], scale: [0.8, 2.2] }, 'out');
+cue(33.2, (at) => sfx.pop(at, 1180, 0.08));
+cam(34.0, 0.7, ...BAND);
 headline(31.3, 34.75, 'Understands the <b>care stage</b>.');
 
-// Scene 06 (35–40): AiDA reaches into different parts of the EHR. A view from each tab floats up,
-// tagged with its tab, the relevant part glowing in its category color, and a dot carries it to a card.
-// Each tab's icon color, for the tags
-const TAB_COLOR = { Summary: '#138a72', Orders: '#c23b3b', Results: '#7a4fc0', Notes: '#c4467a' };
+// Scene 06 (35–40): AiDA reaches across the EHR. Tab after tab along the top lights up in a category
+// color and sends dots of that color down into AiDA's cards.
 const SOURCES = [
-  // [tab, shot, part of its page, category, where it floats (page center), scale, card it feeds]
-  ['Orders', 'hunt-orders', rect(1282, 318, 620, 215), 'care', [360, 360], 0.72, 'card-1'],
-  ['Notes', 'hunt-notes', rect(1250, 300, 640, 260), 'clinical', [930, 400], 0.7, 'card-0'],
-  ['Results', 'hunt-results', rect(222, 348, 640, 230), 'clinical', [380, 720], 0.72, 'card-0'],
-  ['Summary', 'hunt-summary', rect(906, 545, 328, 330), 'discharge', [930, 790], 0.85, 'card-1'],
+  // [tab, category, card it feeds]
+  ['Summary', 'discharge', 'card-1'],
+  ['Chart Review', 'background', 'card-0'],
+  ['Results', 'clinical', 'card-0'],
+  ['Notes', 'clinical', 'card-0'],
+  ['Orders', 'care', 'card-1'],
+  ['Intake/Output', 'care', 'card-0'],
+  ['Navigators', 'discharge', 'card-1'],
 ];
-blurOver(35.0, 37.9, rect(0, 112, 1286, 968));
-SOURCES.forEach(([tab, shot, r, category, [cx, cy], s, target], i) => {
+SOURCES.forEach(([tab, category, target], i) => {
   const { ink, glow } = CATEGORY[category];
-  const t = 35.2 + i * 0.25;
-  const h = Math.min(r.h, 1080 - r.y);
-  const pane = crop(shot, r, { z: 13, className: 'pane' });
-  pane.style.boxShadow = `0 0 0 ${Math.round(3 / s)}px ${ink}, 0 0 ${Math.round(40 / s)}px ${Math.round(8 / s)}px ${glow}, 0 30px 60px -20px #0005`;
-  el(pane, 'piece-tag', { fontSize: `${Math.round(16 / (s * 0.8))}px`, background: TAB_COLOR[tab] }, tab);
-  const dx = cx - (r.x + r.w / 2);
-  const dy = cy - (r.y + h / 2);
-  tween(pane, t, 0.45, { opacity: [0, 1], x: [dx, dx], y: [dy + 30, dy], scale: [s * 0.85, s] }, 'back');
-  cue(t, (at) => sfx.pop(at, 600 + i * 90, 0.08));
-  tween(pane, 37.25 + i * 0.08, 0.35, { opacity: 0, scale: s * 0.9 }, 'in');
-  // A dot of the same color carries the fact to its card
-  const dot = el(screen, 'a dot', { left: cx, top: cy, zIndex: 14, background: ink, boxShadow: `0 0 18px 6px ${glow}` });
-  hide(dot);
+  const r = R(`tab:${tab}`);
+  const t = 35.2 + i * 0.14;
+  const lit = el(screen, 'a tab-glow', { left: r.x - 3, top: r.y - 3, width: r.w + 6, height: r.h + 6, zIndex: 14, borderColor: ink, boxShadow: `0 0 18px 4px ${glow}, inset 0 0 12px ${glow}` });
+  tween(lit, t, 0.3, { opacity: [0, 1], scale: [1.15, 1] }, 'back');
+  fadeOut(lit, t + 1.1, 0.4);
+  cue(t, (at) => sfx.pop(at, 560 + i * 70, 0.07));
+  // Two dots from each tab, curving down into the card
   const [tx, ty] = target === 'card-1' ? [1603, 940] : center(target);
-  const go = 36.2 + i * 0.16;
-  tween(dot, go, 0.1, { opacity: [0, 1] });
-  tween(dot, go, 0.75, { x: tx - cx, y: ty - cy }, 'inOut');
-  tween(dot, go + 0.7, 0.2, { opacity: 0, scale: 2.4 });
+  for (const k of [0, 1]) {
+    const go = t + 0.15 + k * 0.22;
+    const [fx, fy] = [r.x + r.w / 2, r.y + r.h];
+    const dot = el(screen, 'a dot', { left: fx, top: fy, zIndex: 14, background: ink, boxShadow: `0 0 16px 5px ${glow}` });
+    hide(dot);
+    const [ex, ey] = [tx - fx + (k ? 60 : -60), ty - fy + (k ? 30 : -30)];
+    tween(dot, go, 0.1, { opacity: [0, 1] });
+    tween(dot, go, 0.9, { x: [0, ex] }, 'inOut');
+    tween(dot, go, 0.9, { y: [0, ey] }, 'in');
+    tween(dot, go + 0.85, 0.2, { opacity: 0, scale: 2.4 });
+  }
 });
 cam(36.0, 1.6, ...bandAt(1100, 0.8));
 // The cards land on the empty loading view; the full capture takes over once they have
@@ -933,34 +922,44 @@ hooks.push((t) => {
   callList.style.transform = `translateY(${(1 - p) * (newest.node.offsetHeight + 14)}px)`;
   newest.node.style.opacity = p;
 });
-// The discharge card is right there at the top of AiDA
+// The discharge card is right there in AiDA, second, under MD Notes
+const CALL_CARD = R('call-card');
 fadeIn(cursor, 73.8, 0.2);
 cursorTo(73.8, [1500, 760], 0);
-cursorTo(73.9, [1650, 470], 0.4);
-highlight(74.0, 75.4, R('call-card'), 4);
+cursorTo(73.9, [1650, 950], 0.4);
+highlight(74.0, 75.4, rect(CALL_CARD.x, CALL_CARD.y, CALL_CARD.w, 1016 - CALL_CARD.y), 4);
 // Asked to keep an eye on it, the nurse pins the card: its menu, then Pin
 cursorTo(77.7, center('call-menu'), 0.45);
 clickAt(78.2);
 show(78.25, 'call-menu', 0.15);
 cursorTo(78.35, center('call-pin'), 0.25);
 clickAt(78.65);
-show(78.75, 'call-pinned', 0.15);
 fadeOut(cursor, 78.9, 0.2);
-// The card lifts and settles, and its new pin badge bounces so the change can't be missed
-const CALL_CARD = R('call-card');
-const pinCard = crop('call-pinned', CALL_CARD, { z: 9, className: 'lifted' });
-tween(pinCard, 78.8, 0.01, { opacity: [0, 1] });
-tween(pinCard, 78.8, 0.25, { scale: [1, 1.04], y: [0, -8] }, 'out');
-tween(pinCard, 79.05, 0.5, { scale: 1, y: 0 }, 'elastic');
-fadeOut(pinCard, 79.7, 0.2);
-const BADGE = R('call-menu');
-const badge = crop('call-pinned', rect(BADGE.x - 4, BADGE.y - 4, BADGE.w + 8, BADGE.h + 8), { z: 16 });
-tween(badge, 78.9, 0.01, { opacity: [0, 1] });
-tween(badge, 78.9, 0.25, { scale: [1, 2.4] }, 'out');
-tween(badge, 79.15, 0.6, { scale: 1 }, 'elastic');
-fadeOut(badge, 80.3, 0.2);
-highlight(79.1, 80.4, CALL_CARD, 4);
-cue(78.9, (at) => sfx.pop(at, 820, 0.12));
+// It moves up to the top, and MD Notes makes room below it
+show(78.7, 'call-pinned', 0);
+const LIST = rect(1286, 285, 634, 735);
+const list = el(screen, 'a clip list-cover', { left: LIST.x, top: LIST.y, width: LIST.w, height: LIST.h, zIndex: 9 });
+hide(list);
+tween(list, 78.7, 0.01, { opacity: [0, 1] });
+fadeOut(list, 79.45, 0);
+const PINNED = R('pinned-card');
+const OTHER = R('call-other');
+const other = crop('call-0', OTHER, { parent: list, origin: [LIST.x, LIST.y] });
+tween(other, 78.7, 0.6, { opacity: [1, 1], y: [0, R('pinned-other').y - OTHER.y] }, 'inOut');
+const moving = crop('call-pinned', PINNED, { parent: list, origin: [LIST.x, LIST.y], className: 'lifted' });
+tween(moving, 78.7, 0.65, { opacity: [1, 1], y: [CALL_CARD.y - PINNED.y, 0] }, 'inOut');
+tween(moving, 78.7, 0.3, { scale: [1, 1.03] }, 'out');
+tween(moving, 79.0, 0.35, { scale: 1 }, 'inOut');
+cue(78.7, (at) => sfx.swish(at, 0.12));
+// Its new pin badge bounces so the change can't be missed
+const BADGE = rect(PINNED.x + (R('call-menu').x - CALL_CARD.x) - 4, PINNED.y + (R('call-menu').y - CALL_CARD.y) - 4, 40, 40);
+const badge = crop('call-pinned', BADGE, { z: 16 });
+tween(badge, 79.4, 0.01, { opacity: [0, 1] });
+tween(badge, 79.4, 0.25, { scale: [1, 2.4] }, 'out');
+tween(badge, 79.65, 0.6, { scale: 1 }, 'elastic');
+fadeOut(badge, 80.5, 0.2);
+highlight(79.45, 80.6, PINNED, 4);
+cue(79.4, (at) => sfx.pop(at, 820, 0.12));
 headline(78.95, 81.15, '<b>Pin</b> what matters.');
 cue(80.35, (at) => sfx.hangUp(at));
 

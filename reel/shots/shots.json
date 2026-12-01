@@ -14,15 +14,15 @@
     "hunt-summary": "hunt-summary.webp",
     "loading": "loading.webp",
     "open": "open.webp",
+    "call-0": "call-0.webp",
+    "call-menu": "call-menu.webp",
+    "call-pinned": "call-pinned.webp",
     "stacked": "stacked.webp",
     "stack-open": "stack-open.webp",
     "nav-0": "nav-0.webp",
     "nav": "nav.webp",
     "source-0": "source-0.webp",
-    "source": "source.webp",
-    "call-0": "call-0.webp",
-    "call-menu": "call-menu.webp",
-    "call-pinned": "call-pinned.webp"
+    "source": "source.webp"
   },
   "rects": {
     "tab:Summary": {
@@ -133,6 +133,42 @@
       "w": 112,
       "h": 45
     },
+    "call-card": {
+      "x": 1302,
+      "y": 887,
+      "w": 602,
+      "h": 489
+    },
+    "call-other": {
+      "x": 1302,
+      "y": 295,
+      "w": 602,
+      "h": 576
+    },
+    "call-menu": {
+      "x": 1841,
+      "y": 919,
+      "w": 32,
+      "h": 32
+    },
+    "call-pin": {
+      "x": 1794,
+      "y": 916,
+      "w": 30,
+      "h": 30
+    },
+    "pinned-card": {
+      "x": 1302,
+      "y": 295,
+      "w": 602,
+      "h": 489
+    },
+    "pinned-other": {
+      "x": 1302,
+      "y": 800,
+      "w": 602,
+      "h": 576
+    },
     "stacked-discharge": {
       "x": 1302,
       "y": 433,
@@ -162,24 +198,6 @@
       "y": 315,
       "w": 616,
       "h": 67
-    },
-    "call-card": {
-      "x": 1302,
-      "y": 295,
-      "w": 602,
-      "h": 407
-    },
-    "call-menu": {
-      "x": 1841,
-      "y": 327,
-      "w": 32,
-      "h": 32
-    },
-    "call-pin": {
-      "x": 1794,
-      "y": 324,
-      "w": 30,
-      "h": 30
     }
   },
   "cards": {
