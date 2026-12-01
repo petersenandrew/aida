@@ -68,6 +68,7 @@ body.recording { cursor: none; }
 /* Scene 11: the list behind the card that moves up when pinned */
 .list-cover { background: #f5f5f5; }
 .task-card img { display: block; width: 100%; height: 100%; }
+.card-shape { border-radius: 24px; overflow: hidden; box-shadow: 0 4px 16px -4px #30203f14; } /* the component's .card (styles.css) */
 .hand-circle svg { display: block; overflow: visible; }
 .hand-circle path { fill: none; stroke: var(--brand); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; filter: drop-shadow(0 0 6px #7500c055); }
 .ring-hl { border: 3px solid var(--brand); border-radius: 14px; box-shadow: 0 0 26px #7500c066; }

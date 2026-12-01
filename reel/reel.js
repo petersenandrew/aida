@@ -1340,9 +1340,9 @@ hide(list);
 tween(list, 74.8, 0.01, { opacity: [0, 1] });
 fadeOut(list, 83.95, 0);
 const OTHER = R('call-other');
-const other = crop('call-0', OTHER, { parent: list, origin: [LIST.x, LIST.y] });
+const other = crop('call-0', OTHER, { parent: list, origin: [LIST.x, LIST.y], className: 'card-shape' });
 tween(other, 0, 0, { opacity: [1, 1] });
-const tasksCard = el(list, 'a task-card', { left: CALL_CARD.x - LIST.x, top: CALL_CARD.y - LIST.y, width: CALL_CARD.w, height: CALL_CARD.h }, cardImg('tasks'));
+const tasksCard = el(list, 'a task-card card-shape', { left: CALL_CARD.x - LIST.x, top: CALL_CARD.y - LIST.y, width: CALL_CARD.w, height: CALL_CARD.h }, cardImg('tasks'));
 const tasksTop = crop('call-0', rect(CALL_CARD.x, CALL_CARD.y, CALL_CARD.w, 1008 - CALL_CARD.y), { parent: tasksCard, origin: [CALL_CARD.x, CALL_CARD.y] });
 tween(tasksTop, 0, 0, { opacity: [1, 1] });
 // two turns of the wheel, a beat apart
