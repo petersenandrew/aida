@@ -834,10 +834,14 @@ SPREAD.forEach(([name, dx, dy, s, z], i) => {
 tween(genui, 52.9, 2.6, { scale: [1, 1.03] }, 'linear');
 tween(genui, 55.4, 0.5, { opacity: [1, 0] });
 
-// Scene 09 (56–62.5): switching tasks changes what AiDA shows. So the change is easy to see, AiDA's cards
-// on Summary lift off into a snapshot that stays on screen, "Before, on Summary", while the nurse
-// switches to Navigators › Discharge and the sidebar changes beside it.
+// Scene 09 (56–62.5): switching tasks changes what AiDA shows. First where the nurse is: the EHR's
+// Summary › Overview tabs and the sidebar's "Summary · Overview" pill light up, joined by a line. Then
+// the switch to Navigators › Discharge, the sidebar's cards change, and the same callout shows the
+// new tab and the new pill. Everything stays in place on the real screen, so nothing reads as a new window.
 const CARDS = rect(1286, 225, 634, 795);
+const PILL_OVERVIEW = rect(1302, 237, 212, 40); // "Summary · Overview" in the sidebar
+const PILL_DISCHARGE = rect(1302, 237, 229, 40); // "Navigators · Discharge"
+const SUB_OVERVIEW = rect(285, 158, 72, 30);
 // A centered label chip in page coordinates; `align` puts its center, or its right end, at x
 function chip(t, out, [x, y], text, { now = false, align = 'center' } = {}) {
   const wrap = el(screen, 'a chip-wrap', { left: align === 'right' ? x - 800 : x - 400, top: y, width: 800, zIndex: 16, justifyContent: align === 'right' ? 'flex-end' : 'center' });
@@ -846,52 +850,57 @@ function chip(t, out, [x, y], text, { now = false, align = 'center' } = {}) {
   fadeOut(node, out, 0.3);
   cue(t, (at) => sfx.tick(at));
 }
-// Before: the Summary cards, and the tab label that says where AiDA is
-highlight(56.1, 56.9, rect(1302, 232, 272, 52), 3);
-const THUMB = [640, 660];
-const THUMB_S = 0.68;
-const snapshot = crop('open', CARDS, { z: 15, className: 'lifted' });
-tween(snapshot, 56.35, 0.01, { opacity: [0, 1] });
-tween(snapshot, 56.35, 0.2, { scale: [1, 1.03] }, 'out');
-tween(snapshot, 56.55, 0.6, { x: THUMB[0] - (CARDS.x + CARDS.w / 2), y: THUMB[1] - (CARDS.y + CARDS.h / 2), scale: THUMB_S }, 'inOut');
-cue(56.55, (at) => sfx.swish(at, 0.1));
-chip(57.05, 62.0, [THUMB[0], THUMB[1] - (CARDS.h * THUMB_S) / 2 - 34], 'Before, on Summary');
-fadeOut(snapshot, 62.0, 0.3);
+// A line drawn from the EHR tab the nurse is on to the sidebar's pill, ending in an arrowhead
+function tabLink(t, out, sub, pill) {
+  const x = sub.x + sub.w / 2;
+  const y = pill.y + pill.h / 2;
+  const end = pill.x - 14;
+  const link = el(screen, 'a ctx-arrow', { left: 0, top: 0, zIndex: 16 }, `<svg width="1920" height="1080"><path d="M${x} ${sub.y + sub.h + 6} C ${x} ${y - 20}, ${x + 20} ${y}, ${x + 90} ${y} H ${end}" pathLength="100"/><path class="head" d="M${end - 16} ${y - 14} L ${end} ${y} L ${end - 16} ${y + 14}"/></svg>`);
+  tween(link.querySelector('path'), t, 0.5, { strokeDashoffset: [100, 0] }, 'inOut');
+  const head = link.querySelector('.head');
+  hide(head);
+  fadeIn(head, t + 0.45, 0.12);
+  fadeOut(link, out - 0.3, 0.3);
+  return (x + end) / 2;
+}
+// The EHR's page softens below its tab rows, so the tabs, the line and the sidebar read
+blurOver(56.4, 62.0, rect(222, 192, 1064, 888));
+// Where the nurse is, and the sidebar pill that matches it
+highlight(56.5, 58.05, R('open-tab:Summary'), 4);
+highlight(56.5, 58.05, SUB_OVERVIEW, 4);
+highlight(56.6, 58.05, PILL_OVERVIEW, 4);
+const beforeMid = tabLink(56.75, 58.05, SUB_OVERVIEW, PILL_OVERVIEW);
+chip(56.95, 57.8, [beforeMid, 280], 'You’re on Summary');
 // The switch: Navigators, then its Discharge page
-fadeIn(cursor, 56.9, 0.2);
-cursorTo(56.9, [900, 330], 0);
-cursorTo(57.0, center('open-tab:Navigators'), 0.45);
-clickAt(57.6);
-show(57.65, 'nav-0', 0.12);
-cursorTo(57.85, center('subtab:Discharge'), 0.4);
+fadeIn(cursor, 57.7, 0.2);
+cursorTo(57.7, [900, 330], 0);
+cursorTo(57.8, center('open-tab:Navigators'), 0.45);
 clickAt(58.35);
-show(58.4, 'nav', 0.1);
-fadeOut(cursor, 58.7, 0.2);
-// After: the cards reorganize, the old set sliding away and the new one rising in
+show(58.4, 'nav-0', 0.12);
+cursorTo(58.55, center('subtab:Discharge'), 0.4);
+clickAt(59.05);
+show(59.1, 'nav', 0.1);
+fadeOut(cursor, 59.4, 0.2);
+// The sidebar changes: the old cards slide away and the new ones rise in
 const oldCards = crop('nav-0', CARDS, { z: 9 });
-tween(oldCards, 58.4, 0, { opacity: [1, 1] });
-tween(oldCards, 58.45, 0.35, { opacity: 0, y: 50 }, 'in');
+tween(oldCards, 59.1, 0, { opacity: [1, 1] });
+tween(oldCards, 59.15, 0.35, { opacity: 0, y: 50 }, 'in');
 const newCards = crop('nav', CARDS, { z: 10 });
-tween(newCards, 58.6, 0.5, { opacity: [0, 1], y: [60, 0] }, 'back');
-cue(58.6, (at) => sfx.swish(at, 0.12));
-fadeOut(newCards, 59.3, 0);
+tween(newCards, 59.3, 0.5, { opacity: [0, 1], y: [60, 0] }, 'back');
+cue(59.3, (at) => sfx.swish(at, 0.12));
+fadeOut(newCards, 60.0, 0);
 const label = crop('nav', rect(1294, 228, 300, 52), { z: 11, className: 'lift-left' });
-tween(label, 59.15, 0.01, { opacity: [0, 1] });
-tween(label, 59.15, 0.25, { scale: [1, 1.12] }, 'out');
-tween(label, 59.4, 0.4, { scale: 1 }, 'elastic');
-cue(59.15, (at) => sfx.pop(at, 900, 0.08));
-fadeOut(label, 59.9, 0);
-// The EHR softens so the two states read side by side, joined by an arrow
-blurOver(58.5, 62.0, rect(0, 190, 1286, 890));
-const arrowY = THUMB[1];
-const arrowFrom = THUMB[0] + (CARDS.w * THUMB_S) / 2 + 24;
-const arrow = el(screen, 'a ctx-arrow', { left: 0, top: 0, zIndex: 16 }, `<svg width="1920" height="1080"><path d="M${arrowFrom} ${arrowY} H ${CARDS.x - 28}" pathLength="100"/><path class="head" d="M${CARDS.x - 44} ${arrowY - 16} L ${CARDS.x - 26} ${arrowY} L ${CARDS.x - 44} ${arrowY + 16}"/></svg>`);
-tween(arrow.querySelector('path'), 59.2, 0.45, { strokeDashoffset: [100, 0] }, 'inOut');
-const head = arrow.querySelector('.head');
-hide(head);
-fadeIn(head, 59.6, 0.15);
-fadeOut(arrow, 62.0, 0.3);
-chip(59.45, 62.0, [CARDS.x - 30, arrowY - 52], 'Now on Navigators › Discharge', { now: true, align: 'right' });
+tween(label, 59.85, 0.01, { opacity: [0, 1] });
+tween(label, 59.85, 0.25, { scale: [1, 1.12] }, 'out');
+tween(label, 60.1, 0.4, { scale: 1 }, 'elastic');
+cue(59.85, (at) => sfx.pop(at, 900, 0.08));
+fadeOut(label, 60.6, 0);
+// Where the nurse is now, and what the sidebar shows for it
+highlight(60.0, 62.0, R('open-tab:Navigators'), 4);
+highlight(60.0, 62.0, R('subtab:Discharge'), 4);
+highlight(60.1, 62.0, PILL_DISCHARGE, 4);
+const afterMid = tabLink(60.25, 62.0, R('subtab:Discharge'), PILL_DISCHARGE);
+chip(60.5, 62.0, [afterMid, 280], 'Now on Navigators › Discharge', { now: true });
 headline(56.3, 62.25, 'Adapts as you <b>switch tasks</b>.');
 
 // Scene 10 (62.5–68.5): a source link opens the record it came from
