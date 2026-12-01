@@ -647,23 +647,25 @@ tween(slideIn, 26.05, 0.05, { opacity: [0, 1] });
 tween(slideIn, 26.05, 0.55, { x: [640, 0] }, 'out');
 cue(26.05, (at) => sfx.swish(at, 0.14));
 show(26.6, 'loading', 0.25);
-// AiDA's processing glow keeps spinning the whole time the loading view is on screen. It rides the
-// sliding sidebar in, and the cards cover it when they land in Scene 06.
+// AiDA's loading animation, as the component draws it (styles.css .loading-orbits): a large glow
+// fixed at the center of the loading view, and a small glow orbiting it once every 3.8 s. The capture
+// froze it mid-orbit, so it is redrawn over that still from the component's own images, and plays the
+// whole time the loading view is on screen. It rides the sliding sidebar in, and the cards cover it
+// when they land in Scene 06.
+const ORBITS = '/sidebar/component/assets/';
+const ORB_CENTER = [1586, 343]; // the large glow's center in the capture, on the sidebar's center line
+const ORBIT_R = 82.3; // from the small orb's place on its track
 const spinner = el(screen, 'a', { left: 0, top: 0, width: 1920, height: 1080, zIndex: 9 });
 tween(spinner, 26.05, 0.55, { x: [640, 0] }, 'out');
-el(spinner, 'blob-patch', { left: 1480, top: 250, width: 260, height: 180 });
-const orbs = [24, 42].map((r) => el(spinner, 'orb', { width: r * 2, height: r * 2 }));
+el(spinner, 'a', { left: ORB_CENTER[0] - 126, top: 226, width: 252, height: 230, background: '#f6f6f6' });
+el(spinner, 'a orb-img', { left: ORB_CENTER[0] - 62.2, top: ORB_CENTER[1] - 62.2, width: 124.4, height: 124.4 }, `<img src="${ORBITS}6e5bb048-68d1-40b1-a004-858d60cade3c.svg" alt="">`);
+const smallOrb = el(spinner, 'a orb-img', { left: 0, top: 0, width: 76.8, height: 76.8 }, `<img src="${ORBITS}e6144c30-3a00-409f-9946-b7c60fd3c269.svg" alt="">`);
 hooks.push((t) => {
   const on = t >= 26.05 && t < 37.9;
   spinner.style.visibility = on ? '' : 'hidden';
   if (!on) return;
-  orbs.forEach((orb, i) => {
-    const angle = (t - 26) * 3.2 + i * Math.PI;
-    const r = i ? 22 : 34;
-    const size = parseFloat(orb.style.width);
-    const breathe = 1 + 0.12 * Math.sin((t - 26) * 5 + i * 2);
-    orb.style.transform = `translate(${1552 + Math.cos(angle) * r - size / 2}px, ${330 + Math.sin(angle) * r * 0.6 - size / 2}px) scale(${breathe})`;
-  });
+  const angle = ((45 + ((t - 26.05) / 3.8) * 360) * Math.PI) / 180;
+  smallOrb.style.transform = `translate(${ORB_CENTER[0] + Math.cos(angle) * ORBIT_R - 38.4}px, ${ORB_CENTER[1] + Math.sin(angle) * ORBIT_R - 38.4}px)`;
 });
 fadeOut(slideIn, 26.85, 0);
 fadeOut(cursor, 26.2, 0.2);

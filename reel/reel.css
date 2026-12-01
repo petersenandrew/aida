@@ -66,8 +66,7 @@ body.recording { cursor: none; }
 /* Scene 05: the care stage, close up */
 .band-fade { left: 0; top: 0; width: 1920px; height: 300px; background: linear-gradient(var(--paper) 62%, #f7f6f300); }
 .scan-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 6px #7500c099; z-index: 3; }
-.blob-patch { position: absolute; background: #f5f5f5; z-index: 2; }
-.orb { position: absolute; left: 0; top: 0; border-radius: 50%; background: radial-gradient(circle, #b98af7, #c9a6fb66 45%, #c9a6fb00 70%); z-index: 3; }
+.orb-img img { display: block; width: 100%; height: 100%; }
 .shimmer { overflow: hidden; }
 .shimmer i { position: absolute; top: 0; width: 90px; height: 100%; background: linear-gradient(90deg, #f5f5f500, #f5f5f5e6, #f5f5f500); }
 .dot-ring { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--brand); }
