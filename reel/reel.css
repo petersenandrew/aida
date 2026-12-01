@@ -53,6 +53,7 @@ body.recording { cursor: none; }
 .lift-origin { transform-origin: 100% 50%; }
 .lift-left { transform-origin: 0 50%; }
 .piece { border-radius: 10px; background-color: #fff; box-shadow: 0 22px 46px -14px #0007, 0 0 0 1px #0000001f; }
+.piece-tag { position: absolute; left: 0; top: 0; transform: translateY(-70%); padding: 0.15em 0.55em; border-radius: 0.4em; color: #fff; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 10px #0003; }
 .ring-hl { border: 3px solid var(--brand); border-radius: 14px; box-shadow: 0 0 26px #7500c066; }
 .clip { overflow: hidden; }
 .panel { overflow: hidden; background: #fff; }
@@ -69,15 +70,27 @@ body.recording { cursor: none; }
 /* Scene 08: the card flips to show how it was built */
 .flip { transform-style: preserve-3d; }
 .face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; backface-visibility: hidden; box-shadow: 0 40px 90px -24px #2a0a4a66, 0 0 0 1px #0000000d; }
-.face.back { transform: rotateY(180deg); background: radial-gradient(ellipse at top right, #efe6ff, #fff 60%); padding: 38px 44px; }
-.face.back .eyebrow { font: 700 15px Rajdhani, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand); margin-bottom: 30px; }
-.step { position: relative; display: flex; gap: 22px; align-items: flex-start; height: 128px; }
-.step strong { display: block; font: 700 29px/1.1 Rajdhani, sans-serif; color: var(--ink); }
-.step span:not(.node) { display: block; margin-top: 6px; font: 500 21px/1.2 Barlow, sans-serif; color: var(--muted); }
-.node { position: relative; z-index: 1; flex: none; width: 32px; height: 32px; margin-top: 2px; border-radius: 50%; background: #fff; border: 3px solid #cdb8e6; transition: background 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.face.back { transform: rotateY(180deg); background: radial-gradient(ellipse at top right, #efe6ff, #fff 60%); padding: 30px 30px 0 34px; }
+.face.back .eyebrow { font: 700 16px Rajdhani, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand); margin-bottom: 26px; }
+.step { position: relative; display: flex; gap: 16px; align-items: flex-start; height: 136px; }
+.step-text { width: 190px; flex: none; }
+.step strong { display: block; font: 700 25px/1.05 Rajdhani, sans-serif; color: var(--ink); }
+.step-text span { display: block; margin-top: 6px; font: 500 17px/1.2 Barlow, sans-serif; color: var(--muted); }
+.node { position: relative; z-index: 1; flex: none; width: 28px; height: 28px; margin-top: 2px; border-radius: 50%; background: #fff; border: 3px solid #cdb8e6; transition: background 0.2s, border-color 0.2s, box-shadow 0.2s; }
 .node.lit { background: var(--brand); border-color: var(--brand); box-shadow: 0 0 18px #7500c088; }
-.rail { position: absolute; left: 59px; top: 102px; width: 3px; height: 256px; background: #e3d6f3; }
+.rail { position: absolute; width: 3px; background: #e3d6f3; }
 .spark { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px var(--brand), 0 0 26px 8px #b57cf0; z-index: 2; }
+/* What each step produced */
+.viz { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 7px; padding-top: 2px; }
+.chip { padding: 5px 11px; border-radius: 999px; font: 600 15px/1.2 Barlow, sans-serif; transition: opacity 0.3s, background 0.3s, color 0.3s, box-shadow 0.3s; }
+.chip.record { background: #eef3fb; color: #24518a; box-shadow: inset 0 0 0 1px #d4e1f3; }
+.chip.template { background: #f4f1f8; color: #5b4a73; box-shadow: inset 0 0 0 1px #e2d8f0; }
+.picked .chip.template:not(.pick) { opacity: 0.35 !important; }
+.picked .chip.pick { background: var(--brand); color: #fff; box-shadow: 0 6px 16px -4px #7500c099; }
+.picked .chip.pick::before { content: '✓ '; }
+.task-line { display: flex; align-items: center; gap: 8px; width: 100%; font: 500 15px/1.2 Barlow, sans-serif; color: var(--ink); }
+.task-line i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #b9a6d3; flex: none; }
+.task-line.done i { background: var(--brand); border-color: var(--brand); }
 
 /* Scene 10: magnifiers on a source link and its record */
 .magnifier { border-radius: 50%; overflow: hidden; background: #fff; border: 5px solid var(--brand); box-shadow: 0 24px 60px -16px #2a0a4a88; }
@@ -103,9 +116,26 @@ body.recording { cursor: none; }
 
 /* Scene 11–12 captions: burned in, lower third */
 .caption { display: flex; align-items: center; gap: 14px; padding: 12px 28px; border-radius: 999px; background: #141414d9; color: #fff; font-size: 32px; font-weight: 500; white-space: nowrap; }
-.caption.muffled { background: #14141499; color: #ffffffb3; font-size: 26px; font-style: italic; }
-.wave { display: flex; align-items: center; gap: 4px; height: 26px; }
-.wave i { width: 4px; height: 26px; border-radius: 2px; background: currentColor; transform-origin: 50% 50%; }
+/* Scene 11: the call as a transcript beside the sidebar */
+.call { left: 285px; top: 262px; width: 640px; height: 770px; display: flex; flex-direction: column; border-radius: 22px; background: #fffffff2; box-shadow: 0 30px 80px -24px #2a0a4a55, 0 0 0 1px #0000000f; overflow: hidden; z-index: 1; }
+.call-head { display: flex; align-items: center; gap: 16px; padding: 22px 26px; border-bottom: 1px solid #ece8f2; }
+.call-icon { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #1f9d63; flex: none; }
+.call-icon svg { width: 22px; height: 22px; }
+.call-icon.ringing { animation: ring 0.5s ease-in-out infinite alternate; }
+@keyframes ring { from { box-shadow: 0 0 0 0 #1f9d6366; } to { box-shadow: 0 0 0 12px #1f9d6300; } }
+.call-icon.ended { background: #9a96a3; }
+.call-who strong { display: block; font: 700 24px/1.1 Rajdhani, sans-serif; color: var(--ink); }
+.call-who span { font: 500 17px Barlow, sans-serif; color: var(--muted); }
+.call-body { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 24px 22px;
+  -webkit-mask-image: linear-gradient(transparent, #000 14%); mask-image: linear-gradient(transparent, #000 14%); }
+.call-list { display: flex; flex-direction: column; gap: 14px; }
+.msg { max-width: 80%; display: flex; flex-direction: column; gap: 5px; }
+.msg small { font: 600 14px Barlow, sans-serif; color: var(--muted); }
+.msg p { margin: 0; padding: 12px 18px; border-radius: 20px; font: 500 22px/1.3 Barlow, sans-serif; }
+.msg.caller { align-self: flex-start; }
+.msg.caller p { background: #f0eef3; color: var(--ink); border-bottom-left-radius: 6px; }
+.msg.nurse { align-self: flex-end; align-items: flex-end; }
+.msg.nurse p { background: var(--brand); color: #fff; border-bottom-right-radius: 6px; }
 
 /* Scene 13: the logo on white */
 .end-mark { left: 0; top: 300px; width: 1920px; height: 240px; display: flex; align-items: center; justify-content: center; gap: 40px; font-family: Rajdhani; font-weight: 700; font-size: 210px; line-height: 1; overflow: hidden; }

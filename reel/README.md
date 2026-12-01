@@ -11,16 +11,16 @@ detail is the demo's fictional data.
 | Scene | Time | On screen | Voiceover |
 | --- | --- | --- | --- |
 | 01 Desktop opening | 0–6 s | A desktop; the nurse opens the EHR from the taskbar. *Where nurses spend hours every shift.* | Nurse |
-| 02 Information overload | 6–15 s | Tab after tab, pieces of the chart pile up. *Discharge: 15+ tasks.* · *Scattered across every tab.* | Nurse |
+| 02 Information overload | 6–15 s | Tab after tab: each tab lights up as a piece of its page lifts out, tagged with the tab's name, into a pile. *Discharge: 15+ tasks.* · *Scattered across every tab.* | Nurse |
 | 03 What if? | 15–24 s | Over the blurred EHR, "What if" stays and three questions swap in | — |
 | 04 Meet AiDA | 24–31 s | The launcher pops, the nurse clicks it, the sidebar slides in. *Meet AiDA.* *An adaptive AI sidebar, inside your EHR.* | Nurse, AiDA |
 | 05 Care stage | 31–35 s | AiDA thinks; the header with the care stage lifts and its stage lights up. *Understands the care stage.* | — |
 | 06 Gathering info | 35–40 s | Facts glow in their category colors and travel into cards. *Gathers what's relevant.* | — |
 | 07 Sidebar hero | 40–45 s | The sidebar steps forward; Stack, then a card opens. *All in one place.* | — |
-| 08 Generative UI | 45–53 s | The discharge card flips to Information → Content analysis → Component selection. *Shapes how it's shown, not just what.* | AiDA |
+| 08 Generative UI | 45–53 s | The discharge card flips to show how AiDA chose it: Information (the records it read) → Content analysis (they are tasks) → Component selection (Checklist picked from AiDA's templates). *Shapes how it's shown, not just what.* | AiDA |
 | 09 Contextual adaptation | 53–58 s | Navigators › Discharge: AiDA's tab label changes and its cards reorganize. *Adapts as you switch tasks.* | — |
 | 10 Source linking | 58–64 s | A source link opens the note; magnifiers on the link and the record. *Every card links to its source.* | AiDA |
-| 11 Phone call | 64–77 s | Captions only for the nurse; the caller is *[muffled]*. The nurse scrolls to the open tasks and pins the card. *Pin what matters.* | Nurse |
+| 11 Phone call | 64–77 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The nurse scrolls to the open tasks and, asked to keep an eye on them, pins the card. *Pin what matters.* | Nurse |
 | 12 Thanks, AiDA | 77–80 s | The AiDA mark bounces. Caption *Thanks, AiDA!* | Nurse |
 | 13 Logo reveal | 80–86 s | The logo wipes in on white, a shine crosses it. *Adaptive by design, nurse-led by choice.* | — |
 
@@ -34,8 +34,10 @@ a word; `headline()` warns in the console if one doesn't.
 - **Scene 11's patient details** need checking against the final prototype. In the demo chart at
   Ready, the after-visit summary teach-back is still open, which is the "patient education" in the call.
 
-Both are marked `TODO(spec):` in `reel.js`, as is the one place the reel keeps something from the
-earlier draft the spec doesn't list (the team credit on the end card).
+Both are marked `TODO(spec):` in `reel.js`, as are two places the reel differs from the spec: the
+team credit kept on the end card, and Scene 11's transcript, which shows the caller's lines too
+(the spec left the caller uncaptioned; the team found the call hard to follow). The caller's lines are
+a draft.
 
 ## Voiceover
 
@@ -55,12 +57,12 @@ lines live in `VOICEOVER` in `reel.js`.
 | 1:08.7 | `vo_s11_nurse_2.wav` | Nurse | An update on discharge readiness? |
 | 1:10.7 | `vo_s11_nurse_3.wav` | Nurse | Yep, I've got it right here. |
 | 1:12.6 | `vo_s11_nurse_4.wav` | Nurse | Orders are reviewed. Patient education is still pending. |
-| 1:16.2 | `vo_s11_nurse_5.wav` | Nurse | Okay, got it! |
+| 1:16.3 | `vo_s11_nurse_5.wav` | Nurse | Okay, got it! |
 | 1:17.7 | `vo_s12_nurse.wav` | Nurse | Thanks, AiDA! |
 
-Nurse: a warm, natural male voice. AiDA: a friendly, confident female voice. The muffled caller in
-Scene 11 is synthesized. Press **C** while playing to see the lines before Scene 11 as captions at
-their times (Scene 11 and 12 have their captions burned in).
+Nurse: a warm, natural male voice. AiDA: a friendly, confident female voice. The caller in Scene 11
+is synthesized, muffled, and transcribed on screen. Press **C** while playing to see the lines before
+Scene 11 as captions at their times (Scene 11 has its transcript, Scene 12 a burned-in caption).
 
 ## Sound
 
@@ -113,7 +115,7 @@ its default Windows path.
 ## Edit it
 
 All timing lives in `reel.js`, scene by scene. `headline(t, out, html, { at, sub })` is the one
-on-screen text component (put the key phrase in `<b>`), `caption()` is Scene 11's, `show(t, shot)`
+on-screen text component (put the key phrase in `<b>`), `CALL` holds Scene 11's transcript, `show(t, shot)`
 cuts or dissolves to another capture, `crop(shot, rect)` lifts a piece of one, `cam(t, seconds, x, y,
 zoom)` moves the camera (`BAND` frames the product under the headline band), `blurOver()` softens the
 EHR behind text, and `cursorTo`/`clickAt` drive the cursor. Positions are in the captures' 1920×1080
