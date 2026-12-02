@@ -773,12 +773,69 @@ fadeIn(cursor, 24.9, 0.2);
 cursorTo(24.9, [1500, 380], 0);
 cursorTo(25.0, center('launcher'), 0.6);
 clickAt(25.95);
-const SIDEBAR = rect(1287, 61, 633, 1019); // 1 px inside its edges, so the slide-in carries no slivers of the EHR beside it (see PANEL)
+// The sidebar slides in with the EHR's 16 px strip at its left edge (and the pull tab on it), which the
+// sidebar-open page gains, so the strip arrives with the sidebar instead of appearing at the end. It
+// starts on the strip's border line, so the 2x capture's smoothing picks up nothing beside it.
+const SIDEBAR = rect(1269, 61, 651, 1019);
+const ROOM_AT = 26.05; // the slide, and the page making room for it
+const ROOM = 0.55;
 const slideIn = crop('loading', SIDEBAR, { z: 8 }); // no shadow: the EHR's pane has none (ehr.css .compare-pane), so it lands as the capture has it
-tween(slideIn, 26.05, 0.05, { opacity: [0, 1] });
-tween(slideIn, 26.05, 0.55, { x: [640, 0] }, 'out');
-cue(26.05, (at) => sfx.swish(at, 0.14));
-show(26.6, 'loading', 0.25);
+tween(slideIn, ROOM_AT, 0.05, { opacity: [0, 1] });
+tween(slideIn, ROOM_AT, ROOM, { x: [640, 0] }, 'out');
+cue(ROOM_AT, (at) => sfx.swish(at, 0.14));
+// The page makes room for the sidebar as it slides in, the way the EHR does, instead of cutting to the
+// sidebar-open layout afterwards (that cut reflowed the whole page at once and pulled the eye off the
+// sidebar). The cards' three columns narrow to their sidebar-open widths, each cross-fading from its
+// full-width content to its rewrapped content, and the header's right-hand icons and the tab row's +
+// ride left with the page's edge. All of it lands exactly on the sidebar-open capture, which takes over.
+// Columns and groups are as the two captures lay them out (measured from them).
+const roomLayer = [];
+const roomEl = (node) => { roomLayer.push(node); return node; };
+const CANVAS = '#eef7fe'; // the page's background (ui/src/tokens.css --color-canvas)
+roomEl(el(screen, 'a', { left: 230, top: 222, width: 1690, height: 858, zIndex: 7, background: CANVAS })); // over the old cards
+roomEl(el(screen, 'a', { left: 1269, top: 112, width: 651, height: 110, zIndex: 7, background: CANVAS })); // over the old header icons
+const COLUMNS = [
+  // [x and width on the full-width page, x and width with the sidebar open]
+  [[230, 420], [230, 344]],
+  [[652, 419], [576, 343]],
+  [[1073, 420], [921, 344]],
+];
+COLUMNS.forEach(([[x0, w0], [x1, w1]]) => {
+  const box = roomEl(el(screen, 'a clip', { left: x0, top: 222, width: w0, height: 858, zIndex: 7 }));
+  const from = crop('hunt-summary', rect(x0, 222, w0, 858), { parent: box, origin: [x0, 222] });
+  const to = crop('loading', rect(x1, 222, w1, 858), { parent: box, origin: [x1, 222] });
+  tween(from, 0, 0, { opacity: [1, 1] });
+  // a quick swap at the move's midpoint: a slow cross-fade showed both wrappings at once
+  tween(from, ROOM_AT + 0.2, 0.15, { opacity: 0 }, 'inOut');
+  tween(to, ROOM_AT + 0.2, 0.15, { opacity: [0, 1] }, 'inOut');
+  tween(box, ROOM_AT, ROOM, { x: [0, x1 - x0], width: [w0, w1] }, 'out');
+});
+// the header's right-hand icons and its toolbar's right-hand group, which stay right-aligned to the
+// page: they move with its right edge, 649 px
+[rect(1795, 118, 112, 36), rect(1532, 188, 376, 30)].forEach((r) => {
+  const group = roomEl(crop('hunt-summary', r, { z: 7 }));
+  tween(group, ROOM_AT, ROOM, { x: [0, -649] }, 'out');
+});
+// the patient banner's pull tab overlaps the cards' left edge; keep it on top of the old-cards plate
+roomEl(crop('hunt-summary', rect(219, 495, 17, 90), { z: 7 }));
+// all of it shows only for the slide (crops start hidden; the plates and column boxes are hidden here)
+roomLayer.forEach((node) => {
+  if (!tracks.get(node)?.get('opacity')) hide(node);
+  tween(node, ROOM_AT, 0.01, { opacity: [0, 1] });
+  fadeOut(node, ROOM_AT + ROOM, 0);
+});
+// The tab row: with the sidebar open, Flowsheets and MAR no longer fit and + follows History. The end
+// of the row fades to the sidebar-open one early in the slide, and a plain stretch of tab bar (ehr.css
+// .activity-tabs: --color-activity-tabs-bg, with its --color-activity-content-border line) covers the
+// tabs that no longer fit until the sidebar slides over them.
+const tabsEnd = crop('loading', rect(1180, 61, 89, 51), { z: 7 });
+const tabBar = el(screen, 'a', { left: 1269, top: 61, width: 651, height: 51, zIndex: 7, background: '#dbf1fe', boxShadow: 'inset 0 -1px #aec8d5' });
+hide(tabBar);
+for (const node of [tabsEnd, tabBar]) {
+  tween(node, ROOM_AT + 0.05, 0.2, { opacity: [0, 1] }, 'inOut');
+  fadeOut(node, ROOM_AT + ROOM, 0);
+}
+show(ROOM_AT + ROOM, 'loading', 0);
 // AiDA's loading animation, as the component draws it (styles.css .loading-orbits): a large glow
 // fixed at the center of the loading view, and a small glow orbiting it once every 3.8 s. The capture
 // froze it mid-orbit, so it is redrawn over that still from the component's own images, and plays the
