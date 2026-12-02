@@ -170,6 +170,7 @@ const cues = [];
 const cue = (t, play) => cues.push({ t: t + SHIFT, play });
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
 const voice = {}; // VO file → decoded buffer, for the files that exist
+let clickSample = null;
 
 function startAudio() {
   if (ctx) return;
@@ -177,6 +178,7 @@ function startAudio() {
   noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  fetch('./sfx/click.wav').then((response) => response.arrayBuffer()).then((data) => ctx.decodeAudioData(data)).then((buffer) => { clickSample = buffer; }, () => {});
   const missing = [];
   Promise.all((PLAY_VO ? VOICEOVER : []).map(async ([, file]) => {
     try {
@@ -278,6 +280,16 @@ const sfx = {
   },
   // A mouse click: a sharp press, then a softer release
   click(at) {
+    // The recorded mouse click (sfx/click.wav, cut from docs/clicking.wav so its transient is 1 ms in)
+    if (clickSample) {
+      const source = ctx.createBufferSource();
+      source.buffer = clickSample;
+      const level = ctx.createGain();
+      level.gain.value = 0.7;
+      source.connect(level).connect(bus);
+      source.start(Math.max(ctx.currentTime, at - 0.001));
+      return;
+    }
     for (const [offset, volume, frequency] of [[0, 0.9, 3400], [0.07, 0.45, 2600]]) {
       noiseSource(at + offset, 0.03).connect(filtered('bandpass', frequency, 1.4)).connect(envelope(at + offset, volume, 0.001, 0.025));
     }
