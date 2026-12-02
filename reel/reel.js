@@ -153,7 +153,7 @@ const VOICEOVER = [
   [73.6, 'vo_s11_nurse_2.wav', 'Nurse', 'An update on discharge readiness?'],
   [77.4, 'vo_s11_nurse_3.wav', 'Nurse', 'I’ve got it right here.'],
   [79.95, 'vo_s11_nurse_4.wav', 'Nurse', 'Looks like three main things left.'],
-  [86.75, 'vo_s11_nurse_5.wav', 'Nurse', 'Okay, got it!'],
+  [85.45, 'vo_s11_nurse_5.wav', 'Nurse', 'I’ll keep an eye on it.'],
   [85.2 + LATE, 'vo_s12_nurse.wav', 'Nurse', 'Thanks, AiDA!'],
   [86.2 + LATE, 'vo_s12_aida.wav', 'AiDA', 'Anytime!'],
   // The tagline is said as it is revealed: its first half by AiDA, its second by the nurse
@@ -1516,16 +1516,17 @@ blurOver(68.7, 87.7, rect(0, 112, BLUR_TO, 968));
 sharpSidebar(88.15, [[68.8, 'call-0'], [85.9, 'call-pinned', 0.18]]);
 const CALL = [
   // [time, who, line, done speaking]; the nurse's lines are the voiceover's. Nothing here is on screen:
-  // the call indicator shows who is speaking, and the lines show with the voiceover captions (C)
+  // the call indicator shows who is speaking, and the lines show with the voiceover captions (C). The
+  // call is one-sided, so most of the caller's turns have no words: only muffled speech
   [70.4, 'nurse', 'Hello?', 71.0],
   [71.3, 'caller', 'Hi, it’s Jamie from case management. Can I get an update on Anne Brooks?', 73.1],
   [73.6, 'nurse', 'An update on discharge readiness?', 75.3],
-  [75.55, 'caller', 'Yes, her daughter’s picking her up at 1.', 77.0],
+  [75.55, 'caller', '', 77.0],
   [77.4, 'nurse', 'I’ve got it right here.', 78.4],
-  [78.65, 'caller', 'Great, what’s still open?', 79.7],
+  [78.65, 'caller', '', 79.7],
   [79.95, 'nurse', 'Looks like three main things left.', 81.9],
-  [84.8, 'caller', 'Can you keep an eye on those for me?', 86.3],
-  [86.75, 'nurse', 'Okay, got it!', 87.5],
+  [84.1, 'caller', '', 85.2],
+  [85.45, 'nurse', 'I’ll keep an eye on it.', 86.8],
 ];
 for (const [t, who, , done] of CALL) if (who === 'caller' && PLAY_VO) cue(t, (at) => sfx.caller(at, Math.min(1.8, done - t)));
 // The call indicator: a small pill with the call icon, who is on the line and the call's state, and
@@ -1728,7 +1729,7 @@ for (const [t, file, who] of PLAY_VO ? VOICEOVER : []) {
 cues.sort((p, q) => p.t - q.t);
 
 // C shows the voiceover lines as captions, to time a recording, with the caller's lines in Scene 11
-const CAPTION_LINES = [...VOICEOVER.map(([t, , who, text]) => [t, who, text]), ...CALL.filter(([, who]) => who === 'caller').map(([t, , text]) => [t, 'Jamie', text])].sort((p, q) => p[0] - q[0]);
+const CAPTION_LINES = [...VOICEOVER.map(([t, , who, text]) => [t, who, text]), ...CALL.filter(([, who, text]) => who === 'caller' && text).map(([t, , text]) => [t, 'Jamie', text])].sort((p, q) => p[0] - q[0]);
 const captions = el(stage, 'a captions');
 let showCaptions = new URLSearchParams(location.search).has('captions');
 hooks.push((t) => {

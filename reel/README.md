@@ -21,7 +21,7 @@ detail is the demo's fictional data.
 | 08 Generative UI | 45–56 s | After the designer's boards (`docs/genui`): *Generative UI* · *Interfaces tailored to the information.* on the left; the Vitals card turns to show Information (Patient Vitals) → Content Analysis (Quantitative information) → Component Selection (Metric Grid), turns back, and four more components open from behind into a V | AiDA |
 | 09 Contextual adaptation | 56–62.5 s | The nurse switches from Summary to Navigators › Discharge, and the sidebar does what the app does on a new tab: it folds into its stack view, swaps the cards, and opens flat again on the Discharge cards: MD Notes, Vitals, Labs and Safety Alerts slide out, Discharge Tasks moves to the top, Barriers stays, and Discharge plan, Equipment, Follow-up and Treatment progress slide in. For the video only, the Discharge page's "Discharge checklist" is titled *Discharge Tasks* and shows its first six tasks. *Adapts as you switch tasks.* | AiDA |
 | 10 Source linking | 62.5–68.5 s | A source link opens the note; magnifiers on the link and the record. *Every card links to its source.* | AiDA |
-| 11 Phone call | 68.5–87.2 s | A small call indicator over the blurred EHR shows the call (Jamie Ortiz, case management: incoming, then on call with a timer) and who is speaking, Jamie or the nurse, with moving bars; the lines themselves are left to the voiceover. The Discharge Tasks card is second in AiDA, under MD Notes; as Jamie asks, the nurse scrolls down to it. Of its six open tasks, three get circled as the nurse says there are three main things left, and asked to keep an eye on those, pins the card and it pops to the top. *Find what you need in seconds.*, then *Pin what matters.* | Nurse |
+| 11 Phone call | 68.5–87.2 s | A small call indicator over the blurred EHR shows the call (Jamie Ortiz, case management: incoming, then on call with a timer) and who is speaking, Jamie or the nurse, with moving bars; the lines themselves are left to the voiceover. The Discharge Tasks card is second in AiDA, under MD Notes; as Jamie asks, the nurse scrolls down to it. Of its six open tasks, three get circled as the nurse says there are three main things left, and saying they'll keep an eye on it, pins the card and it pops to the top. *Find what you need in seconds.*, then *Pin what matters.* | Nurse |
 | 12 Thanks, AiDA | 87.2–90.2 s | The AiDA mark bounces. | Nurse, AiDA |
 | 13 Logo reveal | 90.2–98.2 s | The designer's end logo animation (`docs/logo animation`): the purple A wipes in, the i pops, one sweep reveals the D and turns the i purple, a highlight crosses the A, then the wordmark and the tagline in two beats, held about 2 s. | AiDA, Nurse |
 
@@ -78,7 +78,7 @@ in `reel.js`.
 | 1:13.6 | `vo_s11_nurse_2.wav` | Nurse | An update on discharge readiness? |
 | 1:17.4 | `vo_s11_nurse_3.wav` | Nurse | I've got it right here. |
 | 1:19.95 | `vo_s11_nurse_4.wav` | Nurse | Looks like three main things left. |
-| 1:26.75 | `vo_s11_nurse_5.wav` | Nurse | Okay, got it! |
+| 1:25.45 | `vo_s11_nurse_5.wav` | Nurse | I'll keep an eye on it. |
 | 1:27.9 | `vo_s12_nurse.wav` | Nurse | Thanks, AiDA! |
 | 1:28.9 | `vo_s12_aida.wav` | AiDA | Anytime! |
 | 1:34.1 | `vo_s13_aida.wav` | AiDA | Adaptive by design, |
