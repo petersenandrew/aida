@@ -23,6 +23,10 @@ const DURATION = 95.5 + LATE; // the tagline's second half lands at 93.5 (writte
 // The beat is hidden for now (SHOW_BEAT): playback goes straight from Scene 01 to Scene 02, and the
 // beat's sounds don't play. Set it to true to splice the beat back in.
 const SHOW_BEAT = false;
+// The voiceover (with the caller's murmur) and the music bed are produced separately for now, so the
+// reel plays only its sound effects and ambience. Set these to true to hear the drafts again.
+const PLAY_VO = false;
+const PLAY_MUSIC = false;
 const BEAT_AT = 6;
 const BEAT_START = -5;
 const BEAT = SHOW_BEAT ? -BEAT_START : 0;
@@ -172,7 +176,7 @@ function startAudio() {
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   const missing = [];
-  Promise.all(VOICEOVER.map(async ([, file]) => {
+  Promise.all((PLAY_VO ? VOICEOVER : []).map(async ([, file]) => {
     try {
       const response = await fetch(`./vo/${file}`);
       if (!response.ok || !/audio/.test(response.headers.get('content-type') ?? '')) throw new Error();
@@ -1515,7 +1519,7 @@ const callStatus = call.querySelector('.call-who span');
 const callList = call.querySelector('.call-list');
 const messages = CALL.map(([t, who, text]) => {
   const node = el(callList, `msg ${who}`, {}, `<small>${who === 'nurse' ? 'Nurse' : 'Jamie'}</small><p>${text}</p>`);
-  if (who === 'caller') cue(t, (at) => sfx.caller(at, Math.min(1.8, 0.5 + text.split(' ').length * 0.14)));
+  if (who === 'caller' && PLAY_VO) cue(t, (at) => sfx.caller(at, Math.min(1.8, 0.5 + text.split(' ').length * 0.14)));
   return { t, node };
 });
 hooks.push((t) => {
@@ -1697,11 +1701,11 @@ cue(90.7, (at) => sfx.swish(at, 0.08));
 
 SHIFT = 0;
 ambience();
-music();
+if (PLAY_MUSIC) music();
 // Each voice's level. The recordings are normalized to one loudness; AiDA's brighter voice still
 // carries more, so she plays about 1.4 dB down
 const VOICE_GAIN = { Nurse: 1, AiDA: 0.85 };
-for (const [t, file, who] of VOICEOVER) {
+for (const [t, file, who] of PLAY_VO ? VOICEOVER : []) {
   cue(t, (at) => {
     if (!voice[file]) return;
     const source = ctx.createBufferSource();
