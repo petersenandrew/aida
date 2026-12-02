@@ -4,14 +4,14 @@
 //   node reel/capture.mjs
 //
 // It drives a headless Chrome through Anne Brooks's chart: the EHR tabs, AiDA opening and finding the
-// care stage, Stack, a tab change, a source link, the stage moving to Ready, and Pin on the discharge
-// card. Each state is saved as a 3x WebP (sharp up to the reel's deepest zoom, 2.6x in Scene 05) in reel/shots/, and shots.json records where the elements the
+// care stage, Stack, a tab change, a source link, the stage moving to Ready, and the ride home on the
+// Discharge plan card for the call. Each state is saved as a 3x WebP (sharp up to the reel's deepest zoom, 2.6x in Scene 05) in reel/shots/, and shots.json records where the elements the
 // reel points at are (in 1920×1080 page pixels), so its cursor, crops and magnifiers land on them. It
 // resets the demo before and after, so the database ends as it started. Set CHROME to use another
 // Chrome or Edge binary.
 
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -164,6 +164,17 @@ await call(() => {
   document.head.append(style);
   [...document.querySelectorAll('.global-toolbar button')].find((node) => node.textContent.trim() === 'Reset').style.display = 'none';
 });
+// `node reel/capture.mjs call` captures only Scene 11's shots and merges them into shots.json
+if (process.argv[2] === 'call') {
+  Object.assign(manifest, JSON.parse(readFileSync(new URL('shots.json', OUT), 'utf8')));
+  // the earlier call, where the nurse pinned the Discharge Tasks card, is gone
+  delete manifest.shots['call-menu'];
+  delete manifest.shots['call-pinned'];
+  for (const name of ['call-card', 'call-other', 'call-menu', 'call-pin', 'pinned-card', 'pinned-other']) delete manifest.rects[name];
+  await callShots();
+  await finish();
+}
+
 // Anne at Early discharge planning: the day before she goes home
 await setStage(2);
 await wait(2500);
@@ -208,34 +219,8 @@ await cardShot('notes', 'md notes');
 await scrollCards(0);
 await wait(600);
 
-// 3. Scene 11: on the call the discharge card is second, under MD Notes; Pin moves it to the top
+// 3. Scenes 07–08: Stack, then open the discharge card
 const discharge = 'discharge|tasks|checklist';
-await shot('call-0');
-await rect('call-card', cardTitled, discharge);
-await rect('call-other', card, 0);
-const trigger = `(...args) => (${cardTitled})(...args).querySelector('button[aria-label^="Actions for"]')`;
-await rect('call-menu', trigger, discharge);
-const menu = manifest.rects['call-menu'];
-await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: menu.x + menu.w / 2, y: menu.y + menu.h / 2 });
-await wait(300);
-await click(trigger, discharge);
-await wait(700);
-await shot('call-menu');
-const pin = inAida(`(root) => root.querySelector('.radial-actions button.pin')`);
-await rect('call-pin', pin);
-await click(pin);
-await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 600 });
-await wait(1200);
-await scrollCards(0);
-await wait(600);
-await shot('call-pinned');
-await rect('pinned-card', cardTitled, discharge);
-await rect('pinned-other', cardTitled, 'md notes');
-// Unpinned again, so the rest of the capture starts from AiDA as it opened
-await click(`(...args) => (${cardTitled})(...args).querySelector('button[aria-label^="Unpin"]')`, discharge);
-await wait(1200);
-
-// 4. Scenes 07–08: Stack, then open the discharge card
 await click(barControl, 'Stack');
 await wait(1200);
 await shot('stacked');
@@ -248,7 +233,7 @@ await rect('discharge-card', cardTitled, discharge);
 await click(barControl, 'Unstack');
 await wait(1200);
 
-// 5. Scene 09: switching to Navigators › Discharge changes what AiDA shows
+// 4. Scene 09: switching to Navigators › Discharge changes what AiDA shows
 await click(centerTab, 'Navigators');
 await wait(900);
 await shot('nav-0');
@@ -270,7 +255,7 @@ manifest.stacks.discharge = await stackRows();
 await click(barControl, 'Unstack');
 await wait(1200);
 
-// 6. Scene 10: a source link opens the record it came from
+// 5. Scene 10: a source link opens the record it came from
 const link = inAida(`(root) => { const links = [...root.querySelectorAll('button.source-link')]; return links.find((node) => /Notes/.test(node.textContent)) ?? links.find((node) => !/Navigators › Discharge/.test(node.textContent)) ?? links[0]; }`);
 await scrollToCard(`(...args) => (${link})(...args).closest('article')`);
 await wait(600);
@@ -281,7 +266,7 @@ await wait(1600);
 await shot('source');
 await rect('source-record', `() => document.querySelector('.note-document .note-header') ?? document.querySelector('.note-selected') ?? document.querySelector('.patient-content h2, .patient-content h1')`);
 
-// 7. Scene 08's Milestones card: on Summary, the chart moves to Ready
+// 6. Scene 08's Milestones card: on Summary, the chart moves to Ready
 await click(centerTab, 'Summary');
 await wait(400);
 await until(settled, 'the Summary cards');
@@ -304,12 +289,45 @@ const readUpdates = async () => {
 await readUpdates();
 await cardShot('milestones', 'milestone');
 
-// Put the demo back as it was
-await call(`() => { const button = (${resetButton})(); button.style.display = ''; button.click(); }`);
-await wait(1500);
-writeFileSync(new URL('shots.json', OUT), JSON.stringify(manifest, null, 2));
+await callShots();
+await finish();
 
-console.log(pageErrors.length ? `Page errors: ${pageErrors.join('; ')}` : 'No page errors');
-socket.close();
-chrome.kill();
-process.exit(0);
+// 7. Scene 11: the phone call, at Ready (the day she goes home). On Navigators › Discharge the nurse
+// scrolls AiDA a little way down the Discharge plan card to its Transport row, the ride home.
+async function callShots() {
+  await setStage(3);
+  await wait(2500);
+  if (!(await call(`() => !!(${aida})()`))) {
+    await until(`() => !!(${launcher})()`, 'the AiDA launcher');
+    await click(launcher);
+    await until(settled, 'the cards', 30000);
+  }
+  await click(centerTab, 'Navigators');
+  await wait(900);
+  await click(subTab, 'Discharge');
+  await wait(400);
+  await until(settled, 'the Ready Discharge cards', 30000);
+  await wait(2000);
+  await scrollCards(0);
+  await wait(600);
+  await shot('call-0');
+  const transport = inAida(`(root) => [...root.querySelectorAll('.info-row')].find((node) => /transport/i.test(node.querySelector('.label')?.textContent ?? ''))`);
+  await rect('call-transport-0', transport);
+  // A short scroll: the Transport row comes up to the middle of the sidebar
+  await scrollCards(Math.max(0, manifest.rects['call-transport-0'].y - 560));
+  await wait(600);
+  manifest.callScroll = await call(`() => (${aida})().querySelector('.card-scroll').scrollTop`);
+  await shot('call-1');
+  await rect('call-transport', transport);
+}
+
+// Put the demo back as it was
+async function finish() {
+  await call(`() => { const button = (${resetButton})(); button.style.display = ''; button.click(); }`);
+  await wait(1500);
+  writeFileSync(new URL('shots.json', OUT), JSON.stringify(manifest, null, 2));
+  console.log(pageErrors.length ? `Page errors: ${pageErrors.join('; ')}` : 'No page errors');
+  socket.close();
+  chrome.kill();
+  process.exit(0);
+}
