@@ -14,7 +14,7 @@
 // Scene 11's call was re-timed around the recorded voiceover, so everything from its last exchange on
 // (the pin, Scenes 12 and 13) runs LATE seconds after the times it was first written at. Scenes 12-13
 // keep their written times and are placed as a block with SHIFT.
-const LATE = 2.7;
+const LATE = 3.3; // 2.7 for the re-timed call, and 0.6 more so "Pin what matters." holds before Scene 12's zoom
 // Added to the time of every tween and cue while it is set (only around Scenes 12-13)
 let SHIFT = 0;
 const DURATION = 95.5 + LATE; // the tagline's second half lands at 93.5 (written time), then about 2 s of hold
@@ -1502,7 +1502,7 @@ headline(62.75, 68.25, 'Every card links to its <b>source</b>.');
 
 // ---------- Act 5. Nurse in control ----------
 
-// Scene 11 (68.5–87.2): a phone call. No music. A small call indicator shows who is on the line,
+// Scene 11 (68.5–87.8): a phone call. No music. A small call indicator shows who is on the line,
 // while the nurse finds the answer in AiDA and pins it. The lines themselves are left to
 // the voiceover (and its captions, C). The caller's wording is a draft.
 // TODO(spec): the patient details in these lines need checking against the final prototype (open
@@ -1512,8 +1512,8 @@ cue(68.7, (at) => sfx.ring(at));
 cue(69.5, (at) => sfx.ring(at));
 show(68.4, 'call-0', 0.4);
 cam(68.5, 1.0, ...BAND);
-blurOver(68.7, 87.7, rect(0, 112, BLUR_TO, 968));
-sharpSidebar(88.15, [[68.8, 'call-0'], [85.9, 'call-pinned', 0.18]]);
+blurOver(68.7, 84.9 + LATE + 0.1, rect(0, 112, BLUR_TO, 968)); // clears as Scene 12's camera starts in
+sharpSidebar(84.9 + LATE + 0.55, [[68.8, 'call-0'], [85.9, 'call-pinned', 0.18]]);
 const CALL = [
   // [time, who, line, done speaking]; the nurse's lines are the voiceover's. Nothing here is on screen:
   // the lines show with the voiceover captions (C). The
