@@ -24,9 +24,11 @@ const DURATION = 95.5 + LATE; // the tagline's second half lands at 93.5 (writte
 // beat's sounds don't play. Set it to true to splice the beat back in.
 const SHOW_BEAT = false;
 // The voiceover (with the caller's murmur) and the music bed are produced separately for now, so the
-// reel plays only its sound effects and ambience. Set these to true to hear the drafts again.
+// reel plays only its interface sound effects (clicks, swishes, pops, the phone ring). Set these to
+// true to hear the drafts again.
 const PLAY_VO = false;
 const PLAY_MUSIC = false;
+const PLAY_AMBIENCE = false; // the hospital bed, monitor beeps and overhead page
 const BEAT_AT = 6;
 const BEAT_START = -5;
 const BEAT = SHOW_BEAT ? -BEAT_START : 0;
@@ -1700,7 +1702,7 @@ cue(90.7, (at) => sfx.swish(at, 0.08));
 // 06: the lockup holds, still, for about two seconds, and the reel ends in silence
 
 SHIFT = 0;
-ambience();
+if (PLAY_AMBIENCE) ambience();
 if (PLAY_MUSIC) music();
 // Each voice's level. The recordings are normalized to one loudness; AiDA's brighter voice still
 // carries more, so she plays about 1.4 dB down

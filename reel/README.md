@@ -48,8 +48,8 @@ spoken), Scene 09 runs 1.5 s longer, and the phone call is paced 3 s slower, so 
 
 ## Voiceover
 
-**Off for now:** the voiceover, the caller's murmur and the music bed are being produced separately, so
-`PLAY_VO` and `PLAY_MUSIC` in `reel.js` are `false` and the reel plays only its sound effects and ambience.
+**Off for now:** the voiceover, the caller's murmur, the music bed and the hospital ambience are produced separately, so
+`PLAY_VO`, `PLAY_MUSIC` and `PLAY_AMBIENCE` in `reel.js` are `false` and the reel plays only its interface sound effects.
 
 The nurse and AiDA talk over what's happening on screen, scene by scene (after the creative concept's
 script, cut to fit), and AiDA speaks as "I". Scene 03's questions stay silent. The lines say what the on-screen
