@@ -151,8 +151,8 @@ const VOICEOVER = [
   [64.6, 'vo_s10_aida_2.wav', 'AiDA', 'Just click to see the original record, right in your EHR.'],
   [70.5, 'vo_s11_nurse_1.wav', 'Nurse', 'Hello?'],
   [73.6, 'vo_s11_nurse_2.wav', 'Nurse', 'An update on discharge readiness?'],
-  [77.4, 'vo_s11_nurse_3.wav', 'Nurse', 'Yep, I’ve got it right here.'],
-  [79.95, 'vo_s11_nurse_4.wav', 'Nurse', 'Three big ones: her stairs trial, morning labs, and pain control.'],
+  [77.4, 'vo_s11_nurse_3.wav', 'Nurse', 'I’ve got it right here.'],
+  [79.95, 'vo_s11_nurse_4.wav', 'Nurse', 'Looks like three main things left.'],
   [86.75, 'vo_s11_nurse_5.wav', 'Nurse', 'Okay, got it!'],
   [85.2 + LATE, 'vo_s12_nurse.wav', 'Nurse', 'Thanks, AiDA!'],
   [86.2 + LATE, 'vo_s12_aida.wav', 'AiDA', 'Anytime!'],
@@ -1502,11 +1502,9 @@ headline(62.75, 68.25, 'Every card links to its <b>source</b>.');
 
 // ---------- Act 5. Nurse in control ----------
 
-// Scene 11 (68.5–87.2): a phone call. No music. The call plays out as a transcript beside the sidebar,
-// so it is clear who is talking, while the nurse finds the answer in AiDA and pins it.
-// TODO(spec): the spec captions only the nurse and leaves the caller muffled. After team feedback
-// that the call was hard to follow, the caller's lines are transcribed too (their audio stays
-// muffled). The caller's wording is a draft.
+// Scene 11 (68.5–87.2): a phone call. No music. A small call indicator shows who is on the line and who
+// is speaking, while the nurse finds the answer in AiDA and pins it. The lines themselves are left to
+// the voiceover (and its captions, C). The caller's wording is a draft.
 // TODO(spec): the patient details in these lines need checking against the final prototype (open
 // item). The three open tasks the nurse names are the three the Discharge Tasks card shows on the call,
 // so it's clear why the whole card is pinned.
@@ -1517,28 +1515,29 @@ cam(68.5, 1.0, ...BAND);
 blurOver(68.7, 87.7, rect(0, 112, BLUR_TO, 968));
 sharpSidebar(88.15, [[68.8, 'call-0'], [85.9, 'call-pinned', 0.18]]);
 const CALL = [
-  // [time, who, line]; the nurse's lines are the voiceover's
-  [70.4, 'nurse', 'Hello?'],
-  [71.3, 'caller', 'Hi, it’s Jamie from case management. Can I get an update on Anne Brooks?'],
-  [73.6, 'nurse', 'An update on discharge readiness?'],
-  [75.55, 'caller', 'Yes, her daughter’s picking her up at 1.'],
-  [77.4, 'nurse', 'Yep, I’ve got it right here.'],
-  [78.65, 'caller', 'Great, what’s still open?'],
-  [79.95, 'nurse', 'Three big ones: her stairs trial, morning labs, and pain control.'],
-  [84.8, 'caller', 'Can you keep an eye on those for me?'],
-  [86.75, 'nurse', 'Okay, got it!'],
+  // [time, who, line, done speaking]; the nurse's lines are the voiceover's. Nothing here is on screen:
+  // the call indicator shows who is speaking, and the lines show with the voiceover captions (C)
+  [70.4, 'nurse', 'Hello?', 71.0],
+  [71.3, 'caller', 'Hi, it’s Jamie from case management. Can I get an update on Anne Brooks?', 73.1],
+  [73.6, 'nurse', 'An update on discharge readiness?', 75.3],
+  [75.55, 'caller', 'Yes, her daughter’s picking her up at 1.', 77.0],
+  [77.4, 'nurse', 'I’ve got it right here.', 78.4],
+  [78.65, 'caller', 'Great, what’s still open?', 79.7],
+  [79.95, 'nurse', 'Looks like three main things left.', 81.9],
+  [84.8, 'caller', 'Can you keep an eye on those for me?', 86.3],
+  [86.75, 'nurse', 'Okay, got it!', 87.5],
 ];
-const call = el(overlay, 'a call', {}, `<div class="call-head"><span class="call-icon"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" fill="#fff"/></svg></span><div class="call-who"><strong>Jamie Ortiz · Case management</strong><span></span></div></div><div class="call-body"><div class="call-list"></div></div>`);
-tween(call, 68.75, 0.5, { opacity: [0, 1], x: [-40, 0] }, 'back');
+for (const [t, who, , done] of CALL) if (who === 'caller' && PLAY_VO) cue(t, (at) => sfx.caller(at, Math.min(1.8, done - t)));
+// The call indicator: a small pill with the call icon, who is on the line and the call's state, and
+// who is speaking (bars that move with their name)
+const call = el(el(overlay, 'a hl-wrap', { left: 605 - 700, top: 470, width: 1400 }), 'call-pill', {}, `<span class="call-icon"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" fill="#fff"/></svg></span><span class="call-text"><strong>Jamie Ortiz · Case management</strong><span></span></span><span class="call-speaker"><span class="call-bars"><i></i><i></i><i></i><i></i></span><b></b></span>`);
+tween(call, 68.75, 0.5, { opacity: [0, 1], y: [-16, 0] }, 'back');
 fadeOut(call, 87.7, 0.35);
 const callIcon = call.querySelector('.call-icon');
-const callStatus = call.querySelector('.call-who span');
-const callList = call.querySelector('.call-list');
-const messages = CALL.map(([t, who, text]) => {
-  const node = el(callList, `msg ${who}`, {}, `<small>${who === 'nurse' ? 'Nurse' : 'Jamie'}</small><p>${text}</p>`);
-  if (who === 'caller' && PLAY_VO) cue(t, (at) => sfx.caller(at, Math.min(1.8, 0.5 + text.split(' ').length * 0.14)));
-  return { t, node };
-});
+const callStatus = call.querySelector('.call-text span');
+const callSpeaker = call.querySelector('.call-speaker');
+const callSpeakerName = callSpeaker.querySelector('b');
+const callBars = [...call.querySelectorAll('.call-bars i')];
 hooks.push((t) => {
   const ended = t >= 87.6;
   callIcon.classList.toggle('ringing', t < 70.4);
@@ -1546,17 +1545,11 @@ hooks.push((t) => {
   const seconds = Math.max(0, Math.floor(t - 70.4));
   const status = t < 70.4 ? 'Incoming call…' : ended ? 'Call ended' : `On call · 0:${String(seconds).padStart(2, '0')}`;
   if (callStatus.textContent !== status) callStatus.textContent = status;
-  // The newest line comes in at the bottom and pushes the earlier ones up
-  let newest = null;
-  for (const message of messages) {
-    const on = t >= message.t;
-    message.node.style.display = on ? '' : 'none';
-    if (on) newest = message;
-  }
-  if (!newest) return;
-  const p = EASE.out(Math.min(1, (t - newest.t) / 0.35));
-  callList.style.transform = `translateY(${(1 - p) * (newest.node.offsetHeight + 14)}px)`;
-  newest.node.style.opacity = p;
+  const speaking = CALL.find(([at, , , done]) => t >= at && t < done);
+  callSpeaker.classList.toggle('on', !!speaking);
+  const name = speaking ? (speaking[1] === 'nurse' ? 'Nurse' : 'Jamie') : callSpeakerName.textContent;
+  if (callSpeakerName.textContent !== name) callSpeakerName.textContent = name;
+  callBars.forEach((bar, i) => { bar.style.transform = `scaleY(${speaking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 9 + i * 1.7)) : 0.25})`; });
 });
 // The discharge card is in AiDA, second, under MD Notes, mostly below the fold. As Jamie asks, the
 // nurse scrolls the sidebar down to it, as if looking for the answer. The list scrolls in a layer over
@@ -1734,12 +1727,13 @@ for (const [t, file, who] of PLAY_VO ? VOICEOVER : []) {
 }
 cues.sort((p, q) => p.t - q.t);
 
-// C shows the voiceover lines as captions, to time a recording (Scene 11 and 12 are burned in)
+// C shows the voiceover lines as captions, to time a recording, with the caller's lines in Scene 11
+const CAPTION_LINES = [...VOICEOVER.map(([t, , who, text]) => [t, who, text]), ...CALL.filter(([, who]) => who === 'caller').map(([t, , text]) => [t, 'Jamie', text])].sort((p, q) => p[0] - q[0]);
 const captions = el(stage, 'a captions');
 let showCaptions = new URLSearchParams(location.search).has('captions');
 hooks.push((t) => {
-  const line = showCaptions ? VOICEOVER.findLast(([start]) => start <= t && t < start + 3.4) : null;
-  const text = line && line[0] < 68.5 ? `<span>${line[2]}: ${line[3]}</span>` : '';
+  const line = showCaptions ? CAPTION_LINES.findLast(([start]) => start <= t && t < start + 3.4) : null;
+  const text = line ? `<span>${line[1]}: ${line[2]}</span>` : '';
   if (captions.innerHTML !== text) captions.innerHTML = text;
 });
 

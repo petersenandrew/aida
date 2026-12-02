@@ -21,7 +21,7 @@ detail is the demo's fictional data.
 | 08 Generative UI | 45–56 s | After the designer's boards (`docs/genui`): *Generative UI* · *Interfaces tailored to the information.* on the left; the Vitals card turns to show Information (Patient Vitals) → Content Analysis (Quantitative information) → Component Selection (Metric Grid), turns back, and four more components open from behind into a V | AiDA |
 | 09 Contextual adaptation | 56–62.5 s | The nurse switches from Summary to Navigators › Discharge, and the sidebar does what the app does on a new tab: it folds into its stack view, swaps the cards, and opens flat again on the Discharge cards: MD Notes, Vitals, Labs and Safety Alerts slide out, Discharge Tasks moves to the top, Barriers stays, and Discharge plan, Equipment, Follow-up and Treatment progress slide in. For the video only, the Discharge page's "Discharge checklist" is titled *Discharge Tasks* and shows its first six tasks. *Adapts as you switch tasks.* | AiDA |
 | 10 Source linking | 62.5–68.5 s | A source link opens the note; magnifiers on the link and the record. *Every card links to its source.* | AiDA |
-| 11 Phone call | 68.5–87.2 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The Discharge Tasks card is second in AiDA, under MD Notes; as Jamie asks, the nurse scrolls down to it. Of its six open tasks, the nurse names the three that matter most as each gets circled, and asked to keep an eye on those, pins the card and it pops to the top. *Find what you need in seconds.*, then *Pin what matters.* | Nurse |
+| 11 Phone call | 68.5–87.2 s | A small call indicator over the blurred EHR shows the call (Jamie Ortiz, case management: incoming, then on call with a timer) and who is speaking, Jamie or the nurse, with moving bars; the lines themselves are left to the voiceover. The Discharge Tasks card is second in AiDA, under MD Notes; as Jamie asks, the nurse scrolls down to it. Of its six open tasks, three get circled as the nurse says there are three main things left, and asked to keep an eye on those, pins the card and it pops to the top. *Find what you need in seconds.*, then *Pin what matters.* | Nurse |
 | 12 Thanks, AiDA | 87.2–90.2 s | The AiDA mark bounces. | Nurse, AiDA |
 | 13 Logo reveal | 90.2–98.2 s | The designer's end logo animation (`docs/logo animation`): the purple A wipes in, the i pops, one sweep reveals the D and turns the i purple, a highlight crosses the A, then the wordmark and the tagline in two beats, held about 2 s. | AiDA, Nurse |
 
@@ -40,9 +40,7 @@ a word; `headline()` warns in the console if one doesn't.
 - **Scene 11's patient details** need checking against the final prototype. In the demo chart at
   Ready, the after-visit summary teach-back is still open, which is the "patient education" in the call.
 
-Both are marked `TODO(spec):` in `reel.js`, as is Scene 11's transcript, which shows the caller's
-lines too (the spec left the caller uncaptioned; the team found the call hard to follow). The caller's
-lines are a draft. Two scenes follow the designer's later direction and run longer than the spec's timing: Scene 08
+Both are marked `TODO(spec):` in `reel.js`. The caller's lines (in the voiceover captions) are a draft. Two scenes follow the designer's later direction and run longer than the spec's timing: Scene 08
 (11 s instead of 8, titled "Generative UI") and Scene 13 (7 s instead of 6, with the tagline
 spoken), Scene 09 runs 1.5 s longer, and the phone call is paced 3 s slower, so the last scene ends at 94.5 s. The call was then re-timed around the recorded voiceover so no one talks over anyone: it runs 2.7 s longer (`LATE` in `reel.js`), Scenes 12–13 play 2.7 s later, and the tagline's second half follows AiDA's first, so the reel now ends at 98.2 s.
 
@@ -78,8 +76,8 @@ in `reel.js`.
 | 1:04.6 | `vo_s10_aida_2.wav` | AiDA | Just click to see the original record, right in your EHR. |
 | 1:10.5 | `vo_s11_nurse_1.wav` | Nurse | Hello? |
 | 1:13.6 | `vo_s11_nurse_2.wav` | Nurse | An update on discharge readiness? |
-| 1:17.4 | `vo_s11_nurse_3.wav` | Nurse | Yep, I've got it right here. |
-| 1:19.95 | `vo_s11_nurse_4.wav` | Nurse | Three big ones: her stairs trial, morning labs, and pain control. |
+| 1:17.4 | `vo_s11_nurse_3.wav` | Nurse | I've got it right here. |
+| 1:19.95 | `vo_s11_nurse_4.wav` | Nurse | Looks like three main things left. |
 | 1:26.75 | `vo_s11_nurse_5.wav` | Nurse | Okay, got it! |
 | 1:27.9 | `vo_s12_nurse.wav` | Nurse | Thanks, AiDA! |
 | 1:28.9 | `vo_s12_aida.wav` | AiDA | Anytime! |
@@ -87,8 +85,8 @@ in `reel.js`.
 | 1:35.75 | `vo_s13_nurse.wav` | Nurse | nurse-led by choice. |
 
 Nurse: a warm, natural male voice. AiDA: a friendly, confident female voice. The caller in Scene 11
-is synthesized, muffled, and transcribed on screen. Press **C** while playing to see the lines before
-Scene 11 as captions at their times (Scene 11 has its transcript).
+is synthesized and muffled (with `PLAY_VO` on). Press **C** while playing to see every line as captions
+at their times, the caller's lines in Scene 11 included (`CALL` in `reel.js`).
 
 ## Sound
 
@@ -141,7 +139,7 @@ its default Windows path.
 ## Edit it
 
 All timing lives in `reel.js`, scene by scene. `headline(t, out, html, { at, sub })` is the one
-on-screen text component (put the key phrase in `<b>`), `CALL` holds Scene 11's transcript, `show(t, shot)`
+on-screen text component (put the key phrase in `<b>`), `CALL` holds Scene 11's lines and who says them, `show(t, shot)`
 cuts or dissolves to another capture, `crop(shot, rect)` lifts a piece of one, `cam(t, seconds, x, y,
 zoom)` moves the camera (`BAND` frames the product under the headline band), `blurOver()` softens the
 EHR behind text, and `cursorTo`/`clickAt` drive the cursor. Positions are in the captures' 1920×1080
