@@ -15,17 +15,15 @@
     "loading": "loading.webp",
     "open": "open.webp",
     "call-0": "call-0.webp",
+    "call-menu": "call-menu.webp",
+    "call-pinned": "call-pinned.webp",
     "stacked": "stacked.webp",
     "stack-open": "stack-open.webp",
     "nav-0": "nav-0.webp",
     "nav": "nav.webp",
     "nav-stacked": "nav-stacked.webp",
     "source-0": "source-0.webp",
-    "source": "source.webp",
-    "call-1": "call-1.webp",
-    "call-menu": "call-menu.webp",
-    "call-pinned": "call-pinned.webp",
-    "call-half": "call-half.webp"
+    "source": "source.webp"
   },
   "rects": {
     "tab:Summary": {
@@ -136,6 +134,42 @@
       "w": 112,
       "h": 45
     },
+    "call-card": {
+      "x": 1302,
+      "y": 743,
+      "w": 602,
+      "h": 489
+    },
+    "call-other": {
+      "x": 1302,
+      "y": 295,
+      "w": 602,
+      "h": 432
+    },
+    "call-menu": {
+      "x": 1841,
+      "y": 775,
+      "w": 32,
+      "h": 32
+    },
+    "call-pin": {
+      "x": 1794,
+      "y": 772,
+      "w": 30,
+      "h": 30
+    },
+    "pinned-card": {
+      "x": 1302,
+      "y": 295,
+      "w": 602,
+      "h": 489
+    },
+    "pinned-other": {
+      "x": 1302,
+      "y": 800,
+      "w": 602,
+      "h": 432
+    },
     "stacked-discharge": {
       "x": 1302,
       "y": 433,
@@ -165,54 +199,6 @@
       "y": 315,
       "w": 616,
       "h": 67
-    },
-    "call-transport-0": {
-      "x": 1326,
-      "y": 1728,
-      "w": 554,
-      "h": 56
-    },
-    "call-transport": {
-      "x": 1326,
-      "y": 560,
-      "w": 554,
-      "h": 56
-    },
-    "call-plan": {
-      "x": 1302,
-      "y": 213,
-      "w": 602,
-      "h": 495
-    },
-    "call-menu": {
-      "x": 1841,
-      "y": 245,
-      "w": 32,
-      "h": 32
-    },
-    "call-actions": {
-      "x": 1794,
-      "y": 242,
-      "w": 79,
-      "h": 84
-    },
-    "call-pin": {
-      "x": 1794,
-      "y": 242,
-      "w": 30,
-      "h": 30
-    },
-    "pinned-card": {
-      "x": 1302,
-      "y": 295,
-      "w": 602,
-      "h": 495
-    },
-    "pinned-badge": {
-      "x": 1842,
-      "y": 328,
-      "w": 30,
-      "h": 30
     }
   },
   "cards": {
@@ -355,7 +341,5 @@
         }
       ]
     ]
-  },
-  "callScroll": 1168,
-  "callHalf": 584
+  }
 }

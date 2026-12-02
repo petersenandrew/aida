@@ -11,10 +11,10 @@
 
 // ---------- Timeline ----------
 
-// Scenes 12-13 keep the times they were first written at and are placed as a block with SHIFT: they
-// play LATE seconds after those times. Scene 11's call is now short (it hangs up at 84.9 + LATE), so
-// LATE is negative and they play earlier.
-const LATE = -2.9;
+// Scene 11's call was re-timed around the recorded voiceover, so everything from its last exchange on
+// (the pin, Scenes 12 and 13) runs LATE seconds after the times it was first written at. Scenes 12-13
+// keep their written times and are placed as a block with SHIFT.
+const LATE = 2.7;
 // Added to the time of every tween and cue while it is set (only around Scenes 12-13)
 let SHIFT = 0;
 const DURATION = 95.5 + LATE; // the tagline's second half lands at 93.5 (written time), then about 2 s of hold
@@ -149,11 +149,11 @@ const VOICEOVER = [
   [56.5, 'vo_s09_aida.wav', 'AiDA', 'As you move through the chart, I adapt to the task at hand.'],
   [62.7, 'vo_s10_aida_1.wav', 'AiDA', 'Curious where something came from?'],
   [64.6, 'vo_s10_aida_2.wav', 'AiDA', 'Just click to see the original record, right in your EHR.'],
-  // Scene 11's lines are its subtitles (CALL)
-  [70.3, 'vo_s11_nurse_1.wav', 'Nurse', 'Hello?'],
-  [73.0, 'vo_s11_nurse_2.wav', 'Nurse', 'Anne Brooks’s ride home?'],
-  [75.6, 'vo_s11_nurse_3.wav', 'Nurse', 'Her daughter’s picking her up at one.'],
-  [79.5, 'vo_s11_nurse_4.wav', 'Nurse', 'Sure, I’ll keep an eye on it.'],
+  [70.5, 'vo_s11_nurse_1.wav', 'Nurse', 'Hello?'],
+  [73.6, 'vo_s11_nurse_2.wav', 'Nurse', 'An update on discharge readiness?'],
+  [77.4, 'vo_s11_nurse_3.wav', 'Nurse', 'Yep, I’ve got it right here.'],
+  [79.95, 'vo_s11_nurse_4.wav', 'Nurse', 'Three big ones: her stairs trial, morning labs, and pain control.'],
+  [86.75, 'vo_s11_nurse_5.wav', 'Nurse', 'Okay, got it!'],
   [85.2 + LATE, 'vo_s12_nurse.wav', 'Nurse', 'Thanks, AiDA!'],
   [86.2 + LATE, 'vo_s12_aida.wav', 'AiDA', 'Anytime!'],
   // The tagline is said as it is revealed: its first half by AiDA, its second by the nurse
@@ -1502,116 +1502,142 @@ headline(62.75, 68.25, 'Every card links to its <b>source</b>.');
 
 // ---------- Act 5. Nurse in control ----------
 
-// Scene 11 (68.5–82.0): a phone call. No music. A small call indicator shows the call; the caller is
-// never transcribed, so it plays one-sided through the nurse's subtitles, while the nurse finds the
-// answer in AiDA. The chart is at Ready (the day she goes home): on Navigators › Discharge the nurse
-// scrolls down past Discharge Tasks to the Discharge plan card and its Transport row, the ride home,
-// and asked to keep an eye on it, pins the card.
-// The call ends HANG, the moment Scene 12's camera moves (84.9 written, played LATE later).
-const HANG = 84.9 + LATE;
+// Scene 11 (68.5–87.2): a phone call. No music. The call plays out as a transcript beside the sidebar,
+// so it is clear who is talking, while the nurse finds the answer in AiDA and pins it.
+// TODO(spec): the spec captions only the nurse and leaves the caller muffled. After team feedback
+// that the call was hard to follow, the caller's lines are transcribed too (their audio stays
+// muffled). The caller's wording is a draft.
+// TODO(spec): the patient details in these lines need checking against the final prototype (open
+// item). The three open tasks the nurse names are the three the Discharge Tasks card shows on the call,
+// so it's clear why the whole card is pinned.
 cue(68.7, (at) => sfx.ring(at));
 cue(69.5, (at) => sfx.ring(at));
 show(68.4, 'call-0', 0.4);
 cam(68.5, 1.0, ...BAND);
-blurOver(68.7, HANG + 0.1, rect(0, 112, BLUR_TO, 968));
-const CALL_SCROLL_AT = 74.0;
-const CALL_SCROLL_DUR = 1.1;
-const MENU_AT = 79.3;
-const PIN_AT = 79.85;
-const PIN_MOVE = 0.65;
-sharpSidebar(HANG + 0.55, [[68.8, 'call-0'], [CALL_SCROLL_AT + CALL_SCROLL_DUR, 'call-1'], [MENU_AT + 0.05, 'call-menu', 0.12], [PIN_AT, 'call-pinned', 0.35]]);
-const ANSWER = 70.3;
+blurOver(68.7, 87.7, rect(0, 112, BLUR_TO, 968));
+sharpSidebar(88.15, [[68.8, 'call-0'], [85.9, 'call-pinned', 0.18]]);
 const CALL = [
-  // [time, who, line, out]; only the nurse is subtitled (the caller's turns move the indicator's bars)
-  [ANSWER, 'nurse', 'Hello?', 71.3],
-  [71.45, 'caller', '', 72.8],
-  [73.0, 'nurse', 'Anne Brooks’s ride home?', 74.9],
-  [75.6, 'nurse', 'Her daughter’s picking her up at one.', 77.7],
-  [77.85, 'caller', '', 79.2],
-  [79.5, 'nurse', 'Sure, I’ll keep an eye on it.', 81.3],
-  [81.45, 'caller', '', 81.9],
+  // [time, who, line]; the nurse's lines are the voiceover's
+  [70.4, 'nurse', 'Hello?'],
+  [71.3, 'caller', 'Hi, it’s Jamie from case management. Can I get an update on Anne Brooks?'],
+  [73.6, 'nurse', 'An update on discharge readiness?'],
+  [75.55, 'caller', 'Yes, her daughter’s picking her up at 1.'],
+  [77.4, 'nurse', 'Yep, I’ve got it right here.'],
+  [78.65, 'caller', 'Great, what’s still open?'],
+  [79.95, 'nurse', 'Three big ones: her stairs trial, morning labs, and pain control.'],
+  [84.8, 'caller', 'Can you keep an eye on those for me?'],
+  [86.75, 'nurse', 'Okay, got it!'],
 ];
-const SUBTITLE_X = 600; // the middle of the blurred EHR, left of the sidebar
-for (const [t, who, text, out] of CALL) {
-  if (who === 'nurse') caption(t, out, text, { x: SUBTITLE_X });
-  else if (PLAY_VO) cue(t, (at) => sfx.caller(at, out - t));
-}
-// The call indicator: a small pill with the call's state and timer, and bars that move while the
-// caller is talking
-const call = el(el(overlay, 'a hl-wrap', { left: SUBTITLE_X - 700, top: 330, width: 1400 }), 'call-pill', {}, `<span class="call-icon"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" fill="#fff"/></svg></span><span class="call-text"><strong>Case management</strong><span></span></span><span class="call-bars"><i></i><i></i><i></i><i></i></span>`);
-tween(call, 68.75, 0.5, { opacity: [0, 1], y: [-16, 0] }, 'back');
-fadeOut(call, HANG + 0.4, 0.35);
+const call = el(overlay, 'a call', {}, `<div class="call-head"><span class="call-icon"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" fill="#fff"/></svg></span><div class="call-who"><strong>Jamie Ortiz · Case management</strong><span></span></div></div><div class="call-body"><div class="call-list"></div></div>`);
+tween(call, 68.75, 0.5, { opacity: [0, 1], x: [-40, 0] }, 'back');
+fadeOut(call, 87.7, 0.35);
 const callIcon = call.querySelector('.call-icon');
-const callStatus = call.querySelector('.call-text span');
-const callBars = [...call.querySelectorAll('.call-bars i')];
+const callStatus = call.querySelector('.call-who span');
+const callList = call.querySelector('.call-list');
+const messages = CALL.map(([t, who, text]) => {
+  const node = el(callList, `msg ${who}`, {}, `<small>${who === 'nurse' ? 'Nurse' : 'Jamie'}</small><p>${text}</p>`);
+  if (who === 'caller' && PLAY_VO) cue(t, (at) => sfx.caller(at, Math.min(1.8, 0.5 + text.split(' ').length * 0.14)));
+  return { t, node };
+});
 hooks.push((t) => {
-  const ended = t >= HANG;
-  callIcon.classList.toggle('ringing', t < ANSWER);
+  const ended = t >= 87.6;
+  callIcon.classList.toggle('ringing', t < 70.4);
   callIcon.classList.toggle('ended', ended);
-  const seconds = Math.max(0, Math.floor(t - ANSWER));
-  const status = t < ANSWER ? 'Incoming call…' : ended ? 'Call ended' : `On call · 0:${String(seconds).padStart(2, '0')}`;
+  const seconds = Math.max(0, Math.floor(t - 70.4));
+  const status = t < 70.4 ? 'Incoming call…' : ended ? 'Call ended' : `On call · 0:${String(seconds).padStart(2, '0')}`;
   if (callStatus.textContent !== status) callStatus.textContent = status;
-  const talking = CALL.some(([at, who, , out]) => who === 'caller' && t >= at && t < out);
-  callBars.forEach((bar, i) => { bar.style.transform = `scaleY(${talking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 9 + i * 1.7)) : 0.25})`; });
+  // The newest line comes in at the bottom and pushes the earlier ones up
+  let newest = null;
+  for (const message of messages) {
+    const on = t >= message.t;
+    message.node.style.display = on ? '' : 'none';
+    if (on) newest = message;
+  }
+  if (!newest) return;
+  const p = EASE.out(Math.min(1, (t - newest.t) / 0.35));
+  callList.style.transform = `translateY(${(1 - p) * (newest.node.offsetHeight + 14)}px)`;
+  newest.node.style.opacity = p;
 });
-// "Anne Brooks's ride home?": the nurse scrolls AiDA down past Discharge Tasks. The captures are the
-// same page with the cards scrolled 0, manifest.callHalf and manifest.callScroll px down, laid end to
-// end and slid up together, and call-1 takes over where they stop (as Scene 10 scrolls)
-const CALL_SCROLLED = manifest.callScroll;
-const callScroller = el(screen, 'a clip', { left: SCROLL.x, top: SCROLL.y, width: SCROLL.w, height: SCROLL.h, zIndex: 9 });
-hide(callScroller);
-tween(callScroller, CALL_SCROLL_AT - 0.05, 0.01, { opacity: [0, 1] });
-fadeOut(callScroller, CALL_SCROLL_AT + CALL_SCROLL_DUR + 0.05, 0);
-[['call-0', 0], ['call-half', manifest.callHalf], ['call-1', CALL_SCROLLED]].forEach(([shot, offset]) => {
-  const node = crop(shot, SCROLL, { parent: callScroller, origin: [SCROLL.x, SCROLL.y - offset] });
-  tween(node, CALL_SCROLL_AT - 0.05, 0.01, { opacity: [0, 1] });
-  tween(node, CALL_SCROLL_AT, CALL_SCROLL_DUR, { y: [0, -CALL_SCROLLED] }, 'inOut');
-});
-show(CALL_SCROLL_AT + CALL_SCROLL_DUR, 'call-1', 0);
-fadeIn(cursor, 73.3, 0.2);
-cursorTo(73.3, [1500, 760], 0);
-cursorTo(73.35, [1640, 640], 0.4);
-// Found it: the Transport row lights up as the nurse reads it out
-const TRANSPORT = R('call-transport');
-cursorTo(75.15, [TRANSPORT.x + TRANSPORT.w - 120, TRANSPORT.y + TRANSPORT.h / 2 + 30], 0.4);
-highlight(75.5, 77.8, TRANSPORT, 6);
-// The point of the call: the answer is already in AiDA
-headline(73.9, PIN_AT, 'Find what you need in <b>seconds</b>.');
-// Asked to keep an eye on it, the nurse pins the card: its menu, then Pin
-cursorTo(78.75, center('call-menu'), 0.45);
-clickAt(MENU_AT);
-show(MENU_AT + 0.05, 'call-menu', 0.12);
-cursorTo(MENU_AT + 0.15, center('call-pin'), 0.3);
-clickAt(PIN_AT - 0.05);
-fadeOut(cursor, PIN_AT + 0.25, 0.2);
-// It moves up to the top as AiDA puts the pinned card first: the sidebar dissolves to its pinned
-// order behind the card while the card rides into its new place (where a plain patch holds the
-// place until it lands)
-show(PIN_AT, 'call-pinned', 0.35);
-const PLAN = R('call-plan');
+// The discharge card is in AiDA, second, under MD Notes, mostly below the fold. As Jamie asks, the
+// nurse scrolls the sidebar down to it, as if looking for the answer. The list scrolls in a layer over
+// the sidebar's cards: MD Notes from the call capture, and the whole Discharge Tasks card (its top from
+// the call capture, the rest from the full card's capture, card-tasks).
+const CALL_CARD = R('call-card');
+const CALL_SCROLL = 230; // far enough that the whole card is in view
+const LIST = rect(1286, 285, 634, 735);
+const list = el(screen, 'a clip list-cover', { left: LIST.x, top: LIST.y, width: LIST.w, height: LIST.h, zIndex: 9 });
+hide(list);
+tween(list, 74.8, 0.01, { opacity: [0, 1] });
+fadeOut(list, 86.65, 0);
+const OTHER = R('call-other');
+const other = crop('call-0', OTHER, { parent: list, origin: [LIST.x, LIST.y], className: 'card-shape' });
+tween(other, 0, 0, { opacity: [1, 1] });
+const tasksCard = el(list, 'a task-card card-shape', { left: CALL_CARD.x - LIST.x, top: CALL_CARD.y - LIST.y, width: CALL_CARD.w, height: CALL_CARD.h }, cardImg('tasks'));
+const tasksTop = crop('call-0', rect(CALL_CARD.x, CALL_CARD.y, CALL_CARD.w, 1008 - CALL_CARD.y), { parent: tasksCard, origin: [CALL_CARD.x, CALL_CARD.y] });
+tween(tasksTop, 0, 0, { opacity: [1, 1] });
+// two turns of the wheel, a beat apart
+for (const node of [other, tasksCard]) {
+  tween(node, 74.8, 0.45, { y: [0, -110] }, 'inOut');
+  tween(node, 75.45, 0.5, { y: -CALL_SCROLL }, 'inOut');
+}
+const scrolled = (r) => rect(r.x, r.y - CALL_SCROLL, r.w, r.h);
+fadeIn(cursor, 74.3, 0.2);
+cursorTo(74.3, [1500, 760], 0);
+cursorTo(74.35, [1640, 640], 0.4);
+// Found it: the card lights up
+cursorTo(77.5, [1810, 680], 0.4);
+highlight(77.5, 79.75, scrolled(CALL_CARD), 4);
+// As the nurse names what's still open, each of those tasks gets circled on the card
+function circleAround(t, out, r) {
+  const [w, h] = [r.w + 36, r.h + 22];
+  const N = 56;
+  const points = Array.from({ length: N + 1 }, (_, k) => {
+    // a little more than one turn, starting top left, drifting inward so the ends don't meet
+    const a = Math.PI * 1.1 + (k / N) * Math.PI * 2.12;
+    const shrink = 1 - 0.07 * (k / N);
+    return `${(w / 2 + Math.cos(a) * (w / 2 - 3) * shrink).toFixed(1)},${(h / 2 + Math.sin(a) * (h / 2 - 3) * shrink + (k / N) * 2).toFixed(1)}`;
+  });
+  const node = el(screen, 'a hand-circle', { left: r.x - 18, top: r.y - 11, width: w, height: h, zIndex: 15 }, `<svg width="${w}" height="${h}"><path pathLength="1" d="M${points.join(' L')}"/></svg>`);
+  const path = node.querySelector('path');
+  hide(node); // a round cap draws a dot even at zero length, so it stays hidden until it draws
+  tween(node, t, 0.01, { opacity: [0, 1] });
+  hooks.push((now) => { path.style.strokeDashoffset = 1 - EASE.inOut(Math.min(1, Math.max(0, (now - t) / 0.4))); });
+  fadeOut(node, out - 0.3, 0.3);
+  cue(t, (at) => sfx.tick(at));
+}
+[[1322, 908, 362], [1322, 949, 276], [1322, 990, 324]].forEach(([x, y, w], i) => circleAround([81.2, 82.35, 83.55][i], 85.15, scrolled(rect(x, y, w, 30)))); // as the recorded line names each one
+// Asked to keep an eye on them, the nurse pins the card: its menu, then Pin
+const MENU = rect(1690, 745, 214, 135); // the card's menu, open, in the menu capture
+const menu = crop('call-menu', MENU, { parent: tasksCard, origin: [CALL_CARD.x, CALL_CARD.y], z: 7 });
+cursorTo(84.9, [center('call-menu')[0], center('call-menu')[1] - CALL_SCROLL], 0.45);
+clickAt(85.4);
+fadeIn(menu, 85.45, 0.15);
+cursorTo(85.55, [center('call-pin')[0], center('call-pin')[1] - CALL_SCROLL], 0.25);
+clickAt(85.85);
+fadeOut(cursor, 86.1, 0.2);
+// It pops up to the top, and MD Notes makes room below it
+show(85.9, 'call-pinned', 0);
+fadeOut(tasksCard, 85.9, 0);
 const PINNED = R('pinned-card');
-const slot = el(screen, 'a', { left: PINNED.x - 16, top: PINNED.y - 10, width: PINNED.w + 32, height: PINNED.h + 34, zIndex: 9, background: '#f5f5f5' });
-hide(slot);
-tween(slot, PIN_AT, 0.01, { opacity: [0, 1] });
-fadeOut(slot, PIN_AT + PIN_MOVE, 0);
-const moving = crop('call-pinned', PINNED, { z: 10, className: 'card-shape' }); // the component's card shape and shadow the whole way
-tween(moving, PIN_AT, 0.01, { opacity: [0, 1] });
-tween(moving, PIN_AT, PIN_MOVE, { y: [PLAN.y - PINNED.y, 0] }, 'inOut');
-tween(moving, PIN_AT, 0.3, { scale: [1, 1.03] }, 'out');
-tween(moving, PIN_AT + 0.3, 0.35, { scale: 1 }, 'inOut');
-fadeOut(moving, PIN_AT + PIN_MOVE, 0);
-cue(PIN_AT, (at) => sfx.swish(at, 0.12));
+tween(other, 85.9, 0.6, { y: R('pinned-other').y - OTHER.y }, 'inOut');
+const moving = crop('call-pinned', PINNED, { parent: list, origin: [LIST.x, LIST.y], className: 'card-shape' }); // the component's card shape and shadow the whole way, so it lands as the capture has it
+tween(moving, 85.9, 0.65, { opacity: [1, 1], y: [CALL_CARD.y - CALL_SCROLL - PINNED.y, 0] }, 'inOut');
+tween(moving, 85.9, 0.3, { scale: [1, 1.03] }, 'out');
+tween(moving, 86.2, 0.35, { scale: 1 }, 'inOut');
+cue(85.9, (at) => sfx.swish(at, 0.12));
 // Its new pin badge bounces so the change can't be missed
-const BADGE = R('pinned-badge');
-const badge = crop('call-pinned', rect(BADGE.x - 5, BADGE.y - 5, BADGE.w + 10, BADGE.h + 10), { z: 16 });
-tween(badge, PIN_AT + 0.7, 0.01, { opacity: [0, 1] });
-tween(badge, PIN_AT + 0.7, 0.25, { scale: [1, 2.4] }, 'out');
-tween(badge, PIN_AT + 0.95, 0.5, { scale: 1 }, 'out');
-fadeOut(badge, HANG + 0.1, 0.2);
-highlight(PIN_AT + 0.75, HANG + 0.2, PINNED, 4);
-cue(PIN_AT + 0.7, (at) => sfx.pop(at, 820, 0.12));
-headline(PIN_AT + 0.25, HANG + 0.75, '<b>Pin</b> what matters.');
-cue(HANG, (at) => sfx.hangUp(at));
+const BADGE = rect(PINNED.x + (R('call-menu').x - CALL_CARD.x) - 4, PINNED.y + (R('call-menu').y - CALL_CARD.y) - 4, 40, 40);
+const badge = crop('call-pinned', BADGE, { z: 16 });
+tween(badge, 86.6, 0.01, { opacity: [0, 1] });
+tween(badge, 86.6, 0.25, { scale: [1, 2.4] }, 'out');
+tween(badge, 86.85, 0.5, { scale: 1 }, 'out');
+fadeOut(badge, 87.7, 0.2);
+highlight(86.65, 87.8, PINNED, 4);
+cue(86.6, (at) => sfx.pop(at, 820, 0.12));
+// The point of the call: the answer is already in AiDA. It comes up as the nurse scrolls to the card.
+headline(74.5, 85.9, 'Find what you need in <b>seconds</b>.');
+headline(86.15, 88.35, '<b>Pin</b> what matters.');
+cue(87.6, (at) => sfx.hangUp(at));
 
 SHIFT = LATE;
 // Scene 12 (84.5–87.5, played LATE later): a pause, then AiDA's mark gives a little bounce
