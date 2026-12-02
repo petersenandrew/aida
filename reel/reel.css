@@ -153,11 +153,6 @@ body.recording { cursor: none; }
 .call-icon.ended { background: #9a96a3; }
 .call-text strong { display: block; font: 700 22px/1.1 Rajdhani, sans-serif; color: var(--ink); }
 .call-text span { font: 500 17px Barlow, sans-serif; color: var(--muted); }
-.call-speaker { display: flex; align-items: center; gap: 8px; margin-left: 10px; padding-left: 16px; border-left: 1px solid #ece8f2; opacity: 0.35; transition: opacity 0.2s; }
-.call-speaker.on { opacity: 1; }
-.call-speaker b { min-width: 52px; font: 600 17px Barlow, sans-serif; color: var(--ink); }
-.call-bars { display: flex; align-items: center; gap: 4px; height: 26px; }
-.call-bars i { width: 4px; height: 26px; border-radius: 2px; background: #1f9d63; transform: scaleY(0.25); }
 
 /* Scene 13: the designer's logo layers */
 .layer-box { overflow: visible; }

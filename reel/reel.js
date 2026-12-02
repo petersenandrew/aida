@@ -1502,8 +1502,8 @@ headline(62.75, 68.25, 'Every card links to its <b>source</b>.');
 
 // ---------- Act 5. Nurse in control ----------
 
-// Scene 11 (68.5–87.2): a phone call. No music. A small call indicator shows who is on the line and who
-// is speaking, while the nurse finds the answer in AiDA and pins it. The lines themselves are left to
+// Scene 11 (68.5–87.2): a phone call. No music. A small call indicator shows who is on the line,
+// while the nurse finds the answer in AiDA and pins it. The lines themselves are left to
 // the voiceover (and its captions, C). The caller's wording is a draft.
 // TODO(spec): the patient details in these lines need checking against the final prototype (open
 // item). The three open tasks the nurse names are the three the Discharge Tasks card shows on the call,
@@ -1516,7 +1516,7 @@ blurOver(68.7, 87.7, rect(0, 112, BLUR_TO, 968));
 sharpSidebar(88.15, [[68.8, 'call-0'], [85.9, 'call-pinned', 0.18]]);
 const CALL = [
   // [time, who, line, done speaking]; the nurse's lines are the voiceover's. Nothing here is on screen:
-  // the call indicator shows who is speaking, and the lines show with the voiceover captions (C). The
+  // the lines show with the voiceover captions (C). The
   // call is one-sided, so most of the caller's turns have no words: only muffled speech
   [70.4, 'nurse', 'Hello?', 71.0],
   [71.3, 'caller', 'Hi, it’s Jamie from case management. Can I get an update on Anne Brooks?', 73.1],
@@ -1529,16 +1529,12 @@ const CALL = [
   [85.45, 'nurse', 'I’ll keep an eye on it.', 86.8],
 ];
 for (const [t, who, , done] of CALL) if (who === 'caller' && PLAY_VO) cue(t, (at) => sfx.caller(at, Math.min(1.8, done - t)));
-// The call indicator: a small pill with the call icon, who is on the line and the call's state, and
-// who is speaking (bars that move with their name)
-const call = el(el(overlay, 'a hl-wrap', { left: 605 - 700, top: 470, width: 1400 }), 'call-pill', {}, `<span class="call-icon"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" fill="#fff"/></svg></span><span class="call-text"><strong>Jamie Ortiz · Case management</strong><span></span></span><span class="call-speaker"><span class="call-bars"><i></i><i></i><i></i><i></i></span><b></b></span>`);
+// The call indicator: a small pill with the call icon, who is on the line and the call's state
+const call = el(el(overlay, 'a hl-wrap', { left: 605 - 700, top: 470, width: 1400 }), 'call-pill', {}, `<span class="call-icon"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" fill="#fff"/></svg></span><span class="call-text"><strong>Jamie Ortiz · Case management</strong><span></span></span>`);
 tween(call, 68.75, 0.5, { opacity: [0, 1], y: [-16, 0] }, 'back');
 fadeOut(call, 87.7, 0.35);
 const callIcon = call.querySelector('.call-icon');
 const callStatus = call.querySelector('.call-text span');
-const callSpeaker = call.querySelector('.call-speaker');
-const callSpeakerName = callSpeaker.querySelector('b');
-const callBars = [...call.querySelectorAll('.call-bars i')];
 hooks.push((t) => {
   const ended = t >= 87.6;
   callIcon.classList.toggle('ringing', t < 70.4);
@@ -1546,11 +1542,6 @@ hooks.push((t) => {
   const seconds = Math.max(0, Math.floor(t - 70.4));
   const status = t < 70.4 ? 'Incoming call…' : ended ? 'Call ended' : `On call · 0:${String(seconds).padStart(2, '0')}`;
   if (callStatus.textContent !== status) callStatus.textContent = status;
-  const speaking = CALL.find(([at, , , done]) => t >= at && t < done);
-  callSpeaker.classList.toggle('on', !!speaking);
-  const name = speaking ? (speaking[1] === 'nurse' ? 'Nurse' : 'Jamie') : callSpeakerName.textContent;
-  if (callSpeakerName.textContent !== name) callSpeakerName.textContent = name;
-  callBars.forEach((bar, i) => { bar.style.transform = `scaleY(${speaking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 9 + i * 1.7)) : 0.25})`; });
 });
 // The discharge card is in AiDA, second, under MD Notes, mostly below the fold. As Jamie asks, the
 // nurse scrolls the sidebar down to it, as if looking for the answer. The list scrolls in a layer over
