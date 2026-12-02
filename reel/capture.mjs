@@ -70,13 +70,15 @@ const manifest = { size: [1920, 1080], shots: {}, rects: {}, cards: {} };
 // the video only (the team's call), the Discharge checklist is titled "Discharge Tasks" like the
 // Summary view's card, so it reads as one card. It runs before every shot and rect, because a re-render
 // of a card brings the hidden items and the old title back.
+// The call's shots keep the whole Discharge Tasks card (its ring counts every task, 9/16 at Ready)
+let trimTasks = true;
 async function trimNotes() {
-  const hid = await call(`() => {
+  const hid = await call(`(trimTasks) => {
     const root = (${aida})();
     if (!root) return 0;
     if (!root.querySelector('style.reel-trim')) root.append(Object.assign(document.createElement('style'), { className: 'reel-trim', textContent: '[data-reel-trim] { display: none !important; }' }));
     let hid = 0;
-    const TRIM = [[/md notes/i, '.list-items', 3], [/^\\s*discharge (checklist|tasks)\\s*$/i, '.tasks', 6]];
+    const TRIM = [[/md notes/i, '.list-items', 3], ...(trimTasks ? [[/^\\s*discharge (checklist|tasks)\\s*$/i, '.tasks', 6]] : [])];
     for (const card of root.querySelectorAll('article.card')) {
       const heading = card.querySelector('h3');
       if (heading && /^\\s*discharge checklist\\s*$/i.test(heading.textContent)) { heading.textContent = 'Discharge Tasks'; hid++; }
@@ -89,7 +91,7 @@ async function trimNotes() {
       }
     }
     return hid;
-  }`);
+  }`, trimTasks);
   if (hid) await wait(200);
 }
 async function shot(name) {
@@ -167,10 +169,6 @@ await call(() => {
 // `node reel/capture.mjs call` captures only Scene 11's shots and merges them into shots.json
 if (process.argv[2] === 'call') {
   Object.assign(manifest, JSON.parse(readFileSync(new URL('shots.json', OUT), 'utf8')));
-  // the earlier call, where the nurse pinned the Discharge Tasks card, is gone
-  delete manifest.shots['call-menu'];
-  delete manifest.shots['call-pinned'];
-  for (const name of ['call-card', 'call-other', 'call-menu', 'call-pin', 'pinned-card', 'pinned-other']) delete manifest.rects[name];
   await callShots();
   await finish();
 }
@@ -295,6 +293,7 @@ await finish();
 // 7. Scene 11: the phone call, at Ready (the day she goes home). On Navigators › Discharge the nurse
 // scrolls AiDA a little way down the Discharge plan card to its Transport row, the ride home.
 async function callShots() {
+  trimTasks = false;
   await setStage(3);
   await wait(2500);
   if (!(await call(`() => !!(${aida})()`))) {
@@ -313,12 +312,46 @@ async function callShots() {
   await shot('call-0');
   const transport = inAida(`(root) => [...root.querySelectorAll('.info-row')].find((node) => /transport/i.test(node.querySelector('.label')?.textContent ?? ''))`);
   await rect('call-transport-0', transport);
-  // A short scroll: the Transport row comes up to the middle of the sidebar
-  await scrollCards(Math.max(0, manifest.rects['call-transport-0'].y - 560));
+  // A scroll down past Discharge Tasks: the Transport row comes up to the middle of the sidebar
+  // (with a shot halfway, as the scroll is longer than the list's height, so the reel has every line)
+  const scrollTop = () => call(`() => (${aida})().querySelector('.card-scroll').scrollTop`);
+  const target = Math.max(0, manifest.rects['call-transport-0'].y - 560);
+  await scrollCards(Math.round(target / 2));
   await wait(600);
-  manifest.callScroll = await call(`() => (${aida})().querySelector('.card-scroll').scrollTop`);
+  manifest.callHalf = await scrollTop();
+  await shot('call-half');
+  await scrollCards(target);
+  await wait(600);
+  manifest.callScroll = await scrollTop();
   await shot('call-1');
   await rect('call-transport', transport);
+  // Asked to keep an eye on it, the nurse pins the Discharge plan card: its menu, then Pin, and it
+  // moves to the top
+  const plan = 'discharge plan';
+  await rect('call-plan', cardTitled, plan);
+  const trigger = `(...args) => (${cardTitled})(...args).querySelector('button[aria-label^="Actions for"]')`;
+  await rect('call-menu', trigger, plan);
+  const menu = manifest.rects['call-menu'];
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: menu.x + menu.w / 2, y: menu.y + menu.h / 2 });
+  await wait(300);
+  await click(trigger, plan);
+  await wait(700);
+  await shot('call-menu');
+  await rect('call-actions', inAida(`(root) => root.querySelector('.radial-actions')`));
+  const pin = inAida(`(root) => root.querySelector('.radial-actions button.pin')`);
+  await rect('call-pin', pin);
+  await click(pin);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 600 });
+  await wait(1200);
+  await scrollCards(0);
+  await wait(600);
+  await shot('call-pinned');
+  await rect('pinned-card', cardTitled, plan);
+  const unpin = `(...args) => (${cardTitled})(...args).querySelector('button[aria-label^="Unpin"]')`;
+  await rect('pinned-badge', unpin, plan);
+  await click(unpin, plan);
+  await wait(1200);
+  trimTasks = true;
 }
 
 // Put the demo back as it was

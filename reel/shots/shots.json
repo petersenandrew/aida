@@ -22,7 +22,10 @@
     "nav-stacked": "nav-stacked.webp",
     "source-0": "source-0.webp",
     "source": "source.webp",
-    "call-1": "call-1.webp"
+    "call-1": "call-1.webp",
+    "call-menu": "call-menu.webp",
+    "call-pinned": "call-pinned.webp",
+    "call-half": "call-half.webp"
   },
   "rects": {
     "tab:Summary": {
@@ -165,7 +168,7 @@
     },
     "call-transport-0": {
       "x": 1326,
-      "y": 1147,
+      "y": 1728,
       "w": 554,
       "h": 56
     },
@@ -174,6 +177,42 @@
       "y": 560,
       "w": 554,
       "h": 56
+    },
+    "call-plan": {
+      "x": 1302,
+      "y": 213,
+      "w": 602,
+      "h": 495
+    },
+    "call-menu": {
+      "x": 1841,
+      "y": 245,
+      "w": 32,
+      "h": 32
+    },
+    "call-actions": {
+      "x": 1794,
+      "y": 242,
+      "w": 79,
+      "h": 84
+    },
+    "call-pin": {
+      "x": 1794,
+      "y": 242,
+      "w": 30,
+      "h": 30
+    },
+    "pinned-card": {
+      "x": 1302,
+      "y": 295,
+      "w": 602,
+      "h": 495
+    },
+    "pinned-badge": {
+      "x": 1842,
+      "y": 328,
+      "w": 30,
+      "h": 30
     }
   },
   "cards": {
@@ -317,5 +356,6 @@
       ]
     ]
   },
-  "callScroll": 587
+  "callScroll": 1168,
+  "callHalf": 584
 }

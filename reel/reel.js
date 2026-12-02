@@ -14,7 +14,7 @@
 // Scenes 12-13 keep the times they were first written at and are placed as a block with SHIFT: they
 // play LATE seconds after those times. Scene 11's call is now short (it hangs up at 84.9 + LATE), so
 // LATE is negative and they play earlier.
-const LATE = -4.9;
+const LATE = -2.9;
 // Added to the time of every tween and cue while it is set (only around Scenes 12-13)
 let SHIFT = 0;
 const DURATION = 95.5 + LATE; // the tagline's second half lands at 93.5 (written time), then about 2 s of hold
@@ -152,8 +152,8 @@ const VOICEOVER = [
   // Scene 11's lines are its subtitles (CALL)
   [70.3, 'vo_s11_nurse_1.wav', 'Nurse', 'Hello?'],
   [73.0, 'vo_s11_nurse_2.wav', 'Nurse', 'Anne Brooks’s ride home?'],
-  [75.3, 'vo_s11_nurse_3.wav', 'Nurse', 'Her daughter’s picking her up at one.'],
-  [78.7, 'vo_s11_nurse_4.wav', 'Nurse', 'Okay, got it!'],
+  [75.6, 'vo_s11_nurse_3.wav', 'Nurse', 'Her daughter’s picking her up at one.'],
+  [79.5, 'vo_s11_nurse_4.wav', 'Nurse', 'Sure, I’ll keep an eye on it.'],
   [85.2 + LATE, 'vo_s12_nurse.wav', 'Nurse', 'Thanks, AiDA!'],
   [86.2 + LATE, 'vo_s12_aida.wav', 'AiDA', 'Anytime!'],
   // The tagline is said as it is revealed: its first half by AiDA, its second by the nurse
@@ -1502,10 +1502,11 @@ headline(62.75, 68.25, 'Every card links to its <b>source</b>.');
 
 // ---------- Act 5. Nurse in control ----------
 
-// Scene 11 (68.5–80.0): a phone call. No music. A small call indicator shows the call; the caller is
-// never transcribed, so it plays one-sided through the nurse's subtitles (Voiceover_Script.pdf), while
-// the nurse finds the answer in AiDA. The chart is at Ready (the day she goes home): on Navigators ›
-// Discharge, a short scroll down brings up the Discharge plan card and its Transport row, the ride home.
+// Scene 11 (68.5–82.0): a phone call. No music. A small call indicator shows the call; the caller is
+// never transcribed, so it plays one-sided through the nurse's subtitles, while the nurse finds the
+// answer in AiDA. The chart is at Ready (the day she goes home): on Navigators › Discharge the nurse
+// scrolls down past Discharge Tasks to the Discharge plan card and its Transport row, the ride home,
+// and asked to keep an eye on it, pins the card.
 // The call ends HANG, the moment Scene 12's camera moves (84.9 written, played LATE later).
 const HANG = 84.9 + LATE;
 cue(68.7, (at) => sfx.ring(at));
@@ -1514,17 +1515,21 @@ show(68.4, 'call-0', 0.4);
 cam(68.5, 1.0, ...BAND);
 blurOver(68.7, HANG + 0.1, rect(0, 112, BLUR_TO, 968));
 const CALL_SCROLL_AT = 74.0;
-const CALL_SCROLL_DUR = 0.8;
-sharpSidebar(HANG + 0.55, [[68.8, 'call-0'], [CALL_SCROLL_AT + CALL_SCROLL_DUR, 'call-1']]);
+const CALL_SCROLL_DUR = 1.1;
+const MENU_AT = 79.3;
+const PIN_AT = 79.85;
+const PIN_MOVE = 0.65;
+sharpSidebar(HANG + 0.55, [[68.8, 'call-0'], [CALL_SCROLL_AT + CALL_SCROLL_DUR, 'call-1'], [MENU_AT + 0.05, 'call-menu', 0.12], [PIN_AT, 'call-pinned', 0.35]]);
 const ANSWER = 70.3;
 const CALL = [
   // [time, who, line, out]; only the nurse is subtitled (the caller's turns move the indicator's bars)
   [ANSWER, 'nurse', 'Hello?', 71.3],
   [71.45, 'caller', '', 72.8],
   [73.0, 'nurse', 'Anne Brooks’s ride home?', 74.9],
-  [75.3, 'nurse', 'Her daughter’s picking her up at one.', 77.5],
-  [77.6, 'caller', '', 78.5],
-  [78.7, 'nurse', 'Okay, got it!', 79.7],
+  [75.6, 'nurse', 'Her daughter’s picking her up at one.', 77.7],
+  [77.85, 'caller', '', 79.2],
+  [79.5, 'nurse', 'Sure, I’ll keep an eye on it.', 81.3],
+  [81.45, 'caller', '', 81.9],
 ];
 const SUBTITLE_X = 600; // the middle of the blurred EHR, left of the sidebar
 for (const [t, who, text, out] of CALL) {
@@ -1549,15 +1554,16 @@ hooks.push((t) => {
   const talking = CALL.some(([at, who, , out]) => who === 'caller' && t >= at && t < out);
   callBars.forEach((bar, i) => { bar.style.transform = `scaleY(${talking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 9 + i * 1.7)) : 0.25})`; });
 });
-// "Anne Brooks's ride home?": the nurse scrolls AiDA a little way down. The two captures are the same
-// page with the cards scrolled manifest.callScroll px apart, so one slides up and the other follows it
-// in, and call-1 takes over where they meet (as Scene 10 scrolls)
+// "Anne Brooks's ride home?": the nurse scrolls AiDA down past Discharge Tasks. The captures are the
+// same page with the cards scrolled 0, manifest.callHalf and manifest.callScroll px down, laid end to
+// end and slid up together, and call-1 takes over where they stop (as Scene 10 scrolls)
 const CALL_SCROLLED = manifest.callScroll;
 const callScroller = el(screen, 'a clip', { left: SCROLL.x, top: SCROLL.y, width: SCROLL.w, height: SCROLL.h, zIndex: 9 });
 hide(callScroller);
 tween(callScroller, CALL_SCROLL_AT - 0.05, 0.01, { opacity: [0, 1] });
 fadeOut(callScroller, CALL_SCROLL_AT + CALL_SCROLL_DUR + 0.05, 0);
-[crop('call-0', SCROLL, { parent: callScroller, origin: [SCROLL.x, SCROLL.y] }), crop('call-1', SCROLL, { parent: callScroller, origin: [SCROLL.x, SCROLL.y - CALL_SCROLLED] })].forEach((node) => {
+[['call-0', 0], ['call-half', manifest.callHalf], ['call-1', CALL_SCROLLED]].forEach(([shot, offset]) => {
+  const node = crop(shot, SCROLL, { parent: callScroller, origin: [SCROLL.x, SCROLL.y - offset] });
   tween(node, CALL_SCROLL_AT - 0.05, 0.01, { opacity: [0, 1] });
   tween(node, CALL_SCROLL_AT, CALL_SCROLL_DUR, { y: [0, -CALL_SCROLLED] }, 'inOut');
 });
@@ -1567,11 +1573,44 @@ cursorTo(73.3, [1500, 760], 0);
 cursorTo(73.35, [1640, 640], 0.4);
 // Found it: the Transport row lights up as the nurse reads it out
 const TRANSPORT = R('call-transport');
-cursorTo(74.9, [TRANSPORT.x + TRANSPORT.w - 120, TRANSPORT.y + TRANSPORT.h / 2 + 30], 0.4);
-highlight(74.95, 78.3, TRANSPORT, 6);
-fadeOut(cursor, 79.0, 0.2);
+cursorTo(75.15, [TRANSPORT.x + TRANSPORT.w - 120, TRANSPORT.y + TRANSPORT.h / 2 + 30], 0.4);
+highlight(75.5, 77.8, TRANSPORT, 6);
 // The point of the call: the answer is already in AiDA
-headline(73.9, 79.9, 'Find what you need in <b>seconds</b>.');
+headline(73.9, PIN_AT, 'Find what you need in <b>seconds</b>.');
+// Asked to keep an eye on it, the nurse pins the card: its menu, then Pin
+cursorTo(78.75, center('call-menu'), 0.45);
+clickAt(MENU_AT);
+show(MENU_AT + 0.05, 'call-menu', 0.12);
+cursorTo(MENU_AT + 0.15, center('call-pin'), 0.3);
+clickAt(PIN_AT - 0.05);
+fadeOut(cursor, PIN_AT + 0.25, 0.2);
+// It moves up to the top as AiDA puts the pinned card first: the sidebar dissolves to its pinned
+// order behind the card while the card rides into its new place (where a plain patch holds the
+// place until it lands)
+show(PIN_AT, 'call-pinned', 0.35);
+const PLAN = R('call-plan');
+const PINNED = R('pinned-card');
+const slot = el(screen, 'a', { left: PINNED.x - 16, top: PINNED.y - 10, width: PINNED.w + 32, height: PINNED.h + 34, zIndex: 9, background: '#f5f5f5' });
+hide(slot);
+tween(slot, PIN_AT, 0.01, { opacity: [0, 1] });
+fadeOut(slot, PIN_AT + PIN_MOVE, 0);
+const moving = crop('call-pinned', PINNED, { z: 10, className: 'card-shape' }); // the component's card shape and shadow the whole way
+tween(moving, PIN_AT, 0.01, { opacity: [0, 1] });
+tween(moving, PIN_AT, PIN_MOVE, { y: [PLAN.y - PINNED.y, 0] }, 'inOut');
+tween(moving, PIN_AT, 0.3, { scale: [1, 1.03] }, 'out');
+tween(moving, PIN_AT + 0.3, 0.35, { scale: 1 }, 'inOut');
+fadeOut(moving, PIN_AT + PIN_MOVE, 0);
+cue(PIN_AT, (at) => sfx.swish(at, 0.12));
+// Its new pin badge bounces so the change can't be missed
+const BADGE = R('pinned-badge');
+const badge = crop('call-pinned', rect(BADGE.x - 5, BADGE.y - 5, BADGE.w + 10, BADGE.h + 10), { z: 16 });
+tween(badge, PIN_AT + 0.7, 0.01, { opacity: [0, 1] });
+tween(badge, PIN_AT + 0.7, 0.25, { scale: [1, 2.4] }, 'out');
+tween(badge, PIN_AT + 0.95, 0.5, { scale: 1 }, 'out');
+fadeOut(badge, HANG + 0.1, 0.2);
+highlight(PIN_AT + 0.75, HANG + 0.2, PINNED, 4);
+cue(PIN_AT + 0.7, (at) => sfx.pop(at, 820, 0.12));
+headline(PIN_AT + 0.25, HANG + 0.75, '<b>Pin</b> what matters.');
 cue(HANG, (at) => sfx.hangUp(at));
 
 SHIFT = LATE;

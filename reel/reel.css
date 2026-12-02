@@ -64,6 +64,8 @@ body.recording { cursor: none; }
 .piece { border-radius: 10px; background-color: #fff; box-shadow: 0 22px 46px -14px #0007, 0 0 0 1px #0000001f; }
 /* Scene 06: a tab lit in a category color, sending dots into the cards */
 .tab-glow { border: 3px solid; border-radius: 10px; }
+/* Scene 11: the pinned card as it moves up */
+.card-shape { border-radius: 24px; overflow: hidden; box-shadow: 0 4px 16px -4px #30203f14; } /* the component's .card (styles.css) */
 .ring-hl { border: 3px solid var(--brand); border-radius: 14px; box-shadow: 0 0 26px #7500c066; }
 .clip { overflow: hidden; }
 .panel { overflow: hidden; background: #fff; }
