@@ -1621,7 +1621,7 @@ highlight(86.65, 87.8, PINNED, 4);
 cue(86.6, (at) => sfx.pop(at, 820, 0.12));
 // The point of the call: the answer is already in AiDA. It comes up as the nurse scrolls to the card.
 headline(74.5, 85.9, 'Find what you need in <b>seconds</b>.');
-headline(86.15, 88.35, '<b>Pin</b> what matters.');
+headline(85.9, 84.9 + LATE, '<b>Pin</b> what matters.'); // gone as Scene 12's camera starts in
 cue(87.6, (at) => sfx.hangUp(at));
 
 SHIFT = LATE;
