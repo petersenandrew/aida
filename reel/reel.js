@@ -285,7 +285,7 @@ const sfx = {
       const source = ctx.createBufferSource();
       source.buffer = clickSample;
       const level = ctx.createGain();
-      level.gain.value = 0.7;
+      level.gain.value = 0.45;
       source.connect(level).connect(bus);
       source.start(Math.max(ctx.currentTime, at - 0.001));
       return;
@@ -1599,7 +1599,6 @@ tween(mark, 85.85, 0.55, { scale: 1 }, 'inOut');
   tween(ripple, at, 0.9, { opacity: [0.7, 0], scale: [1, 2.6] }, 'out');
 });
 cue(85.6, (at) => sfx.chime(at, 0.09));
-caption(85.2, 87.1, 'Thanks, AiDA!');
 
 // ---------- Act 6. Brand ending ----------
 

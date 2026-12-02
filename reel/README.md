@@ -22,7 +22,7 @@ detail is the demo's fictional data.
 | 09 Contextual adaptation | 56–62.5 s | The nurse switches from Summary to Navigators › Discharge, and the sidebar does what the app does on a new tab: it folds into its stack view, swaps the cards, and opens flat again on the Discharge cards: MD Notes, Vitals, Labs and Safety Alerts slide out, Discharge Tasks moves to the top, Barriers stays, and Discharge plan, Equipment, Follow-up and Treatment progress slide in. For the video only, the Discharge page's "Discharge checklist" is titled *Discharge Tasks* and shows its first six tasks. *Adapts as you switch tasks.* | AiDA |
 | 10 Source linking | 62.5–68.5 s | A source link opens the note; magnifiers on the link and the record. *Every card links to its source.* | AiDA |
 | 11 Phone call | 68.5–80.0 s | A small call indicator (case management: incoming, then on call with a timer; its bars move while the caller talks) over the blurred EHR. The call is one-sided: only the nurse is subtitled, with the lines from `docs/Voiceover_Script.pdf`. The chart is at Ready on Navigators › Discharge; as the caller asks about Anne's ride home, the nurse scrolls AiDA a little way down to the Discharge plan card, and its Transport row (*Daughter driving, 13:00*) lights up. *Find what you need in seconds.* | Nurse |
-| 12 Thanks, AiDA | 79.6–82.6 s | The AiDA mark bounces. Caption *Thanks, AiDA!* | Nurse, AiDA |
+| 12 Thanks, AiDA | 79.6–82.6 s | The AiDA mark bounces. | Nurse, AiDA |
 | 13 Logo reveal | 82.6–90.6 s | The designer's end logo animation (`docs/logo animation`): the purple A wipes in, the i pops, one sweep reveals the D and turns the i purple, a highlight crosses the A, then the wordmark and the tagline in two beats, held about 2 s. | AiDA, Nurse |
 
 The AiDA beat is written on its own stretch of the timeline (−5 to 0 s in `reel.js`) and playback
@@ -82,7 +82,7 @@ in `reel.js`.
 
 Nurse: a warm, natural male voice. AiDA: a friendly, confident female voice. The caller in Scene 11
 is never subtitled (with `PLAY_VO` on, a synthesized muffled voice stands in). Press **C** while playing to see the lines before
-Scene 11 as captions at their times (Scenes 11 and 12 have burned-in subtitles).
+Scene 11 as captions at their times (Scene 11 has burned-in subtitles).
 
 ## Sound
 
