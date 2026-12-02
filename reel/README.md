@@ -15,14 +15,14 @@ detail is the demo's fictional data.
 | 02 Information overload | 6–15 s | Tab after tab, pieces of the chart pile up. *Discharge: 15+ tasks*, huge in the middle over the pile. · *Scattered across every tab.* | Nurse |
 | 03 What if? | 15–24 s | On white with soft glows in the cards' colors that drift the whole time and slowly blend from blue to pink to purple, "What if" stays and three questions swap in | — |
 | 04 Meet AiDA | 24–31 s | The launcher pops, the nurse clicks it, the sidebar slides in. *Meet AiDA.* *An adaptive AI sidebar, inside your EHR.* | Nurse, AiDA |
-| 05 Care stage | 31–35 s | The camera pushes in on the top of the sidebar: while it reads "Identifying care stage" the four dots scan and the processing glow spins below (it spins whenever the loading view is on screen). Then it turns to Planning and the camera pushes in on the four dots, the active one pulsing. *Understands the care stage.* | — |
-| 06 Gathering info | 35–40 s | Tab after tab along the top lights up in a category color and sends dots down into AiDA's cards; items on the page in view (the hip fracture, Hgb, Enoxaparin, the PT) light up, shrink into dots and fly in too. *Gathers what's relevant.* | — |
-| 07 Sidebar hero | 40–45 s | The sidebar steps forward; Stack, then a card opens. *All in one place.* | — |
+| 05 Care stage | 31–35 s | The camera pushes in on the top of the sidebar: while it reads "Identifying care stage" the four dots scan and the processing glow spins below (it spins whenever the loading view is on screen). Then it turns to Planning and the camera pushes in on the four dots, the active one pulsing. *Understands the care stage.* | AiDA |
+| 06 Gathering info | 35–40 s | Tab after tab along the top lights up in a category color and sends dots down into AiDA's cards; items on the page in view (the hip fracture, Hgb, Enoxaparin, the PT) light up, shrink into dots and fly in too. *Gathers what's relevant.* | AiDA |
+| 07 Sidebar hero | 40–45 s | The sidebar steps forward; Stack, then a card opens. *All in one place.* | AiDA |
 | 08 Generative UI | 45–56 s | After the designer's boards (`docs/genui`): *Generative UI* · *Interfaces tailored to the information.* on the left; the Vitals card turns to show Information (Patient Vitals) → Content Analysis (Quantitative information) → Component Selection (Metric Grid), turns back, and four more components open from behind into a V | AiDA |
-| 09 Contextual adaptation | 56–62.5 s | The nurse switches from Summary to Navigators › Discharge, and the sidebar does what the app does on a new tab: it folds into its stack view, swaps the cards, and opens flat again on the Discharge cards: MD Notes, Vitals, Labs and Safety Alerts slide out, Discharge Tasks moves to the top, Barriers stays, and Discharge plan, Equipment, Follow-up and Treatment progress slide in. For the video only, the Discharge page's "Discharge checklist" is titled *Discharge Tasks* and shows its first six tasks. *Adapts as you switch tasks.* | — |
+| 09 Contextual adaptation | 56–62.5 s | The nurse switches from Summary to Navigators › Discharge, and the sidebar does what the app does on a new tab: it folds into its stack view, swaps the cards, and opens flat again on the Discharge cards: MD Notes, Vitals, Labs and Safety Alerts slide out, Discharge Tasks moves to the top, Barriers stays, and Discharge plan, Equipment, Follow-up and Treatment progress slide in. For the video only, the Discharge page's "Discharge checklist" is titled *Discharge Tasks* and shows its first six tasks. *Adapts as you switch tasks.* | AiDA |
 | 10 Source linking | 62.5–68.5 s | A source link opens the note; magnifiers on the link and the record. *Every card links to its source.* | AiDA |
 | 11 Phone call | 68.5–87.2 s | The call plays out as a transcript beside the sidebar (Jamie, the case manager, and the nurse). The Discharge Tasks card is second in AiDA, under MD Notes; as Jamie asks, the nurse scrolls down to it. Of its six open tasks, the nurse names the three that matter most as each gets circled, and asked to keep an eye on those, pins the card and it pops to the top. *Find what you need in seconds.*, then *Pin what matters.* | Nurse |
-| 12 Thanks, AiDA | 87.2–90.2 s | The AiDA mark bounces. Caption *Thanks, AiDA!* | Nurse |
+| 12 Thanks, AiDA | 87.2–90.2 s | The AiDA mark bounces. Caption *Thanks, AiDA!* | Nurse, AiDA |
 | 13 Logo reveal | 90.2–98.2 s | The designer's end logo animation (`docs/logo animation`): the purple A wipes in, the i pops, one sweep reveals the D and turns the i purple, a highlight crosses the A, then the wordmark and the tagline in two beats, held about 2 s. | AiDA, Nurse |
 
 The AiDA beat is written on its own stretch of the timeline (−5 to 0 s in `reel.js`) and playback
@@ -48,24 +48,38 @@ spoken), Scene 09 runs 1.5 s longer, and the phone call is paced 3 s slower, so 
 
 ## Voiceover
 
-About 40 words, in short lines at key moments, plus the tagline at the end. It never reads the on-screen text. The reel plays and
-reads fine without it: drop recordings into `vo/` under these names and they play at their times. The
-lines live in `VOICEOVER` in `reel.js`.
+The nurse and AiDA talk over what's happening on screen, scene by scene (after the creative concept's
+script, cut to fit), and AiDA speaks as "I". Scene 03's questions stay silent. The lines say what the on-screen
+text says in their own words rather than reading it, and the reel still reads fine without them: drop
+recordings into `vo/` under these names and they play at their times. The lines live in `VOICEOVER`
+in `reel.js`.
 
 | Starts at | File | Voice | Line |
 | --- | --- | --- | --- |
 | 0:00.8 | `vo_s01_nurse.wav` | Nurse | Hi, I'm a nurse. This is where I live most of my day. |
-| 0:09.6 | `vo_s02_nurse.wav` | Nurse | One patient. So many tabs. |
+| 0:06.2 | `vo_s02_nurse_1.wav` | Nurse | Take discharge, for example. |
+| 0:08.0 | `vo_s02_nurse_2.wav` | Nurse | Orders, flowsheets, results, notes… |
+| 0:11.6 | `vo_s02_nurse.wav` | Nurse | One patient. So many tabs. |
 | 0:24.8 | `vo_s04_nurse.wav` | Nurse | Oh, what's this? |
-| 0:26.4 | `vo_s04_aida.wav` | AiDA | Let's bring everything a little closer. |
-| 0:48.0 | `vo_s08_aida.wav` | AiDA | The right info, in the right format. |
-| 1:03.1 | `vo_s10_aida.wav` | AiDA | Curious? Just click. |
+| 0:26.0 | `vo_s04_aida_1.wav` | AiDA | Hi, I'm AiDA. I adapt to how you work, right inside your EHR. |
+| 0:30.6 | `vo_s04_aida_2.wav` | AiDA | Let me bring everything a little closer. |
+| 0:32.3 | `vo_s05_aida.wav` | AiDA | First, I see where your patient is in their care. |
+| 0:35.3 | `vo_s06_aida.wav` | AiDA | Then I gather what's relevant from across the chart, |
+| 0:40.5 | `vo_s07_aida.wav` | AiDA | and put it all in one place, easy to scan. |
+| 0:45.3 | `vo_s08_aida_1.wav` | AiDA | But I don't just bring it together. |
+| 0:47.5 | `vo_s08_aida_2.wav` | AiDA | I read what kind of information it is, |
+| 0:49.9 | `vo_s08_aida_3.wav` | AiDA | and build the interface that fits it best. |
+| 0:52.6 | `vo_s08_aida_4.wav` | AiDA | So every card gets the layout that suits it. |
+| 0:56.5 | `vo_s09_aida.wav` | AiDA | As you move through the chart, I adapt to the task at hand. |
+| 1:02.7 | `vo_s10_aida_1.wav` | AiDA | Curious where something came from? |
+| 1:04.6 | `vo_s10_aida_2.wav` | AiDA | Just click to see the original record, right in your EHR. |
 | 1:10.5 | `vo_s11_nurse_1.wav` | Nurse | Hello? |
 | 1:13.6 | `vo_s11_nurse_2.wav` | Nurse | An update on discharge readiness? |
 | 1:17.4 | `vo_s11_nurse_3.wav` | Nurse | Yep, I've got it right here. |
 | 1:19.95 | `vo_s11_nurse_4.wav` | Nurse | Three big ones: her stairs trial, morning labs, and pain control. |
 | 1:26.75 | `vo_s11_nurse_5.wav` | Nurse | Okay, got it! |
 | 1:27.9 | `vo_s12_nurse.wav` | Nurse | Thanks, AiDA! |
+| 1:28.9 | `vo_s12_aida.wav` | AiDA | Anytime! |
 | 1:34.1 | `vo_s13_aida.wav` | AiDA | Adaptive by design, |
 | 1:35.75 | `vo_s13_nurse.wav` | Nurse | nurse-led by choice. |
 
