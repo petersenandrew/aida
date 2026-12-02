@@ -1213,7 +1213,7 @@ const PANEL = rect(1287, 113, 633, 967);
 const panel = el(screen, 'a panel', { left: PANEL.x, top: PANEL.y, width: PANEL.w, height: PANEL.h, zIndex: 8 });
 hide(panel);
 const DX = 960 - (PANEL.x + PANEL.w / 2);
-const panelCrops = Object.fromEntries(['open', 'stacked', 'stack-open'].map((shot) => [shot, crop(shot, PANEL, { parent: panel, origin: [PANEL.x, PANEL.y], z: 1 })]));
+const panelCrops = Object.fromEntries(['open', 'stacked'].map((shot) => [shot, crop(shot, PANEL, { parent: panel, origin: [PANEL.x, PANEL.y], z: 1 })]));
 fadeIn(panel, 40.1, 0.01);
 fadeIn(panelCrops.open, 40.1, 0.01);
 tween(panel, 40.15, 0.8, { x: DX, scale: 1.04, borderRadius: [0, 16] }, 'inOut');
@@ -1248,13 +1248,16 @@ fadeOut(fold7, STACK_AT + FOLD + 0.06, 0);
 foldSummary(fold7, STACK_AT);
 // the stacked capture (and the opened card after it) sit above the fold, and fade in over its end
 panelCrops.stacked.style.zIndex = '3';
-panelCrops['stack-open'].style.zIndex = '4';
+// The opened card comes in over the stack within the cards' area only: its header and footer are the
+// stacked capture's own, so they stay put instead of sliding in a second time
+const stackOpenClip = el(panel, 'a clip', { left: SIDE.x - PANEL.x, top: SIDE.y - PANEL.y, width: SIDE.w, height: SIDE.h, zIndex: 4 });
+const stackOpen = crop('stack-open', SIDE, { parent: stackOpenClip, origin: [SIDE.x, SIDE.y] });
 tween(panelCrops.stacked, STACK_AT + FOLD - SETTLE + 0.05, SETTLE, { opacity: [0, 1] });
 const stackedCard = R('stacked-discharge');
 cursorTo(41.75, [stackedCard.x + DX + 200, stackedCard.y + 40], 0.6);
 clickAt(42.5);
-fadeIn(panelCrops['stack-open'], 42.6, 0.3);
-tween(panelCrops['stack-open'], 42.6, 0.45, { y: [18, 0] }, 'back');
+fadeIn(stackOpen, 42.6, 0.3);
+tween(stackOpen, 42.6, 0.45, { y: [18, 0] }, 'back');
 fadeOut(cursor, 43.0, 0.2);
 headline(40.25, 44.75, 'All in <b>one place</b>.');
 
