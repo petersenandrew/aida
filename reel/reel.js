@@ -778,7 +778,12 @@ const slideIn = crop('loading', SIDEBAR, { z: 8 }); // no shadow: the EHR's pane
 tween(slideIn, 26.05, 0.05, { opacity: [0, 1] });
 tween(slideIn, 26.05, 0.55, { x: [640, 0] }, 'out');
 cue(26.05, (at) => sfx.swish(at, 0.14));
-show(26.6, 'loading', 0.25);
+// The EHR keeps its full-width layout under the sidebar as it slides in, like a drawer over the page:
+// switching to the capture's sidebar-open layout reflows the page's columns, which pulled the eye off
+// the sidebar. The switch happens at LAYOUT_SWAP instead, when Scene 05's camera is pushed in on the
+// stage dots and the page is out of frame, so no one sees it.
+const LAYOUT_SWAP = 33.4;
+show(LAYOUT_SWAP, 'loading', 0);
 // AiDA's loading animation, as the component draws it (styles.css .loading-orbits): a large glow
 // fixed at the center of the loading view, and a small glow orbiting it once every 3.8 s. The capture
 // froze it mid-orbit, so it is redrawn over that still from the component's own images, and plays the
@@ -816,7 +821,7 @@ tween(headerFace, 0, 0, { opacity: [1, 1] });
 // the loading view's label, lowered 6.5 px onto the line where the finished header sets the stage
 const findingStage = crop('loading', rect(1766, 135, 144, 22), { parent: header, origin: [0, -6.5], z: 2 });
 tween(findingStage, 0, 0, { opacity: [1, 1] });
-fadeOut(slideIn, 26.85, 0);
+fadeOut(slideIn, LAYOUT_SWAP, 0); // the sidebar from the capture, until the page underneath switches
 fadeOut(cursor, 26.2, 0.2);
 cam(26.6, 1.0, ...FULL.slice(0, 2), 0.9);
 blurOver(27.0, 30.6, rect(0, 112, BLUR_TO, 968));
