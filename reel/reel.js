@@ -1783,7 +1783,7 @@ hooks.push((t) => {
 // Playback runs on the video's clock (v). The video plays Scene 01, then the product beat (timeline
 // BEAT_START–0), then Scene 02 onward, so timeline times after the beat are BEAT seconds later on video.
 // Each scene's last frame then holds for HOLD seconds before the next scene starts.
-const HOLD = 2;
+const HOLD = 0;
 const beatTimeline = (v) => (v < BEAT_AT ? v : v < BEAT_AT + BEAT ? v - BEAT_AT + BEAT_START : v - BEAT);
 const beatVideo = (t) => (t < 0 ? t - BEAT_START + BEAT_AT : t < BEAT_AT ? t : t + BEAT);
 const HOLDS = SCENES.map(beatVideo).filter((v) => v > 0).sort((p, q) => p - q); // where each hold goes, before the holds
