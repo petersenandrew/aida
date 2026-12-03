@@ -18,7 +18,11 @@
     "call-menu": "call-menu.webp",
     "call-pinned": "call-pinned.webp",
     "stacked": "stacked.webp",
-    "stack-open": "stack-open.webp",
+    "scroll-0": "scroll-0.webp",
+    "scroll-1": "scroll-1.webp",
+    "scroll-2": "scroll-2.webp",
+    "scroll-3": "scroll-3.webp",
+    "scroll-gone": "scroll-gone.webp",
     "nav-0": "nav-0.webp",
     "nav": "nav.webp",
     "nav-stacked": "nav-stacked.webp",
@@ -170,17 +174,11 @@
       "w": 602,
       "h": 432
     },
-    "stacked-discharge": {
+    "open-vitals": {
       "x": 1302,
-      "y": 433,
+      "y": 295,
       "w": 602,
-      "h": 169
-    },
-    "discharge-card": {
-      "x": 1302,
-      "y": 449,
-      "w": 602,
-      "h": 491
+      "h": 696
     },
     "subtab:Discharge": {
       "x": 377,
@@ -341,5 +339,11 @@
         }
       ]
     ]
-  }
+  },
+  "summaryScroll": [
+    0,
+    600,
+    1200,
+    1473
+  ]
 }

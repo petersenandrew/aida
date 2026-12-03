@@ -1127,6 +1127,7 @@ headline(35.25, 39.75, 'Gathers what’s <b>relevant</b>.');
 // ---------- The sidebar's stack (Scenes 07 and 09) ----------
 
 const SIDE = rect(1286, 285, 634, 735); // the sidebar's cards, between its pill and its footer's border
+const SCROLL = rect(1286, 214, 634, 806); // the sidebar's scrolling part, between its header and footer
 const STRIDE = 138; // in stack view each card shows this much before the next one covers it
 const stackRow = (view) => (title) => manifest.stacks[view].find(([name]) => name === title)[1];
 const [summaryRow, dischargeRow] = [stackRow('summary'), stackRow('discharge')];
@@ -1141,6 +1142,7 @@ const TILT = -20;
 // off, and its contents fade away until only the background and its category and title (top left) are
 // left, the title moving up to where the stack sets it. That is the stack card, and the stack capture
 // takes over unchanged. Unfolding is the same card run backwards.
+const cardImg = (name) => `<img src="./shots/${manifest.cards[name].file}" alt="">`;
 const STACK_TITLE_RISE = 11; // how much higher the tilted stack sets a card's title than the flat card does (measured on the tilted card)
 // `face` names a whole-card capture (manifest.cards) to show as its contents, for a card that runs
 // past the bottom of the page capture
@@ -1204,6 +1206,7 @@ const sideLayer = (on, off) => {
 const STACK_H = 169;
 const stripRect = (r) => rect(r.x, r.y, r.w, STRIDE);
 const FOLD = 0.45; // the app's 0.38 s height and 0.35 s tilt, a touch slower so it reads on video
+const UNFOLD = 0.7; // opening out of the stack (Scenes 07 and 09)
 const SETTLE = 0.04; // the fold ends exactly on the stack, so it takes over almost at once
 // The Summary cards fold into the stack (the two in view tilt and collapse from their full size; the
 // rest ride up from below, already stacked), in a layer that sits where the sidebar's cards are
@@ -1216,7 +1219,7 @@ function foldSummary(parent, t) {
   cue(t, (at) => sfx.swish(at, 0.1));
 }
 
-// Scene 07 (40–45): the sidebar steps forward; its cards stack, then open
+// Scene 07 (40–45): the sidebar's cards stack, then it steps forward, scrolls down to Vitals and opens it
 cam(40.0, 0.8, ...BAND);
 blurOver(40.0, 55.6);
 // 1 px inside the sidebar's edges: at x 1286 and y 112 the 2x captures' smoothing pulls in the pull
@@ -1228,7 +1231,30 @@ const DX = 960 - (PANEL.x + PANEL.w / 2);
 const panelCrops = Object.fromEntries(['open', 'stacked'].map((shot) => [shot, crop(shot, PANEL, { parent: panel, origin: [PANEL.x, PANEL.y], z: 1 })]));
 fadeIn(panel, 40.1, 0.01);
 fadeIn(panelCrops.open, 40.1, 0.01);
-tween(panel, 40.15, 0.8, { x: DX, scale: 1.04, borderRadius: [0, 16] }, 'inOut');
+// Stack: the nurse clicks the sidebar's Stack button (its footer) while it still sits in the EHR; it
+// turns on as the cards fold into the stack (a fold layer over the cards, inside the panel), then the
+// stacked capture takes over where the fold ends
+const STACK_BUTTON = rect(1782, 1033, 36, 36); // in the sidebar, as the captures have it
+const toLifted = ([x, y]) => [PANEL.x + PANEL.w / 2 + (x - PANEL.x - PANEL.w / 2) * 1.04 + DX, PANEL.y + PANEL.h / 2 + (y - PANEL.y - PANEL.h / 2) * 1.04];
+fadeIn(cursor, 40.1, 0.2);
+cursorTo(40.1, [1150, 820], 0);
+cursorTo(40.2, [STACK_BUTTON.x + STACK_BUTTON.w / 2, STACK_BUTTON.y + STACK_BUTTON.h / 2], 0.4);
+clickAt(40.6);
+const stackOn = crop('stacked', STACK_BUTTON, { parent: panel, origin: [PANEL.x, PANEL.y], z: 6 });
+tween(stackOn, 40.65, 0.01, { opacity: [0, 1] });
+tween(stackOn, 40.65, 0.35, { scale: [0.7, 1] }, 'back');
+const STACK_AT = 40.7;
+const fold7 = el(panel, 'a clip', { left: SIDE.x - PANEL.x, top: SIDE.y - PANEL.y, width: SIDE.w, height: SIDE.h, zIndex: 2, background: '#f5f5f5' });
+hide(fold7);
+tween(fold7, STACK_AT, 0.01, { opacity: [0, 1] });
+fadeOut(fold7, STACK_AT + FOLD + 0.06, 0);
+foldSummary(fold7, STACK_AT);
+// the stacked capture (and the opened card after it) sit above the fold, and fade in over its end
+panelCrops.stacked.style.zIndex = '3';
+tween(panelCrops.stacked, STACK_AT + FOLD - SETTLE + 0.05, SETTLE, { opacity: [0, 1] });
+// Then the stacked sidebar steps forward, to the middle of the frame
+const LIFT_AT = 41.3;
+tween(panel, LIFT_AT, 0.8, { x: DX, scale: 1.04, borderRadius: [0, 16] }, 'inOut');
 // Its lift shadow grows as it steps forward, instead of appearing while it still sits flush in the EHR.
 // It is a plate behind the panel (the panel clips its own overflow), following its move and fade.
 const panelShadow = el(screen, 'a lifted-shadow', { left: PANEL.x, top: PANEL.y, width: PANEL.w, height: PANEL.h, zIndex: 7 });
@@ -1239,38 +1265,50 @@ hooks.push((t) => {
   const lift = Math.min(1, Math.max(0, valueAt(tracks.get(panel).get('x'), t) / DX));
   panelShadow.style.opacity = String(Number(panel.style.opacity || 1) * lift);
 });
-cue(40.15, (at) => sfx.swish(at, 0.14));
-// Stack: the cards fold into the stack (a fold layer over the cards, inside the lifted panel), then
-// the stacked capture takes over where the fold ends
-// The nurse clicks the sidebar's Stack button (its footer); it turns on as the cards fold
-const STACK_BUTTON = rect(1782, 1033, 36, 36); // in the sidebar, as the captures have it
-const toLifted = ([x, y]) => [PANEL.x + PANEL.w / 2 + (x - PANEL.x - PANEL.w / 2) * 1.04 + DX, PANEL.y + PANEL.h / 2 + (y - PANEL.y - PANEL.h / 2) * 1.04];
-fadeIn(cursor, 40.7, 0.2);
-cursorTo(40.7, [1150, 820], 0);
-cursorTo(40.8, toLifted([STACK_BUTTON.x + STACK_BUTTON.w / 2, STACK_BUTTON.y + STACK_BUTTON.h / 2]), 0.4);
-clickAt(41.15);
-const stackOn = crop('stacked', STACK_BUTTON, { parent: panel, origin: [PANEL.x, PANEL.y], z: 6 });
-tween(stackOn, 41.2, 0.01, { opacity: [0, 1] });
-tween(stackOn, 41.2, 0.35, { scale: [0.7, 1] }, 'back');
-const STACK_AT = 41.25;
-const fold7 = el(panel, 'a clip', { left: SIDE.x - PANEL.x, top: SIDE.y - PANEL.y, width: SIDE.w, height: SIDE.h, zIndex: 2, background: '#f5f5f5' });
-hide(fold7);
-tween(fold7, STACK_AT, 0.01, { opacity: [0, 1] });
-fadeOut(fold7, STACK_AT + FOLD + 0.06, 0);
-foldSummary(fold7, STACK_AT);
-// the stacked capture (and the opened card after it) sit above the fold, and fade in over its end
-panelCrops.stacked.style.zIndex = '3';
-// The opened card comes in over the stack within the cards' area only: its header and footer are the
-// stacked capture's own, so they stay put instead of sliding in a second time
-const stackOpenClip = el(panel, 'a clip', { left: SIDE.x - PANEL.x, top: SIDE.y - PANEL.y, width: SIDE.w, height: SIDE.h, zIndex: 4 });
-const stackOpen = crop('stack-open', SIDE, { parent: stackOpenClip, origin: [SIDE.x, SIDE.y] });
-tween(panelCrops.stacked, STACK_AT + FOLD - SETTLE + 0.05, SETTLE, { opacity: [0, 1] });
-const stackedCard = R('stacked-discharge');
-cursorTo(41.75, [stackedCard.x + DX + 200, stackedCard.y + 40], 0.6);
-clickAt(42.5);
-fadeIn(stackOpen, 42.6, 0.3);
-tween(stackOpen, 42.6, 0.45, { y: [18, 0] }, 'back');
-fadeOut(cursor, 43.0, 0.2);
+cue(LIFT_AT, (at) => sfx.swish(at, 0.14));
+// the cursor rides along with the Stack button it just clicked
+cursorTo(LIFT_AT, toLifted([STACK_BUTTON.x + STACK_BUTTON.w / 2, STACK_BUTTON.y + STACK_BUTTON.h / 2]), 0.8);
+// Unstack: the nurse clicks the Stack button again, and the cards open out of the stack as Scene 09
+// opens them: the stack fades into tilted cards, MD Notes and Discharge Tasks flatten and open to their
+// full size, and the rows below them are pushed down out of view
+clickAt(42.25);
+const UNFOLD7_AT = 42.3;
+const unfold7 = el(panel, 'a clip', { left: SIDE.x - PANEL.x, top: SIDE.y - PANEL.y, width: SIDE.w, height: SIDE.h, zIndex: 5, background: '#f5f5f5' });
+hide(unfold7);
+tween(unfold7, UNFOLD7_AT, 0.01, { opacity: [0, 1] });
+fadeOut(unfold7, UNFOLD7_AT + 0.08 + UNFOLD + 0.05, 0);
+foldCard(unfold7, ['open', rect(1302, 295, 602, 432)], CATEGORY.clinical.glow, [summaryRow('MD Notes').y, STACK_H], [295, 432], UNFOLD7_AT + 0.08, 1, UNFOLD, false);
+// Discharge Tasks opens to its whole card and slides down past the sidebar's bottom edge, which cuts it off
+foldCard(unfold7, ['open', rect(1302, 743, 602, manifest.cards.tasks.h)], CATEGORY.discharge.glow, [summaryRow('Discharge Tasks').y, STACK_H], [743, manifest.cards.tasks.h], UNFOLD7_AT + 0.08, 2, UNFOLD, false, 'tasks');
+['Barriers', 'Vitals', 'Labs', 'Safety Alerts'].forEach((title, k) => {
+  const r = summaryRow(title);
+  rideUp(unfold7, ['stacked', stripRect(r)], r.y, r.y + 460, UNFOLD7_AT + 0.08, 3 + k, UNFOLD, 'inOut');
+});
+// the stacked capture's header and footer hand back to the flat one's, and the Stack button lets go
+fadeOut(panelCrops.stacked, UNFOLD7_AT, 0.12);
+fadeOut(stackOn, UNFOLD7_AT, 0.12);
+cue(UNFOLD7_AT, (at) => sfx.swish(at, 0.1));
+fadeOut(cursor, 42.6, 0.2);
+// Then the cards scroll down until Vitals is at the top, as Scene 10 scrolls: the captures are the same
+// page at each step of the scroll (manifest.summaryScroll, less than the sidebar's height apart), so they
+// slide up together, each where its part of the list is. The earlier ones ride on top, since a capture's
+// top edge is the list's fade under the header, which would show as a band across the middle; the last
+// takes over once they have stopped.
+const SCROLL7_AT = UNFOLD7_AT + 0.08 + UNFOLD + 0.2;
+const SCROLL7 = 0.9;
+const tops = manifest.summaryScroll;
+const scrollEnd = tops[tops.length - 1];
+const scroll7 = el(panel, 'a clip', { left: SCROLL.x - PANEL.x, top: SCROLL.y - PANEL.y, width: SCROLL.w, height: SCROLL.h, zIndex: 6 });
+hide(scroll7);
+tween(scroll7, SCROLL7_AT, 0.01, { opacity: [0, 1] });
+tops.forEach((top, k) => {
+  const node = crop(`scroll-${k}`, SCROLL, { parent: scroll7, origin: [SCROLL.x, SCROLL.y - top], z: tops.length - k });
+  tween(node, SCROLL7_AT, 0.01, { opacity: [0, 1] });
+  tween(node, SCROLL7_AT + 0.05, SCROLL7, { y: [0, -scrollEnd] }, 'inOut');
+  if (k < tops.length - 1) fadeOut(node, SCROLL7_AT + 0.05 + SCROLL7, 0.15);
+});
+// Once Vitals has lifted out (Scene 08), its space in the list is left empty
+const vitalsGone = crop('scroll-gone', SCROLL, { parent: scroll7, origin: [SCROLL.x, SCROLL.y], z: tops.length + 1 });
 headline(40.25, 44.75, 'All in <b>one place</b>.');
 
 // ---------- Act 4. What makes AiDA different ----------
@@ -1283,7 +1321,6 @@ headline(40.25, 44.75, 'All in <b>one place</b>.');
 const genui = layer(stage, 30);
 const CARD_SCALE = 0.72;
 const cardSize = (name, s = 1) => [manifest.cards[name].w * CARD_SCALE * s, manifest.cards[name].h * CARD_SCALE * s];
-const cardImg = (name) => `<img src="./shots/${manifest.cards[name].file}" alt="">`;
 // The EHR washes out to a clean, light backdrop so the words and cards carry the scene
 const wash = el(screen, 'a', { left: 0, top: 0, width: 1920, height: 1080, zIndex: 5, background: '#fbfaff' });
 tween(wash, 45.0, 0.8, { opacity: [0, 0.82] });
@@ -1312,8 +1349,15 @@ const STEPS = [['Information', 'Patient Vitals'], ['Content Analysis', 'Quantita
 const SPARKLE = '<svg viewBox="0 0 24 24"><path d="M12 2c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z" fill="#7500c0"/><path d="M19.5 1.5c.25 1.6 1 2.35 2.5 2.5-1.5.25-2.25 1-2.5 2.5-.25-1.5-1-2.25-2.5-2.5 1.5-.15 2.25-.9 2.5-2.5z" fill="#7500c0"/></svg>';
 const GRID = '<svg viewBox="0 0 24 24" class="grid-icon"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>';
 const backFace = el(flip, 'face gen-back', {}, `<span class="sparkle">${SPARKLE}</span>${STEPS.map(([label, value], i) => `${i ? '<span class="connector"></span>' : ''}<div class="gen-step"><small>${label}</small><strong>${value}</strong>${i === 2 ? GRID : ''}</div>`).join('')}`);
-tween(flip, 45.4, 0.7, { opacity: [0, 1], x: [140, 0], scale: [0.8, 1] }, 'back');
-cue(45.4, (at) => sfx.swish(at, 0.12));
+// It starts exactly over the Vitals card in the lifted sidebar (page point p shows at frame point
+// 960 + (p - BAND center)·BAND zoom), and leaves its space in the list empty as it lifts out
+const vitalsOpen = R('open-vitals');
+const [popX, popY] = toLifted([vitalsOpen.x + vitalsOpen.w / 2, vitalsOpen.y + VH / CARD_SCALE / 2]).map((p, i) => [960, 540][i] + (p - BAND[i]) * BAND[2]);
+const POP_SCALE = (1.04 * BAND[2]) / CARD_SCALE;
+tween(vitalsGone, 45.0, 0.01, { opacity: [0, 1] });
+tween(flip, 45.0, 0.01, { opacity: [0, 1] });
+tween(flip, 45.0, 0.85, { x: [popX - HOME[0], 0], y: [popY - HOME[1], 0], scale: [POP_SCALE, 1] }, 'inOut');
+cue(45.0, (at) => sfx.swish(at, 0.12));
 tween(flip, 46.6, 0.7, { rotateY: [0, 180] }, 'inOut');
 cue(46.6, (at) => sfx.swish(at, 0.16));
 const sparkle = backFace.querySelector('.sparkle');
@@ -1400,7 +1444,6 @@ tween(side, FOLDED - SETTLE + 0.05, SETTLE, { opacity: [0, 1] });
 // Out of the stack, onto the Discharge cards: Discharge Tasks opens to its full size, the Discharge
 // plan opens under it, and the rest ride down out of view
 const UNFOLD_AT = 60.7; // after the swap has settled
-const UNFOLD = 0.7;
 // the sidebar's sharp copies over Scene 09's blur (see sharpSidebar), following its captures
 const NAV_SHOTS = [[56.4, 'open'], [57.15, 'nav-0', 0.12], [57.85, 'nav-stacked', 0.1], [UNFOLD_AT + 0.08 + UNFOLD, 'nav']];
 sharpSidebar(62.45, NAV_SHOTS);
@@ -1460,7 +1503,6 @@ headline(56.3, 62.25, 'Adapts as you <b>switch tasks</b>.');
 // The sidebar scrolls down from the top of the Discharge cards to the Discharge plan: the two captures
 // are the same page with the sidebar 570 px apart, so the one slides up and the other follows it in,
 // and the source-0 capture takes over where they meet (no crossfade)
-const SCROLL = rect(1286, 214, 634, 806); // the sidebar's scrolling part, between its header and footer
 const SCROLLED = 570; // how far down the Discharge plan is in source-0 (matched pixel for pixel)
 const scroller = el(screen, 'a clip', { left: SCROLL.x, top: SCROLL.y, width: SCROLL.w, height: SCROLL.h, zIndex: 9 });
 hide(scroller);
