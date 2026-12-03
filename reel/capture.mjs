@@ -235,18 +235,24 @@ await rect('pinned-other', cardTitled, 'md notes');
 await click(`(...args) => (${cardTitled})(...args).querySelector('button[aria-label^="Unpin"]')`, discharge);
 await wait(1200);
 
-// 4. Scenes 07–08: Stack, then open the discharge card
+// 4. Scenes 07–08: Stack, scroll down to Vitals, then open it (the card Scene 08 lifts out)
 await click(barControl, 'Stack');
 await wait(1200);
 await shot('stacked');
 manifest.stacks = { summary: await stackRows() };
-await rect('stacked-discharge', cardTitled, discharge);
-await click(`(...args) => (${cardTitled})(...args).querySelector('h3')`, discharge);
+await scrollToCard(cardTitled, 'vital');
+await wait(600);
+manifest.stackScroll = await call(inAida(`(root) => Math.round(root.querySelector('.card-scroll').scrollTop)`));
+await shot('stacked-scrolled');
+await rect('stacked-vitals', cardTitled, 'vital');
+await click(`(...args) => (${cardTitled})(...args).querySelector('h3')`, 'vital');
 await wait(1000);
 await shot('stack-open');
-await rect('discharge-card', cardTitled, discharge);
+await rect('vitals-card', cardTitled, 'vital');
 await click(barControl, 'Unstack');
 await wait(1200);
+await scrollCards(0);
+await wait(400);
 
 // 5. Scene 09: switching to Navigators › Discharge changes what AiDA shows
 await click(centerTab, 'Navigators');
