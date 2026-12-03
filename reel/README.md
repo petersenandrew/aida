@@ -17,7 +17,7 @@ detail is the demo's fictional data.
 | 04 Meet AiDA | 24–31 s | The launcher pops, the nurse clicks it, the sidebar slides in. *Meet AiDA.* *An adaptive AI sidebar, inside your EHR.* | Nurse, AiDA |
 | 05 Care stage | 31–35 s | The camera pushes in on the top of the sidebar: while it reads "Identifying care stage" the four dots scan and the processing glow spins below (it spins whenever the loading view is on screen). Then it turns to Planning and the camera pushes in on the four dots, the active one pulsing. *Understands the care stage.* | AiDA |
 | 06 Gathering info | 35–40 s | Tab after tab along the top lights up in a category color and sends dots down into AiDA's cards; items on the page in view (the hip fracture, Hgb, Enoxaparin, the PT) light up, shrink into dots and fly in too. *Gathers what's relevant.* | AiDA |
-| 07 Sidebar hero | 40–45 s | The nurse clicks Stack and the cards fold into the stack, then the sidebar steps forward, scrolls down to Vitals, and the nurse opens it in the stack. *All in one place.* | AiDA |
+| 07 Sidebar hero | 40–45 s | The nurse clicks Stack and the cards fold into the stack, then the stacked sidebar steps forward, the nurse clicks Stack again and the cards open out of the stack (as in Scene 09), and the list scrolls down to Vitals. *All in one place.* | AiDA |
 | 08 Generative UI | 45–56 s | After the designer's boards (`docs/genui`): *Generative UI* · *Interfaces tailored to the information.* on the left; the opened Vitals card lifts out of the sidebar as it steps back, turns to show Information (Patient Vitals) → Content Analysis (Quantitative information) → Component Selection (Metric Grid), turns back, and four more components open from behind into a V | AiDA |
 | 09 Contextual adaptation | 56–62.5 s | The nurse switches from Summary to Navigators › Discharge, and the sidebar does what the app does on a new tab: it folds into its stack view, swaps the cards, and opens flat again on the Discharge cards: MD Notes, Vitals, Labs and Safety Alerts slide out, Discharge Tasks moves to the top, Barriers stays, and Discharge plan, Equipment, Follow-up and Treatment progress slide in. For the video only, the Discharge page's "Discharge checklist" is titled *Discharge Tasks* and shows its first six tasks. *Adapts as you switch tasks.* | AiDA |
 | 10 Source linking | 62.5–68.5 s | A source link opens the note; magnifiers on the link and the record. *Every card links to its source.* | AiDA |
@@ -129,7 +129,7 @@ node reel/capture.mjs  # in a second terminal
 ```
 
 `capture.mjs` drives a headless Chrome through Anne's chart: the EHR tabs, AiDA opening (it holds the
-first compose request back a moment to catch the loading state), Stack (scrolled down to Vitals, and Vitals opened), switching to Navigators ›
+first compose request back a moment to catch the loading state), Stack, Unstack and the scroll down to Vitals in steps, switching to Navigators ›
 Discharge, a source link, Pin on the Discharge Tasks card, and each card on its own for Scene 08. It saves each
 state as a 3x WebP in `shots/` (sharp up to the deepest zoom, 2.6x in Scene 05), and records in `shots/shots.json` where the elements the reel points
 at are, so the cursor, crops and magnifiers land on them. It hides the demo-only toolbar controls and

@@ -235,22 +235,36 @@ await rect('pinned-other', cardTitled, 'md notes');
 await click(`(...args) => (${cardTitled})(...args).querySelector('button[aria-label^="Unpin"]')`, discharge);
 await wait(1200);
 
-// 4. Scenes 07–08: Stack, scroll down to Vitals, then open it (the card Scene 08 lifts out)
+// 4. Scenes 07–08: Stack, then Unstack, then the flat cards scroll down to Vitals (the card Scene 08
+// lifts out). The scroll is captured in steps less than the sidebar's height apart, so every line of
+// it is in some capture; the last has Vitals at the top, and another the same with Vitals gone (its
+// space left empty), for once the card has lifted out.
 await click(barControl, 'Stack');
 await wait(1200);
 await shot('stacked');
 manifest.stacks = { summary: await stackRows() };
-await scrollToCard(cardTitled, 'vital');
-await wait(600);
-manifest.stackScroll = await call(inAida(`(root) => Math.round(root.querySelector('.card-scroll').scrollTop)`));
-await shot('stacked-scrolled');
-await rect('stacked-vitals', cardTitled, 'vital');
-await click(`(...args) => (${cardTitled})(...args).querySelector('h3')`, 'vital');
-await wait(1000);
-await shot('stack-open');
-await rect('vitals-card', cardTitled, 'vital');
 await click(barControl, 'Unstack');
 await wait(1200);
+await scrollCards(0);
+await wait(400);
+// Vitals ends where the first card sits at the top (the list's top runs on under the sidebar's header),
+// measured with MD Notes trimmed as the shots have it
+await trimNotes();
+const firstTop = manifest.rects['card-0'].y;
+const vitalsTop = await call(`(...args) => Math.round((${cardTitled})(...args).getBoundingClientRect().y) - ${firstTop}`, 'vital');
+manifest.summaryScroll = [];
+for (let top = 0; ; top = Math.min(top + 600, vitalsTop)) {
+  await scrollCards(top);
+  await wait(500);
+  manifest.summaryScroll.push(top);
+  await shot(`scroll-${manifest.summaryScroll.length - 1}`);
+  if (top === vitalsTop) break;
+}
+await rect('open-vitals', cardTitled, 'vital');
+await call(`(...args) => { (${cardTitled})(...args).style.visibility = 'hidden'; }`, 'vital');
+await wait(300);
+await shot('scroll-gone');
+await call(`(...args) => { (${cardTitled})(...args).style.visibility = ''; }`, 'vital');
 await scrollCards(0);
 await wait(400);
 
