@@ -29,6 +29,10 @@ const SHOW_BEAT = false;
 const PLAY_VO = false;
 const PLAY_MUSIC = false;
 const PLAY_AMBIENCE = false; // the hospital bed, monitor beeps and overhead page
+// The interface sounds other than the mouse click (swishes, pops, chimes, the phone ring, ...) are
+// muted for now; their cues stay in place. Set it to true to hear them again (music and ambience use
+// the same sounds, so they also need it).
+const PLAY_SFX = false;
 const BEAT_AT = 6;
 const BEAT_START = -5;
 const BEAT = SHOW_BEAT ? -BEAT_START : 0;
@@ -384,6 +388,7 @@ const sfx = {
     tone(at + 0.12, 'sine', 495, 495, 0.01, 0.04, 0.14);
   },
 };
+if (!PLAY_SFX) for (const name of Object.keys(sfx)) if (name !== 'click') sfx[name] = () => {};
 
 // The music bed, 120 bpm. It starts at AiDA's reveal, plays a full groove under the quick feature
 // scenes, thins out for the source link, and drops out for the phone call.
@@ -538,14 +543,14 @@ function cursorTo(t, [x, y], dur = 0.5) {
   tween(cursor, t, dur, { x: [cursorAt[0], x], y: [cursorAt[1], y], scale: 1.3 / camState.s }, 'inOut');
   cursorAt = [x, y];
 }
-function clickAt(t) {
+function clickAt(t, sound = true) {
   tween(cursorIn, t, 0.07, { scale: [1, 0.8] });
   tween(cursorIn, t + 0.07, 0.14, { scale: 1 });
   const ripple = el(screen, 'a ripple', { left: cursorAt[0] - 25, top: cursorAt[1] - 25 });
   hide(ripple);
   const s = 1 / camState.s;
   tween(ripple, t, 0.4, { opacity: [0.9, 0], scale: [0.3 * s, 1.4 * s] });
-  cue(t, (at) => sfx.click(at));
+  if (sound) cue(t, (at) => sfx.click(at));
 }
 // A soft purple outline that pulses around a page rect, to point at a real element
 function highlight(t, out, r, pad = 6) {
@@ -786,7 +791,9 @@ PHRASES.forEach((_, i) => {
 // ---------- Act 2. Meet AiDA ----------
 
 // Scene 04 (24–31): the AiDA icon pops, the nurse opens it, and the sidebar slides in
-cam(23.9, 0.9, 1120, 450, 1.2);
+// The camera closes in on the button (centered low enough that the frame stays on the page) and holds
+// there until the click, then pulls back out as the sidebar slides in
+cam(23.9, 0.9, 1327, 540 / 2.4, 2.4);
 // The button, rebuilt from the component's own markup and logo (chrome.css .aida-ehr-launcher), so it
 // stays sharp zoomed in: the capture has it only a few dozen pixels across. None of the blue header
 // zooms with it.
@@ -802,7 +809,7 @@ highlight(24.7, 25.9, R('launcher'), 8);
 fadeIn(cursor, 24.9, 0.2);
 cursorTo(24.9, [1500, 380], 0);
 cursorTo(25.0, center('launcher'), 0.6);
-clickAt(25.95);
+clickAt(25.95, false); // no click sound on the AiDA button
 // The sidebar slides in with the EHR's 16 px strip at its left edge (and the pull tab on it), which the
 // sidebar-open page gains, so the strip arrives with the sidebar instead of appearing at the end. It
 // starts on the strip's border line, so the 2x capture's smoothing picks up nothing beside it.
@@ -905,7 +912,7 @@ const findingStage = crop('loading', rect(1766, 135, 144, 22), { parent: header,
 tween(findingStage, 0, 0, { opacity: [1, 1] });
 fadeOut(slideIn, 26.85, 0);
 fadeOut(cursor, 26.2, 0.2);
-cam(26.6, 1.0, ...FULL.slice(0, 2), 0.9);
+cam(25.95, 1.0, ...FULL.slice(0, 2), 0.9);
 blurOver(27.0, 30.6, rect(0, 112, BLUR_TO, 968));
 sharpSidebar(31.05, [[26.9, 'loading']]);
 headline(27.1, 30.7, 'Meet <b>AiDA</b>.', { at: [675, 560], size: 72, sub: 'An adaptive AI sidebar, inside your EHR.' });
@@ -1775,9 +1782,22 @@ hooks.push((t) => {
 
 // Playback runs on the video's clock (v). The video plays Scene 01, then the product beat (timeline
 // BEAT_START–0), then Scene 02 onward, so timeline times after the beat are BEAT seconds later on video.
-const LENGTH = DURATION + BEAT;
-const toTimeline = (v) => (v < BEAT_AT ? v : v < BEAT_AT + BEAT ? v - BEAT_AT + BEAT_START : v - BEAT);
-const toVideo = (t) => (t < 0 ? t - BEAT_START + BEAT_AT : t < BEAT_AT ? t : t + BEAT);
+// Each scene's last frame then holds for HOLD seconds before the next scene starts.
+const HOLD = 2;
+const beatTimeline = (v) => (v < BEAT_AT ? v : v < BEAT_AT + BEAT ? v - BEAT_AT + BEAT_START : v - BEAT);
+const beatVideo = (t) => (t < 0 ? t - BEAT_START + BEAT_AT : t < BEAT_AT ? t : t + BEAT);
+const HOLDS = SCENES.map(beatVideo).filter((v) => v > 0).sort((p, q) => p - q); // where each hold goes, before the holds
+const LENGTH = DURATION + BEAT + HOLD * HOLDS.length;
+const toVideo = (t) => { const v = beatVideo(t); return v + HOLD * HOLDS.filter((p) => p <= v).length; };
+function toTimeline(v) {
+  let held = 0;
+  for (const p of HOLDS) {
+    if (v < p + held) break;
+    if (v < p + held + HOLD) return beatTimeline(p - 0.001); // holding the scene's last frame
+    held += HOLD;
+  }
+  return beatTimeline(v - held);
+}
 const videoCues = cues.filter(({ t }) => SHOW_BEAT || t >= 0).map(({ t, play }) => ({ v: toVideo(t), play })).sort((p, q) => p.v - q.v);
 const sceneStarts = SCENES.map(toVideo).sort((p, q) => p - q);
 // ?t= is in timeline time, like every time in this file
