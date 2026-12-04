@@ -9,3 +9,6 @@ dist
 *.key
 credentials.json
 secrets.json
+
+# Demo clip exports (node reel/demos/export.mjs)
+reel/demos/out/

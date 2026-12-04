@@ -1,0 +1,3 @@
+/* The demo clips share the reel's styles (../reel.css); only the stage is portrait */
+#stage { width: 1084px; height: 1344px; background: #fbfaff; }
+body.export #hint { display: none; }
