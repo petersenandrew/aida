@@ -1,4 +1,4 @@
-// AiDA demo clips for the presentation: four short portrait clips (1084×1344), one per feature, made
+// AiDA demo clips for the presentation: four short portrait clips (1084×1256), one per feature, made
 // from the sizzle reel's captures (../shots) with its camera, cursor and motion. They play in a row,
 // with a black screen between each, so one recording holds all four:
 //
@@ -14,7 +14,7 @@
 // ---------- Timeline (as in ../reel.js) ----------
 
 const W = 1084;
-const H = 1344;
+const H = 1256;
 const tracks = new Map();
 const hooks = [];
 const BASE = { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, rotateY: 0, rotateX: 0 };
@@ -152,7 +152,7 @@ hooks.push((t) => {
 });
 // Framings shared by the clips
 const FULL = [960, 540, 0.52]; // the whole EHR, with room around it
-const SIDE = [1527, 593, 1.38]; // the whole AiDA sidebar, with a little of the page beside it
+const SIDE = [1527, 593, 1.29]; // the whole AiDA sidebar, with a little of the page beside it
 
 // Cuts or dissolves from one shot to another; the shot coming in stacks on top
 let current = null;

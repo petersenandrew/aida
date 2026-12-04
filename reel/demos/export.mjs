@@ -1,10 +1,10 @@
 // Renders each demo clip to its own GIF or MP4 (without the black between them), frame by frame, at
-// exactly 1084×1344. Start the page's server first (npm run dev:demos, or any `vite` from the repo
+// exactly 1084×1256. Start the page's server first (npm run dev:demos, or any `vite` from the repo
 // root), then:
 //
 //   node reel/demos/export.mjs                  all four clips as GIFs, into reel/demos/out/
 //   node reel/demos/export.mjs --mp4            all four as H.264 MP4s (30 fps, CRF 23)
-//   node reel/demos/export.mjs --size 684x848   scaled down (the slide's frame on a 1080p screen)
+//   node reel/demos/export.mjs --size 682x790   scaled down (the slide's frame on a 1080p screen)
 //   node reel/demos/export.mjs adaptive genui   just these
 //   node reel/demos/export.mjs adaptive --at 0,2.5,6   stills at these times (PNG), to check frames
 //
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const URL_BASE = process.env.DEMO_URL ?? 'http://localhost:5173/reel/demos/';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const OUT = process.env.OUT_DIR ?? fileURLToPath(new URL('./out/', import.meta.url));
-const [W, H] = [1084, 1344];
+const [W, H] = [1084, 1256];
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const args = process.argv.slice(2);
@@ -32,7 +32,7 @@ if (MP4) args.splice(args.indexOf('--mp4'), 1);
 const FPS = Number(process.env.FPS ?? (MP4 ? 30 : 20));
 const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
 if (MP4 && spawnSync(FFMPEG, ['-version']).status !== 0) throw new Error(`ffmpeg not found (${FFMPEG}): install it, or set FFMPEG to its path`);
-// --size 684x848 scales the frames down (1084×1344 in a 3044-wide slide is 684×848 on a 1080p screen)
+// --size 682x790 scales the frames down (the slide's 1084×1256 frame is 682×790 on a 1080p screen)
 const sizeIndex = args.indexOf('--size');
 const [outW, outH] = sizeIndex >= 0 ? args.splice(sizeIndex, 2)[1].split('x').map(Number) : [W, H];
 const atIndex = args.indexOf('--at');
