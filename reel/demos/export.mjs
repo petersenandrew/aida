@@ -11,7 +11,8 @@
 // A headless Chrome seeks the clip's timeline to each frame and screenshots it. Python's Pillow (pip
 // install pillow) writes the GIF; ffmpeg writes the MP4 (on the PATH, or set FFMPEG to its path). Set
 // DEMO_URL if the server isn't on localhost:5173, FPS for another frame rate (default 20 for GIFs, 30
-// for MP4s), and CHROME if Chrome isn't at its default Windows path.
+// for MP4s), CRF for another MP4 quality (default 23, higher is smaller), OUT_DIR for another output
+// folder, and CHROME if Chrome isn't at its default Windows path.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 const URL_BASE = process.env.DEMO_URL ?? 'http://localhost:5173/reel/demos/';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const OUT = fileURLToPath(new URL('./out/', import.meta.url));
+const OUT = process.env.OUT_DIR ?? fileURLToPath(new URL('./out/', import.meta.url));
 const [W, H] = [1084, 1344];
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -103,7 +104,7 @@ for (const demo of demos) {
     // H.264, constant quality (CRF 23, so the bitrate varies with the motion), in the pixel format
     // every player reads, with its index up front so it starts playing before it has all loaded
     const mp4 = join(OUT, `aida-${demo}.mp4`);
-    const ffmpeg = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(frames, '%04d.png'), '-vf', `scale=${outW}:${outH}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4], { stdio: 'inherit' });
+    const ffmpeg = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(frames, '%04d.png'), '-vf', `scale=${outW}:${outH}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'slow', '-crf', process.env.CRF ?? '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4], { stdio: 'inherit' });
     if (ffmpeg.status !== 0) throw new Error('Writing the MP4 failed');
     rmSync(frames, { recursive: true, force: true });
     console.log(`${demo}: ${count + 1} frames → ${mp4}`);
