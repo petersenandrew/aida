@@ -1,14 +1,16 @@
-// Renders each demo clip to its own GIF (without the black between them), frame by frame, at exactly
-// 1084×1344. Start the page's server
-// first (npm run dev:demos, or any `vite` from the repo root), then:
+// Renders each demo clip to its own GIF or MP4 (without the black between them), frame by frame, at
+// exactly 1084×1344. Start the page's server first (npm run dev:demos, or any `vite` from the repo
+// root), then:
 //
-//   node reel/demos/export.mjs                  all four clips, into reel/demos/out/
+//   node reel/demos/export.mjs                  all four clips as GIFs, into reel/demos/out/
+//   node reel/demos/export.mjs --mp4            all four as H.264 MP4s (30 fps, CRF 23)
 //   node reel/demos/export.mjs adaptive genui   just these
 //   node reel/demos/export.mjs adaptive --at 0,2.5,6   stills at these times (PNG), to check frames
 //
-// A headless Chrome seeks the clip's timeline to each frame and screenshots it; Python's Pillow (pip
-// install pillow) then writes the GIF. Set DEMO_URL if the server isn't on localhost:5173, FPS for
-// another frame rate (default 20), and CHROME if Chrome isn't at its default Windows path.
+// A headless Chrome seeks the clip's timeline to each frame and screenshots it. Python's Pillow (pip
+// install pillow) writes the GIF; ffmpeg writes the MP4 (on the PATH, or set FFMPEG to its path). Set
+// DEMO_URL if the server isn't on localhost:5173, FPS for another frame rate (default 20 for GIFs, 30
+// for MP4s), and CHROME if Chrome isn't at its default Windows path.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,12 +20,16 @@ import { fileURLToPath } from 'node:url';
 
 const URL_BASE = process.env.DEMO_URL ?? 'http://localhost:5173/reel/demos/';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const FPS = Number(process.env.FPS ?? 20);
 const OUT = fileURLToPath(new URL('./out/', import.meta.url));
 const [W, H] = [1084, 1344];
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const args = process.argv.slice(2);
+const MP4 = args.includes('--mp4');
+if (MP4) args.splice(args.indexOf('--mp4'), 1);
+const FPS = Number(process.env.FPS ?? (MP4 ? 30 : 20));
+const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
+if (MP4 && spawnSync(FFMPEG, ['-version']).status !== 0) throw new Error(`ffmpeg not found (${FFMPEG}): install it, or set FFMPEG to its path`);
 const atIndex = args.indexOf('--at');
 const stills = atIndex >= 0 ? args.splice(atIndex, 2)[1].split(',').map(Number) : null;
 const demos = args.length ? args : ['adaptive', 'genui', 'transparency', 'control'];
@@ -88,6 +94,16 @@ for (const demo of demos) {
   for (let i = 0; i <= count; i++) {
     await drawn(start + i / FPS);
     writeFileSync(join(frames, `${String(i).padStart(4, '0')}.png`), await screenshot());
+  }
+  if (MP4) {
+    // H.264, constant quality (CRF 23, so the bitrate varies with the motion), in the pixel format
+    // every player reads, with its index up front so it starts playing before it has all loaded
+    const mp4 = join(OUT, `aida-${demo}.mp4`);
+    const ffmpeg = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(frames, '%04d.png'), '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4], { stdio: 'inherit' });
+    if (ffmpeg.status !== 0) throw new Error('Writing the MP4 failed');
+    rmSync(frames, { recursive: true, force: true });
+    console.log(`${demo}: ${count + 1} frames → ${mp4}`);
+    continue;
   }
   const gif = join(OUT, `aida-${demo}.gif`);
   const python = spawnSync('python', ['-c', `
