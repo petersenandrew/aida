@@ -28,10 +28,14 @@ const EASE = {
   elastic: (p) => (p === 0 || p === 1 ? p : 2 ** (-10 * p) * Math.sin((p * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1),
 };
 // Each clip is written from its own 0 s and placed on the timeline by SHIFT, which is added to the
-// time of everything it registers
+// time of everything it registers. PACE stretches every clip evenly (its moves and its holds), so the
+// clips can be slowed down or sped up with one number: they are spoken over, so they run unhurried.
+const PACE = 1.4;
 let SHIFT = 0;
+const T = (t) => t * PACE + SHIFT; // a clip's written time on the timeline
 function tween(node, t, dur, props, ease = 'out') {
-  t += SHIFT;
+  t = T(t);
+  dur *= PACE;
   let byProp = tracks.get(node);
   if (!byProp) tracks.set(node, (byProp = new Map()));
   for (const [prop, value] of Object.entries(props)) {
@@ -160,7 +164,7 @@ hooks.push((t) => {
 function show(t, name, dur = 0.18) {
   const next = shots[name];
   if (next === current) return;
-  shown.push([t + SHIFT, next]);
+  shown.push([T(t), next]);
   shown.sort((p, q) => p[0] - q[0]);
   tween(next, t, dur, { opacity: [0, 1] });
   if (current) tween(current, t + dur, 0, { opacity: 0 });
@@ -245,7 +249,7 @@ function newCards(t, shot, off) {
 }
 // A light sweep across a line of text, the component's shimmer while it works
 function shimmer(on, off, r) {
-  [on, off] = [on + SHIFT, off + SHIFT];
+  [on, off] = [T(on), T(off)];
   const node = el(screen, 'a shimmer', { left: r.x, top: r.y, width: r.w, height: r.h, zIndex: 16 }, '<i></i>');
   hooks.push((t) => {
     const visible = t >= on && t < off;
@@ -404,9 +408,9 @@ DEMOS.transparency = {
     const orbs = el(sliding, 'a', { left: 0, top: 0 });
     el(orbs, 'a orb-img', { left: ORB[0] - 62.2, top: ORB[1] - 62.2, width: 124.4, height: 124.4 }, `<img src="${ASSETS}6e5bb048-68d1-40b1-a004-858d60cade3c.svg" alt="">`);
     const small = el(orbs, 'a orb-img', { left: 0, top: 0, width: 76.8, height: 76.8 }, `<img src="${ASSETS}e6144c30-3a00-409f-9946-b7c60fd3c269.svg" alt="">`);
-    const shift = SHIFT;
+    const opened = T(OPEN);
     hooks.push((t) => {
-      const angle = ((45 + ((t - shift - OPEN) / 3.8) * 360) * Math.PI) / 180;
+      const angle = ((45 + ((t - opened) / 3.8) * 360) * Math.PI) / 180; // at the component's own speed
       small.style.transform = `translate(${ORB[0] + Math.cos(angle) * 82.3 - 38.4}px, ${ORB[1] + Math.sin(angle) * 82.3 - 38.4}px)`;
     });
     tween(orbs, READY, 0.3, { opacity: [1, 0] });
@@ -455,8 +459,8 @@ function circleAround(t, off, r) {
   const node = el(screen, 'a hand-circle', { left: r.x - 18, top: r.y - 11, width: w, height: h, zIndex: 18 }, `<svg width="${w}" height="${h}"><path pathLength="1" d="M${points.join(' L')}"/></svg>`);
   const path = node.querySelector('path');
   during(node, t, off);
-  const at = t + SHIFT;
-  hooks.push((now) => { path.style.strokeDashoffset = 1 - EASE.inOut(Math.min(1, Math.max(0, (now - at) / 0.5))); });
+  const at = T(t);
+  hooks.push((now) => { path.style.strokeDashoffset = 1 - EASE.inOut(Math.min(1, Math.max(0, (now - at) / (0.5 * PACE)))); });
 }
 
 // 4. User control (7.5 s): the nurse opens a card's menu (Discharge Tasks), the camera closes in on it,
@@ -526,10 +530,12 @@ for (const name of NAMES) {
   SHIFT = start;
   DEMOS[name].build();
   SHIFT = 0;
-  CLIPS.push({ name, title: DEMOS[name].title, start, duration: DEMOS[name].duration });
-  const end = start + DEMOS[name].duration;
-  tween(black, end, 0, { opacity: [1, 1] });
-  tween(black, end + GAP, 0, { opacity: [0, 0] });
+  const duration = DEMOS[name].duration * PACE;
+  CLIPS.push({ name, title: DEMOS[name].title, start, duration });
+  const end = start + duration;
+  // (tween takes written times, so these timeline times are given unpaced)
+  tween(black, end / PACE, 0, { opacity: [1, 1] });
+  tween(black, (end + GAP) / PACE, 0, { opacity: [0, 0] });
   start = end + GAP;
 }
 const LENGTH = start;
